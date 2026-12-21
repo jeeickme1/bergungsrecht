@@ -3079,13 +3079,15 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Nächster Meilenstein: 3.13.0 – Balance und Konsequenzen.** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
+**Stand 3.15.0 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#50-version-3150)
 
-Diese Planung ergänzt die Versionsfolge aus 32.4 und 47.3. Alle Punkte sind offen. Die Zahlen sind Startwerte für Vergleichstests. Für Akt III gelten weiterhin die Entscheidungen am Ende von Abschnitt 46.
+**Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
+
+Diese Planung ergänzt die Versionsfolge aus 32.4 und 47.3. Die Punkte 1 bis 7 sind in 3.15.0 enthalten. Für Punkt 8 fehlen noch vollständige Karrieren und Spieltests mit Menschen. Die Zahlen sind Startwerte für Vergleichstests. Für Akt III gelten weiterhin die Entscheidungen am Ende von Abschnitt 46.
 
 ### 49.1 Gegner und Risiko
 
-- [ ] **1. Brakks Eskorte an die verfügbare Lanze anpassen.** Die einsatzfähige Truppe mit Piloten vor der freiwilligen Einsatzwahl erfassen. Das Gegnerkontingent für diesen Auftrag speichern. Abwählen eines Mechs und Neuladen dürfen die Eskorte nicht verkleinern. Die folgende Variante mit denselben Spielständen gegen 3.12.1 testen.
+- [x] **1. Brakks Eskorte an die verfügbare Lanze anpassen.** Die einsatzfähige Truppe mit Piloten vor der freiwilligen Einsatzwahl erfassen. Das Gegnerkontingent für diesen Auftrag speichern. Abwählen eines Mechs und Neuladen dürfen die Eskorte nicht verkleinern. Die folgende Variante mit denselben Spielständen gegen 3.12.1 testen.
 
   | Verfügbare Mechs | Zu Beginn | Verstärkung in Runde 3 |
   |---:|---|---|
@@ -3095,18 +3097,18 @@ Diese Planung ergänzt die Versionsfolge aus 32.4 und 47.3. Alle Punkte sind off
   | 4 | Brakk und drei Begleitmechs | Panzer und VTOL |
 
   Bei nur einem einsatzfähigen Mech zusätzlich einen Leihmech mit Pilot gegen einen Beuteanteil erproben. Ruks Eskorte zunächst beibehalten und Sololäufe separat auswerten.
-- [ ] **2. Brakk ins Elitebudget einrechnen.** In Akt II seine Stärke vor der Auswahl der Begleiter vom Budget abziehen. Testweise ersetzt er den stärksten regulären Gegner. Überschreitet Brakk allein das Budget, diesen Fall protokollieren und eine erreichbare Alternative auf dem Pfad prüfen.
-- [ ] **3. Risiko verständlich anzeigen.** Im Briefing Startgegner, Reserven mit Ankunftsrunde und Siegbedingung getrennt zeigen. Bei maximaler Risikostufe das geschätzte Kräfteverhältnis ergänzen. Die Anzeige mit der tatsächlichen Aufstellung vergleichen, insbesondere bei Bosskämpfen und „Stellung halten“.
+- [x] **2. Brakk ins Elitebudget einrechnen.** In Akt II seine Stärke vor der Auswahl der Begleiter vom Budget abziehen. Testweise ersetzt er den stärksten regulären Gegner. Überschreitet Brakk allein das Budget, diesen Fall protokollieren und eine erreichbare Alternative auf dem Pfad prüfen.
+- [x] **3. Risiko verständlich anzeigen.** Im Briefing Startgegner, Reserven mit Ankunftsrunde und Siegbedingung getrennt zeigen. Bei maximaler Risikostufe das geschätzte Kräfteverhältnis ergänzen. Die Anzeige mit der tatsächlichen Aufstellung vergleichen, insbesondere bei Bosskämpfen und „Stellung halten“.
 
 ### 49.2 Verträge und Ereignisse
 
-- [ ] **4. Sofortrückzüge neu abrechnen.** Ein Drittel des Vorschusses bei Einsatzbeginn zahlen, den Rest nach der ersten umkämpften Runde oder einem Missionsfortschritt. Teilnahme-XP an einen aktiven Beitrag knüpfen. Scannen und Halten zählen auch ohne Schuss. Sofortabbruch, geordneten Rückzug, Sieg und Neuladen prüfen. Vorschüsse dürfen nur einmal ausgezahlt werden. Die Rückzugsregeln von „Hart“ bleiben bestehen.
-- [ ] **5. Bergungsrecht und Siegprämie ausgleichen.** Grundrechte und Ehrenboni zuerst verbrauchen und zum bisherigen Satz vergüten. Nur zusätzlich verhandelte, ungenutzte Rechte testweise zu 75 % des Tauschpreises auszahlen. Vor Vertragsabschluss die Beträge und Bedingungen anzeigen. Beide Kampagnenwege mit und ohne Restschuld sowie mehrstufige Feldzüge getrennt prüfen.
-- [ ] **6. „Verletzter Pirat“ korrigieren.** In Akt I entfernt die Gefangennahme weiterhin Ruks Scharfschützenkarte. In Akt II eine wirksame Alternative anbieten, etwa Informationen über die Anflugroute des VTOL. Ohne VTOL muss die Information einen anderen Nutzen haben. Auswahltext, Ergebnis und spätere Bosswirkung für beide Akte testen.
+- [x] **4. Sofortrückzüge neu abrechnen.** Ein Drittel des Vorschusses bei Einsatzbeginn zahlen, den Rest nach der ersten umkämpften Runde oder einem Missionsfortschritt. Teilnahme-XP an einen aktiven Beitrag knüpfen. Scannen und Halten zählen auch ohne Schuss. Sofortabbruch, geordneten Rückzug, Sieg und Neuladen prüfen. Vorschüsse dürfen nur einmal ausgezahlt werden. Die Rückzugsregeln von „Hart“ bleiben bestehen.
+- [x] **5. Bergungsrecht und Siegprämie ausgleichen.** Grundrechte und Ehrenboni zuerst verbrauchen und zum bisherigen Satz vergüten. Nur zusätzlich verhandelte, ungenutzte Rechte testweise zu 75 % des Tauschpreises auszahlen. Vor Vertragsabschluss die Beträge und Bedingungen anzeigen. Beide Kampagnenwege mit und ohne Restschuld sowie mehrstufige Feldzüge getrennt prüfen.
+- [x] **6. „Verletzter Pirat“ korrigieren.** In Akt I entfernt die Gefangennahme weiterhin Ruks Scharfschützenkarte. In Akt II eine wirksame Alternative anbieten, etwa Informationen über die Anflugroute des VTOL. Ohne VTOL muss die Information einen anderen Nutzen haben. Auswahltext, Ergebnis und spätere Bosswirkung für beide Akte testen.
 
 ### 49.3 Messungen und Spieltests
 
-- [ ] **7. Karten und Geldflüsse protokollieren.** Für jede Karte erfassen, ob sie gezogen, spielbar, gehalten oder eingesetzt wurde und von welchem Piloten. Vorschüsse, Siegprämien, ausgezahlte Bergungsrechte, Material, Reparaturen, Löhne und Schuldendienst getrennt buchen. Die Summe muss die Änderung des Kontostands erklären.
+- [x] **7. Karten und Geldflüsse protokollieren.** Für jede Karte erfassen, ob sie gezogen, spielbar, gehalten oder eingesetzt wurde und von welchem Piloten. Vorschüsse, Siegprämien, ausgezahlte Bergungsrechte, Material, Reparaturen, Löhne und Schuldendienst getrennt buchen. Die Summe muss die Änderung des Kontostands erklären.
 - [ ] **8. Wiederholbare Simulation einrichten.** Mit festen Seeds und je zehn unterschiedlichen Spielständen vor Ruk und Brakk beginnen. Gegenüber 3.12.1 jeweils eine Regel ändern. Nach Schwierigkeit, Lanzengröße und Ehrenbaum auswerten. Karrierebeginn, Bosskontakt und Sieg getrennt zählen. Auffällige Gefechte mit Menschen nachspielen, besonders bei Kartenentscheidungen.
 
 **Ausgangslage für die Tests.** In 3.200 generierten Aufstellungen auf „Normal“ erreichten alle 400 Akt-II-Finalaufstellungen die höchste Risikostufe. Bei Phoenix Hawk, Hatchetman und Falcon mit Schütze 4 und Steuern 5 sank der Median des Verhältnisses von gegnerischer zu eigener Kampfkraft einschließlich Reserven in der Testvariante von 2,33 auf 1,51. Daraus lässt sich keine Siegchance ableiten.
@@ -3130,7 +3132,7 @@ Die Zielwerte nach den ersten Testreihen überprüfen. Neue und erfahrene Spiele
 
 ### 49.4 Weitere Planung bis Akt III
 
-Die Zwischenversionen sind Vorschläge. Die Ergebnisse von 3.13.0 bestimmen die Reihenfolge.
+Die Inhalte für 3.13.0 bis 3.15.0 wurden gemeinsam als 3.15.0 veröffentlicht. Die späteren Zwischenversionen sind Vorschläge.
 
 | Version | Schwerpunkt | Geplante Inhalte |
 |---|---|---|
@@ -3141,3 +3143,36 @@ Die Zwischenversionen sind Vorschläge. Die Ergebnisse von 3.13.0 bestimmen die 
 | 3.18.0 | Fraktionen | Ruf, politische Konsequenzen und besondere Verträge. |
 | 3.19.0 | Langzeitmotivation | Herkünfte mit Vor- und Nachteilen, Legenden und Herausforderungen. |
 | 4.0.0 | Akt III „Für die Zukunft“ | Heimatbasis, Langzeitverträge, Nachwuchs, Basisverteidigung, Ruhestand und Vermächtnis nach Abschnitt 46. Die Sternenkarte dient zunächst der Vertragsauswahl. |
+
+## 50. Version 3.15.0
+
+### Einsatzbesprechung und Entscheidungen
+
+- Die Staffelung aus 49.1 gilt im Finale von Akt II. Bei Annahme wird die Gegnerliste gespeichert. Auch einsatzbereite Mechs mit verfügbaren, noch nicht zugeteilten Piloten zählen. Wer allein ist, kann einen Falcon mit Leihpilot mitnehmen. Der Pilot behält bei einem Sieg ein Bergungsrecht und nimmt den Mech wieder mit.
+- Bei Eliteaufträgen belegt Brakk den ersten Mechplatz. Sein Kampfwert wird vor der Auswahl der Eskorte abgezogen. Neu erzeugte Pfade in Akt II bieten einen Weg an der Elite vorbei. Das Briefing trennt Startgegner, Reserven und Siegbedingung. Bei fünf Risikopunkten zeigt es das geschätzte Kräfteverhältnis.
+- Vor beiden Bosskämpfen gilt genau ein Plan. Sabotage kostet den Boss bis zu 6 Punkte Frontpanzerung am Mitteltorso. Lässt du den verletzten Piraten in diesem Akt laufen, zeigt er dir einen Zugang und der Schaden steigt auf 12. Aufklärung gibt der Lanze +1 Initiative. Die Feldreparatur erneuert je eigenem Mech bis zu 8 Punkte Frontpanzerung, nach erfolgreichem Konvoischutz bis zu 16. Du kannst bis zum Start umplanen.
+- Gefangennahme des Piraten entzieht Ruk in Akt I „Scharfschütze“. In Akt II verzögert der Funkspruch den VTOL bis Runde 5. Ohne VTOL verliert Brakk „Scharfschütze“. Diese Information gilt zusätzlich zum gewählten Plan.
+
+### Verträge und Piloten
+
+- Ein Drittel des Vorschusses fließt zu Beginn. Nach einer abgeschlossenen Runde mit Angriff, einem Missionsfortschritt oder einem Sieg folgt der Rest bei der Gefechtsabrechnung. Das gilt einmal pro Vertrag, auch im Feldzug. Für verhandelte, ungenutzte Rechte werden 75 % ausgezahlt, für Grundrechte und Ehrenboni 100 %. Der Bericht nennt den Gesamtbetrag vor der Übernahme.
+- Unter „Truppe“ kostet eine dauerhafte Spezialisierung 6 XP. Späher erhalten bei Aufklärung und Attentat +2 Initiative. Bollwerk senkt Steuern bei „Stellung halten“ und gegen Bosse um 1. Duellanten senken Schütze in Eliteaufträgen um 1.
+- Aktive Teilnahme zählt je Pilot. Ein Missionsbeitrag durch Scan, Datenrückkehr, Halten oder Zielabschuss gibt einmal pro Pilot und Gefecht +1 XP. Nach drei gemeinsamen aktiven Siegen gibt ein Paar bei gemeinsamen Einsätzen +1 Initiative für die Lanze. Mehrere Paare erhöhen diesen Bonus nicht weiter.
+- Die beiden neuen Karten kommen über Belohnungen und Handel ins Deck. „Deckungsfeuer“ erhöht die Zielwerte gegnerischer Schüsse gegen andere Lanzenmitglieder für diese Runde um 2 plus Taktik. „Bergungsfenster“ reduziert bei einem Sieg die Kosten für Wracks von 3 auf 2 Rechte. Beide erhöhen den Zielwert eigener Schüsse in der Runde um 2.
+
+### Prüfung und offene Balancefragen
+
+Die [Vergleichsdaten](bossvergleich-3.15.0.csv) stammen aus je zehn festen Aufstellungen pro Boss und Version. Die KI beginnt direkt am Boss, ohne Vorbereitung, Leihpilot oder Kartenauswahl. Der Vergleich isoliert die Änderung der Eskorte. In beiden Versionen gewann sie 9 von 10 Gefechten gegen Ruk und 3 von 10 gegen Brakk. Bei Brakk fiel der Median des geschätzten Kräfteverhältnisses inklusive Reserven von 3,12 auf 1,52 zu 1.
+
+Gegen Brakk gab es in beiden Versionen auf Leicht 2 Siege in 4 Kämpfen, auf Normal 1 in 3 und auf Hart 0 in 3. Solo waren es 0 von 3, mit zwei Mechs 1 von 3, mit drei und vier Mechs jeweils 1 von 2. Alle drei Siege entfielen auf Aufstellungen mit Ehrenboni. Die kleinen Gruppen überschneiden sich. Für Aussagen über Siegchancen fehlen vollständige Karrieren und menschliche Entscheidungen. Als Nächstes sollen Sololäufe mit und ohne Leihpilot sowie die drei Vorbereitungen getrennt getestet werden.
+
+Für reproduzierbare Prüfungen in Linux ein eigenes temporäres Benutzerverzeichnis verwenden. Die Tests speichern dort Spielstände und Protokolle.
+
+```bash
+export HOME="$(mktemp -d)"
+godot --headless --import
+godot --headless -s tests/release_315.gd
+godot --headless -s tests/boss_balance.gd -- --fight
+```
+
+Ohne `-- --fight` gibt der Vergleich nur die Aufstellungen aus. Für die Referenz das gleiche Vergleichsskript mit dem Projekt aus Tag `v3.12.1` ausführen. Die Spalte `seed` bezeichnet den Index der Testreihe. Für Karriere, Karte und Kampf kommen 50000, 10000 bzw. 30000 hinzu.

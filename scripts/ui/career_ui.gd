@@ -136,12 +136,13 @@ func _start_career(cfg: Dictionary) -> void:
 	career.new_game(-1, cfg)
 	# Seit 3.5.0: Freischaltungen der Ehrenhalle; Legenden-XP werden dabei verbraucht
 	var meta := Meta.load_meta()
+	career.log_file = RunLog.start("karriere", "Neue Karriere · Karriere-Seed %d\nEinstellungen: %s%s" % [career.rng.seed, CareerConfig.summary(career.cfg),
+		"\nEhrenhalle: " + str(meta.bonuses()) if not meta.bonuses().is_empty() else ""])
+	RunLog.line("Konto | Start | Stand %d" % career.credits)
 	career.apply_meta(meta.bonuses())
 	if meta.legend_xp > 0:
 		meta.legend_xp = 0
 		meta.save()
-	career.log_file = RunLog.start("karriere", "Neue Karriere · Karriere-Seed %d\nEinstellungen: %s%s" % [career.rng.seed, CareerConfig.summary(career.cfg),
-		"\nEhrenhalle: " + str(career.meta_bon) if not career.meta_bon.is_empty() else ""])
 	career.save()
 	show_start_mech()
 
@@ -525,6 +526,7 @@ func _reopen() -> void:
 ## Vor jedem Kampf: Umgebung und Gegner im Detail, welche Mechs mitkommen und wer sie steuert
 func show_briefing(n: Dictionary) -> void:
 	ui.tutorial.step("briefing")
+	career.briefing(n)
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "EINSATZBESPRECHUNG")
 	var sc := _scroll(root)
@@ -532,12 +534,33 @@ func show_briefing(n: Dictionary) -> void:
 	info["body"].add_child(_text(career.briefing_text(n)))
 	if career.negotiable(n) and not n.get("terms_locked", false):
 		_negotiation(sc, n)
+	if n["type"] == "boss":
+		var prep: Dictionary = ui._section(sc, "VORBEREITUNG", COL_ACCENT)
+		prep["body"].add_child(_text("Wähle einen Plan. Er gilt ab Einsatzbeginn für dieses Gefecht."))
+		var plans := career.preparations()
+		for key in plans:
+			var selected: bool = n.get("prep", "") == key
+			var btn := _small(prep["body"], ("✓ " if selected else "") + plans[key], func():
+				n["prep"] = key
+				career.save()
+				show_briefing(n))
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			btn.custom_minimum_size.y = 64
+			if selected:
+				ui._style_button(btn, Color("2d6a4f"), Color("52b788"), 2)
+		if n.get("final_roster", 0) == 1 and career.lance().size() == 1:
+			_small(prep["body"], ("✓ " if career.use_loan(n) else "") + "Falcon mit Leihpilot · kostet 1 ◆ bei Sieg", func():
+				n["loan"] = not n.get("loan", false)
+				career.save()
+				show_briefing(n))
 	var lance := career.lance()
 	var in_lance := {}
 	for e in lance:
 		in_lance[e[1]] = true
 	var ls: Dictionary = ui._section(sc, "LANZE", COL_ACCENT)
-	ls["name"].text = "%d/%d" % [lance.size(), Career.MAX_LANCE]
+	ls["name"].text = "%d/%d" % [lance.size() + int(career.use_loan(n)), Career.MAX_LANCE]
+	if career.paired():
+		ls["body"].add_child(_text("Eingespielte Truppe · +1 Initiative"))
 	ls["body"].add_child(_text("★ = du (Kommandant: Taktik für die Karten der Lanze). Pilot antippen zum Tauschen, ✓/✗ = Mech kommt mit oder bleibt im Hangar."))
 	# Seit 3.0.2: freien Piloten in einen einsatzbereiten Mech setzen, mit einem Tipp
 	var hint := career.pilot_swap_hint()
@@ -587,6 +610,9 @@ func show_briefing(n: Dictionary) -> void:
 			_msg = "Kein einsatzbereiter Mech mit Pilot."
 			show_briefing(n))
 	start.disabled = lance.is_empty()
+	if n["type"] == "boss" and not n.has("prep"):
+		start.text = "Zuerst Vorbereitung wählen"
+		start.disabled = true
 
 
 ## Seit 3.0.0: Vertragsverhandlung. Drei Punkte auf Vorschuss, Bergung und Prämie verteilen.
@@ -594,7 +620,7 @@ func _negotiation(parent: Control, n: Dictionary) -> void:
 	var sec: Dictionary = ui._section(parent, "VERHANDLUNG", COL_ACCENT)
 	var t := career.terms(n)
 	sec["name"].text = "%d Punkte" % Act2.NEG_POINTS
-	sec["body"].add_child(_text("Vorschuss: je Punkt %d %% der Belohnung sofort, auch bei Rückzug. Bergung: je Punkt +1 %s. Prämie: je Punkt +%d %% bei Sieg." %
+	sec["body"].add_child(_text("Vorschuss: je Punkt %d %% der Belohnung. Ein Drittel sofort, Rest bei Abrechnung nach einer umkämpften Runde, Missionsfortschritt oder Sieg. Bergung: je Punkt +1 %s. Grundrechte werden zuerst verbraucht. Zusätzliche Rechte werden zu 75 %% zurückgekauft. Prämie: je Punkt +%d %% bei Sieg." %
 		[int(Act2.NEG_ADVANCE * 100), Career.PICK, int(Act2.NEG_BONUS * 100)]))
 	for k in Act2.NEG_KEYS:
 		var row := HBoxContainer.new()
@@ -627,7 +653,7 @@ func start_fight(res: Dictionary) -> void:
 
 
 func show_event(ev: String) -> void:
-	var d: Dictionary = Career.EVENTS[ev]
+	var d := career.event_description(ev)
 	var root: VBoxContainer = ui._menu_page(50)
 	_page_title(root, d["title"].to_upper())
 	if not career.hangar.is_empty():
@@ -914,11 +940,36 @@ func _armor_only_field(index: int) -> String:
 
 
 ## Pilotenübersicht: Werte, Verletzungen, Erfahrung, Steigern
+func _pilot_roles(body: VBoxContainer, i: int, back: Callable, locked: bool) -> void:
+	var p: Dictionary = career.pilots[i]
+	var pairs: Array = []
+	for other in career.pilots:
+		var count := career.bond(p, other)
+		if count > 0:
+			pairs.append("%s · %s" % [Career.radio_name(other), "eingespielt" if count >= Career.BOND_WINS else "%d/%d" % [count, Career.BOND_WINS]])
+	body.add_child(_text("Nach drei gemeinsamen aktiven Siegen · +1 Initiative zusammen (einmal je Lanze)." +
+		("\n" + ", ".join(pairs) if not pairs.is_empty() else "")))
+	if p.has("role"):
+		var role: Array = Career.SPECIALTIES[p["role"]]
+		body.add_child(_text("%s · %s" % [role[0], role[1]]))
+		return
+	body.add_child(_text("Eine dauerhafte Spezialisierung · %d XP" % Career.SPECIALTY_COST))
+	for key in Career.SPECIALTIES:
+		var role: Array = Career.SPECIALTIES[key]
+		var desc := "%s · %s" % [role[0], role[1]]
+		var btn := _small(body, desc, func():
+			_confirm("SPEZIALISIERUNG", "%s · %s für %d XP dauerhaft wählen?" % [p["name"], desc, Career.SPECIALTY_COST], "Ausbilden", func():
+				_msg = career.specialize(i, key)
+				show_pilots(back)))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = locked or p["xp"] < Career.SPECIALTY_COST
+
+
 func show_pilots(back: Callable) -> void:
 	ui.tutorial.step("pilots")
 	var root: VBoxContainer = ui._menu_page(40)
 	_page_title(root, "TRUPPE")
-	root.add_child(_text("%d XP je besiegtem Gegner für den Piloten, der ihn ausgeschaltet hat, %d XP für jede Kampfteilnahme, Sonder-XP aus manchen Ereignissen. Die Werte kommen direkt in den Zielwert (kleiner ist besser, −1 = 5 %% bessere Chance). Jede Verbesserung kostet mehr als die vorige. Taktik (nur du als Kommandant, gilt für die Karten der ganzen Lanze): jede Stufe +1 auf jede Zahl der Karten (Prozentwerte +10), ab Taktik %d zieht die Lanze 3 Karten, ab Taktik %d hält sie eine Karte in die nächste Runde. Initiative (jeder Pilot, höchstens %d): +1 auf den Initiativewert seines Mechs; die Lanze würfelt mit dem Schnitt ihrer Einheiten." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"]), Cards.TACTICS_DRAW3, Cards.TACTICS_HOLD, Career.INIT_MAX]))
+	root.add_child(_text("%d XP je besiegtem Gegner für den Piloten, der ihn ausgeschaltet hat, %d XP für aktiven Einsatz, dazu einmal +1 XP für Scannen, Datenrückkehr, Halten oder Zielabschuss. Die Werte kommen direkt in den Zielwert (kleiner ist besser, −1 = 5 %% bessere Chance). Jede Verbesserung kostet mehr als die vorige. Taktik (nur du als Kommandant, gilt für die Karten der ganzen Lanze): jede Stufe +1 auf jede Zahl der Karten (Prozentwerte +10), ab Taktik %d zieht die Lanze 3 Karten, ab Taktik %d hält sie eine Karte in die nächste Runde. Initiative (jeder Pilot, höchstens %d): +1 auf den Initiativewert seines Mechs; die Lanze würfelt mit dem Schnitt ihrer Einheiten." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"]), Cards.TACTICS_DRAW3, Cards.TACTICS_HOLD, Career.INIT_MAX]))
 	var locked := career.prologue_lock()
 	if locked:
 		var lk := _text(Career.PROLOGUE_MSG)
@@ -939,6 +990,7 @@ func show_pilots(back: Callable) -> void:
 		if not career.pilot_ready(i):
 			stl.add_theme_color_override("font_color", COL_WARN)
 		body.add_child(stl)
+		_pilot_roles(body, i, back, locked)
 		# Taktik verstärkt die Aktionskarten der Lanze (nur der Kommandant); seit 3.12.0 Initiative für alle
 		for skill in (["gunnery", "piloting", "tactics", "initiative"] if i == 0 else ["gunnery", "piloting", "initiative"]):
 			var val: int = int(p.get(skill, 0))
@@ -1258,7 +1310,7 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 	big.add_theme_color_override("font_color", COL_ACCENT if free > 0 else COL_TEXT)
 	sec["body"].add_child(big)
 	sec["body"].add_child(_text("%s = 1 Bergungsteil · Mech %s · Wrack %s · Mech/Wrack ersetzen ihre Einzelteile\nLager %s t frei · Hangar %d/%d · Ersatzteile %d" %
-		[PICK, PICK.repeat(2), PICK.repeat(Career.WRECK_PICKS), Career._tons(career.storage_free()), career.hangar.size(),
+		[PICK, PICK.repeat(2), PICK.repeat(int(out.get("wreck_cost", Career.WRECK_PICKS))), Career._tons(career.storage_free()), career.hangar.size(),
 		career.hangar_slots, career.spares]))
 	# Seit 2.1.0: was schon im Lager liegt, damit man beim Bergen weiß, was fehlt
 	var st: Dictionary = ui._section(root, "DEIN LAGER", COL_INFO)
@@ -1305,7 +1357,7 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 			ui._style_button(b, Color("584c30"), COL_ACCENT, 3)
 	# Seit 3.0.2: freie ◆ werden zum Tauschpreis ausgezahlt
 	if free > 0 and int(out.get("trade", 0)) > 0:
-		sec["body"].add_child(_text("Freie %s werden ausgezahlt: je %s." % [PICK, Career.money(int(out["trade"]))]))
+		sec["body"].add_child(_text("Auszahlung für %d freie %s · %s" % [free, PICK, Career.money(Career.unused_value(out, used))]))
 	_button(root, "Bergung übernehmen", true, func():
 		var lines := career.take_salvage(items, picks)
 		var paid := career.pay_unused_picks(out, used)

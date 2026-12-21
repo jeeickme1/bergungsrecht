@@ -2334,6 +2334,8 @@ func _build_cards() -> void:
 		b.clip_text = true
 		b.disabled = hex_view.anim_playing
 		var ok := combat.card_check(m, i) == ""
+		if ok:
+			combat.card_available(m, i)
 		if Cards.is_burden(id):
 			_style_button(b, Color("3a2a2a"), Color("8a5a5a"), 2)
 		elif ok:
@@ -2372,6 +2374,7 @@ func _show_card(m: Mech, index: int) -> void:
 		_style_button(hb, Color("584c30"), COL_INFO, 2)
 		hb.pressed.connect(func():
 			d.hold = "" if held else id
+			combat.hold_by = -1 if held else m.uid
 			_close_overlay()
 			_build_cards())
 		vb.add_child(hb)

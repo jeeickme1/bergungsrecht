@@ -245,7 +245,7 @@ const BOSS_CARDS := {
 const EVENTS := {
 	"wounded_pirate": {"title": "Verletzter Pirat", "hint": "Rauch über einem Graben, daneben ein Wrack.",
 		"text": "Im Graben neben seinem ausgebrannten Wrack liegt ein verletzter Aschekrähen-Pilot. Er hebt die Hände.",
-		"choices": ["Gefangen nehmen (der Boss verliert eine Karte, +1 XP)", "Laufen lassen",
+		"choices": ["Gefangen nehmen (der Boss verliert eine Karte, +1 XP)", "Laufen lassen (er verspricht Hilfe bei der Sabotage)",
 			"Wrack ausschlachten (+3 Ersatzteile)"]},
 	"smuggler": {"title": "Schmuggler", "hint": "Ein Lastwagen ohne Kennung wartet am Wegrand.",
 		"text": "Ein Schmuggler bietet Munition an. Er grinst zu viel.",
@@ -253,7 +253,7 @@ const EVENTS := {
 			"Ablehnen"]},
 	"convoy": {"title": "Flüchtlingskonvoi", "hint": "Staub auf der Straße nach Süden.",
 		"text": "Ein Konvoi aus Bauernfamilien flieht vor den Aschekrähen und bittet um Begleitschutz.",
-		"choices": ["Begleiten (vielleicht ein Hinterhalt, danach eine Belohnungskarte, +1 XP)", "Wegschicken"]},
+		"choices": ["Begleiten (vielleicht ein Hinterhalt, danach eine Belohnungskarte und Hilfe beim Boss, +1 XP)", "Wegschicken"]},
 	"wreck": {"title": "Altes Wrack", "hint": "Ein verrosteter Riese aus dem Ersten Nachfolgekrieg.",
 		"text": "Halb im Boden versunken liegt ein Mech aus dem Ersten Nachfolgekrieg. Vielleicht ist noch etwas zu holen, vielleicht ist er vermint.",
 		"choices": ["Durchsuchen (Glückssache)", "Liegen lassen"]},
@@ -401,7 +401,7 @@ func apply_meta(b: Dictionary) -> void:
 		armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + 10 * v
 		structure_scrap += 3 * v
 		spares += v
-	credits += 10000 * int(b.get("geld", 0))
+	_book(10000 * int(b.get("geld", 0)), "Ehrenbaum")
 	storage_tons += 10.0 * int(b.get("lager", 0))
 	if int(b.get("angebot", 0)) > 0:
 		start_offers = make_start_offers(rng.seed, int(cfg["start_mech"]), 1)
@@ -515,7 +515,7 @@ func choose_start_mech(mech_id: String, comp := "") -> void:
 			if types.is_empty():
 				armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + START_COMP_ARMOR
 		else:
-			credits += START_COMP_MONEY
+			_book(START_COMP_MONEY, "Startausgleich")
 	_set_start_note()
 	save()
 
@@ -557,7 +557,7 @@ func apply_origin(origin_id: String, training_id: String) -> void:
 	origin = origin_id
 	match origin_id:
 		"techniker": spares += 3
-		"adel": credits += 10000
+		"adel": _book(10000, "Herkunft")
 		"bauer": armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + 16
 		"miliz": add_xp(2)
 		"soeldner": pilots[0]["tactics"] = int(pilots[0].get("tactics", 0)) + 1
@@ -651,6 +651,13 @@ func improve_skill(index: int, skill: String) -> String:
 		p[skill] -= 1
 	save()
 	return "%s verbessert sich auf %s %d (%d XP)." % [p["name"], SKILL_NAMES[skill], p[skill], cost]
+
+
+func _book(amount: int, reason: String) -> void:
+	if amount == 0:
+		return
+	credits += amount
+	RunLog.line("Konto | %s | %+d | Stand %d" % [reason, amount, credits])
 
 
 func add_xp(amount: int, index := 0) -> void:
@@ -863,7 +870,7 @@ func upgrade_hangar() -> String:
 		return "Der Hangar ist voll ausgebaut."
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Hangar")
 	hangar_slots += HANGAR_STEP
 	save()
 	return "Hangar ausgebaut auf %d Plätze für %s." % [hangar_slots, money(price)]
@@ -875,7 +882,7 @@ func hire_staff(kind: String) -> String:
 		return "Mehr %s braucht die Truppe nicht." % d["name"]
 	if credits < int(d["hire"]):
 		return "Zu teuer: %s." % money(d["hire"])
-	credits -= int(d["hire"])
+	_book(-int(d["hire"]), "Personal")
 	staff[kind] = int(staff.get(kind, 0)) + 1
 	save()
 	return "%s angeworben für %s. Lohn %s je Rate." % [d["name"], money(d["hire"]), money(d["wage"])]
@@ -914,7 +921,7 @@ func hire_pilot(n: Dictionary, index: int) -> String:
 	var o: Dictionary = offers[index]
 	if credits < int(o["price"]):
 		return "Zu teuer: %s." % money(o["price"])
-	credits -= int(o["price"])
+	_book(-int(o["price"]), "Anwerbung")
 	var p := new_pilot(o["name"], o["gunnery"], o["piloting"])
 	_meta_morale(p)
 	p["mech"] = -1
@@ -1046,6 +1053,15 @@ func _build_rows() -> void:
 	var nm: Dictionary = rows[r_mara][rng.randi_range(0, rows[r_mara].size() - 1)]
 	nm["type"] = "event"
 	nm["event"] = _mara_event()
+	# Neue Pfade in Akt II behalten bei jeder Abzweigung eine Alternative zur Elite.
+	if act == 2:
+		for row in rows:
+			for n in row:
+				var exits: Array = n["next"]
+				if not exits.is_empty() and exits.all(func(id): return node(id)["type"] == "elite"):
+					var alternate := node(exits[0])
+					alternate["type"] = "contract"
+					alternate["bypass"] = true
 
 
 ## Verbindungen ohne Kreuzungen: eine Treppe von links unten nach rechts oben
@@ -1237,11 +1253,16 @@ func _fill_node(n: Dictionary) -> void:
 		n["risk"] = risk(n["enemies"])
 
 
-func _enemies_for(row: int, elite: bool, env := "normal") -> Array:
+func _enemies_for(row: int, elite: bool, env := "normal", leader := {}) -> Array:
 	var own := maxi(1, lance().size())
 	var budget: float = lance_strength(true) * ROW_BUDGET[row] * (1.3 if elite else 1.0) * float(cfg["enemy"])
 	if act == 2:
 		budget *= Act2.budget(row, ROWS)
+	var escort_budget := budget
+	if not leader.is_empty():
+		escort_budget -= enemy_strength([leader])
+		if escort_budget <= 0.0:
+			return [leader]
 	var n := own
 	if row >= 2 and rng.randf() < (0.4 if elite else 0.3):
 		n += 1
@@ -1255,6 +1276,10 @@ func _enemies_for(row: int, elite: bool, env := "normal") -> Array:
 	if n == 1 and row >= 1 and rng.randf() < veh_share:
 		kinds.append(true)
 	n = mini(kinds.size(), MAX_LANCE + 1)
+	# Brakk besetzt den ersten Mechplatz und verbraucht sein Budget vor der Eskorte.
+	if not leader.is_empty():
+		kinds.pop_front()
+		n -= 1
 	var share := 0.0
 	for k in kinds:
 		share += VEHICLE_COUNT if k else 1.0
@@ -1277,7 +1302,7 @@ func _enemies_for(row: int, elite: bool, env := "normal") -> Array:
 			lvl = "veteran" if rng.randf() < skilled * 0.6 else "regular"
 		elif row >= 3 and rng.randf() < skilled:
 			lvl = "regular"
-		var part: float = budget * ((VEHICLE_COUNT if kinds[i] else 1.0) / share)
+		var part: float = escort_budget * ((VEHICLE_COUNT if kinds[i] else 1.0) / share)
 		if kinds[i] and (p_vtol > 0.0 or p_inf > 0.0):
 			var x := rng.randf()
 			if x < p_inf:
@@ -1287,7 +1312,20 @@ func _enemies_for(row: int, elite: bool, env := "normal") -> Array:
 				out.append(_pick_special(part, lvl, Defs.VTOL_CHOICES))
 				continue
 		out.append(_pick_enemy(part, lvl, max_t, kinds[i]))
+	if not leader.is_empty():
+		out.push_front(leader)
+		_trim_escort(out, budget)
 	return out
+
+
+func _trim_escort(enemies: Array, budget: float) -> void:
+	# Auch die Mindestgröße eines Fahrzeugs und der Übermachtzuschlag kosten Budget.
+	while enemies.size() > 1 and enemy_strength(enemies) > budget:
+		var weakest := 1
+		for i in range(2, enemies.size()):
+			if enemy_strength([enemies[i]]) < enemy_strength([enemies[weakest]]):
+				weakest = i
+		enemies.remove_at(weakest)
 
 
 ## Seit 3.0.0: Infanterie oder VTOL mit etwa dieser Kampfkraft (nach „power“, ohne Vorschaden)
@@ -1367,6 +1405,9 @@ func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Di
 
 ## Gegner, Risiko, Belohnung und Gelände einer Kampfstation (auch nach einer Änderung der Lanze)
 func _fill_enemies(n: Dictionary) -> void:
+	if n.has("final_roster"):
+		n["risk"] = risk(n["enemies"])
+		return
 	var r: int = n["row"]
 	# Seit 1.4.3: eigener Würfel je Station. Neu berechnen ergibt bei gleicher Lanze dieselben Gegner,
 	# eine andere Lanze ändert sie passend (kein Neuwürfeln durch Öffnen und Schließen).
@@ -1381,7 +1422,7 @@ func _fill_enemies(n: Dictionary) -> void:
 		"contract":
 			n["enemies"] = _enemies_for(r, false, n.get("env", "normal"))
 			# Seit 3.0.0: Auf dem Rebellenweg lauert Brakk auch in Kontrakten
-			if act == 2 and act2_path == "rebel" and r >= 2 and not n.get("campaign", false) and n.get("mission", "") == "" \
+			if act == 2 and act2_path == "rebel" and r >= 2 and not n.get("bypass", false) and not n.get("campaign", false) and n.get("mission", "") == "" \
 					and rng.randf() < Act2.BRAKK_CONTRACT_CHANCE:
 				n["enemies"].append(_brakk_entry())
 			match n.get("mission", ""):
@@ -1403,9 +1444,10 @@ func _fill_enemies(n: Dictionary) -> void:
 						e["target"] = true
 						e["pilot"] = {"green": "regular", "regular": "veteran"}.get(e["pilot"], e["pilot"])
 		"elite":
-			n["enemies"] = _enemies_for(r, true, n.get("env", "normal"))
+			n["enemies"] = _enemies_for(r, true, n.get("env", "normal"), _brakk_entry() if n.get("nemesis", false) else {})
 			if n.get("nemesis", false):
-				n["enemies"].append(_brakk_entry())
+				var limit: float = lance_strength(true) * ROW_BUDGET[r] * 1.3 * float(cfg["enemy"]) * Act2.budget(r, ROWS)
+				n["over_budget"] = enemy_strength([n["enemies"][0]]) > limit
 		"boss" when act == 2:
 			n["enemies"] = _final_enemies(r)
 		"boss":
@@ -1444,7 +1486,20 @@ func _brakk_entry() -> Dictionary:
 	return {"mech": Act2.BRAKK_MECHS[k], "pilot": "veteran", "damage": 0.0, "nemesis": true}
 
 
-## Seit 3.0.0: Finale von Akt II. Brakk mit voller Lanze, dazu Verstärkung in Runde FINAL_WAVE_TURN
+## Freie Piloten zählen auch dann, wenn ihr einsatzbereiter Mech gerade im Hangar bleibt.
+func available_count() -> int:
+	var ready := 0
+	for i in pilots.size():
+		if pilot_ready(i):
+			ready += 1
+	var machines := 0
+	for state in hangar:
+		if Mech.from_state(state).combat_ready():
+			machines += 1
+	return clampi(mini(ready, machines), 1, MAX_LANCE)
+
+
+## Gleiche Ziehungen wie 3.12.1, danach nur die tatsächlich benötigten Gegner behalten.
 func _final_enemies(r: int) -> Array:
 	var e: Array = [{"mech": Act2.BRAKK_FINAL, "pilot": "veteran", "damage": 0.0, "boss": true}]
 	var own := lance_strength(true) * float(cfg["enemy"])
@@ -1453,11 +1508,17 @@ func _final_enemies(r: int) -> Array:
 	for i in MAX_LANCE - 1:
 		e.append(_pick_enemy(maxf(20.0, rest * 0.25), "regular", max_t, false))
 	# Verstärkung: ein Kampfhubschrauber und ein Panzer
-	e.append(_pick_special(rest * 0.12, "regular", Defs.VTOL_CHOICES).merged({"wave": true}, true))
+	var vtol := _pick_special(rest * 0.12, "regular", Defs.VTOL_CHOICES)
+	vtol["wave"] = true
 	var tank := _pick_enemy(maxf(15.0, rest * 0.13), "regular", max_t, true)
 	tank["wave"] = true
-	e.append(tank)
-	return e
+	var count := available_count()
+	var group := e.slice(0, count)
+	if count == MAX_LANCE:
+		group.append(vtol)
+	if count >= 3:
+		group.append(tank)
+	return group
 
 
 ## Geschätzter Wert eines Bergungsteils bei diesen Gegnern (₡ 1.000 je Tonne im Schnitt, nach Zustand)
@@ -1479,7 +1540,10 @@ static func salvage_pick_value(enemies: Array) -> int:
 
 ## Risiko 1 bis 5: Kampfkraft der Gegner (mit Übermacht) im Verhältnis zur eigenen Lanze
 func risk(enemies: Array) -> int:
-	var ratio := enemy_strength(enemies) / lance_strength()
+	return _risk_level(enemy_strength(enemies) / lance_strength())
+
+
+static func _risk_level(ratio: float) -> int:
 	for b in [[0.55, 1], [0.8, 2], [1.05, 3], [1.35, 4]]:
 		if ratio < b[0]:
 			return b[1]
@@ -1590,6 +1654,8 @@ func preview(n: Dictionary) -> String:
 			lines.append(_terms_line(n))
 			lines.append("Risiko %s" % risk_dots(int(n["risk"])))
 			if t == "elite":
+				if n.get("over_budget", false):
+					lines.append("Warnung · Brakk allein übersteigt das Budget für deine Lanze.")
 				lines.append("Danach: neue Aktionskarte.")
 		"event":
 			lines.append("! EREIGNIS: %s" % n["title"])
@@ -1624,8 +1690,8 @@ static func _brakk_note(enemies: Array) -> String:
 
 ## Belohnung und Bergungsrecht in einer Zeile: „₡ 66.000 · ◆ 2 (je ◆ weniger +₡ 15.500)“
 func _terms_line(n: Dictionary) -> String:
-	var t := "%s · %s %d" % [money(n["reward"]), PICK, n["salvage"]]
-	if n.has("trade"):
+	var t := "%s · %s %d" % [money(n["reward"]), PICK, int(n["salvage"]) - int(use_loan(n))]
+	if n.has("trade") and not negotiable(n):
 		t += " (je %s weniger +%s)" % [PICK, money(n["trade"])]
 	return t
 
@@ -1682,14 +1748,20 @@ func briefing_text(n: Dictionary) -> String:
 	var t: String = n["type"]
 	var lines: Array = []
 	lines.append("%s %s" % [TYPE_ICONS.get(t, "⚔"), n.get("title", "Kampf")])
-	lines.append("Gegner:")
+	lines.append("Bei Einsatzbeginn")
 	var mis: String = n.get("mission", "")
-	var wave := _hold_wave(n)
+	var wave := reserve_turns(n)
+	var later: Array = []
 	for i in n["enemies"].size():
 		var e: Dictionary = n["enemies"][i]
-		lines.append("• " + enemy_text(e) + (" · BOSS" if e.get("boss", false) else "") + (" · ZIEL" if e.get("target", false) else "")
-			+ (" · kommt in Runde %d" % HOLD_WAVE_TURN if wave.has(i) else "")
-			+ (" · Verstärkung in Runde %d" % Act2.FINAL_WAVE_TURN if e.get("wave", false) else ""))
+		var line := enemy_text(e) + (" · BOSS" if e.get("boss", false) else "") + (" · ZIEL" if e.get("target", false) else "")
+		if wave.has(i):
+			later.append("• Runde %d · %s" % [wave[i], line])
+		else:
+			lines.append("• " + line)
+	lines.append("Reserve · keine" if later.is_empty() else "Reserve\n" + "\n".join(later))
+	if n.get("over_budget", false):
+		lines.append("Brakk übersteigt schon allein das Einsatzbudget.")
 	for e in n["enemies"]:
 		var rv := rival(str(e.get("rival", "")))
 		if not rv.is_empty():
@@ -1706,7 +1778,9 @@ func briefing_text(n: Dictionary) -> String:
 	if n.has("note"):
 		lines.append("Besonderheit: %s" % n["note"])
 	if t == "boss":
-		for c in boss_cards():
+		if act == 2 and flags.get("route", false):
+			lines.append("Piratenfunk · VTOL zwei Runden später." if _has_vtol(n) else "Piratenfunk · Brakk verliert Scharfschütze.")
+		for c in boss_cards(n):
 			lines.append("Boss-Karte %s: %s" % [BOSS_CARDS[c][0], String(BOSS_CARDS[c][1]).replace("Ruk", Act2.NEMESIS) if act == 2 else BOSS_CARDS[c][1]])
 	if n.get("campaign", false):
 		lines.append("Feldzug: Etappe %d von %d. Zwischen den Etappen keine Werkstatt; das Geld gibt es nach der letzten." %
@@ -1718,9 +1792,16 @@ func briefing_text(n: Dictionary) -> String:
 	if act == 2 and t == "boss":
 		lines.append(Act2.FINAL[act2_path]["intro"])
 	var own := lance().size()
-	var r := risk(n["enemies"])
+	var strength := lance_strength()
+	if use_loan(n):
+		own += 1
+		strength += unit_strength(Defs.MECHS["falcon"]["tonnage"], 1.0, 4)
+	var ratio := enemy_strength(n["enemies"]) / strength
+	var r := _risk_level(ratio)
 	lines.append("Risiko %s mit dieser Lanze%s" % [risk_dots(r),
 		" · Übermacht %d gegen %d (Fz zählen halb)" % [n["enemies"].size(), own] if enemy_count(n["enemies"]) > maxi(1, own) else ""])
+	if r == 5:
+		lines.append("Kampfkraft inkl. Reserven · Gegner zu eigener Lanze ca. %.2f zu 1" % ratio)
 	match mis:
 		"assassinate":
 			lines.append("Sieg: Attentat. Sobald das Ziel ausgeschaltet ist, ist der Kampf gewonnen. Die übrigen Gegner ziehen dann ab und lassen nur ihre Wracks zurück.")
@@ -1883,10 +1964,29 @@ static func recon_marks(map_seed: int) -> Array:
 	return out
 
 
-func boss_cards() -> Array:
+static func _has_vtol(n: Dictionary) -> bool:
+	for e in n.get("enemies", []):
+		if e.get("wave", false) and Defs.MECHS[e["mech"]].get("motive", "") == "vtol":
+			return true
+	return false
+
+
+func reserve_turns(n: Dictionary) -> Dictionary:
+	var wave := {}
+	for i in _hold_wave(n):
+		wave[i] = HOLD_WAVE_TURN
+	for i in n["enemies"].size():
+		var e: Dictionary = n["enemies"][i]
+		if e.get("wave", false):
+			var delay: bool = flags.get("route", false) and Defs.MECHS[e["mech"]].get("motive", "") == "vtol"
+			wave[i] = Act2.FINAL_WAVE_TURN + (2 if delay else 0)
+	return wave
+
+
+func boss_cards(n := {}) -> Array:
 	# Seit 3.0.0: Brakk kennt deinen Mech (Scharfschütze) und flieht im Finale nicht mehr
 	if act == 2:
-		return ["sharpshooter"]
+		return [] if flags.get("route", false) and not _has_vtol(n) else ["sharpshooter"]
 	var out := ["coward"]
 	if not flags.get("intel", false):
 		out.append("sharpshooter")
@@ -1903,6 +2003,9 @@ func enter(id: String) -> Dictionary:
 	var n := node(id)
 	if n["type"] in FIGHTS and lance().is_empty():
 		return {"kind": "no_lance"}
+	if n.get("over_budget", false):
+		var alternatives := reachable().filter(func(other): return other["type"] != "elite")
+		RunLog.line("Elite | %s | Brakk über Budget | Alternativen %d" % [id, alternatives.size()])
 	position = id
 	visited.append(id)
 	match n["type"]:
@@ -1948,6 +2051,9 @@ func enter(id: String) -> Dictionary:
 ## Vor jedem Kampf (seit 1.4.2): Einsatzbesprechung. Dort wählt man Mechs und Piloten,
 ## danach startet prepare_fight das Gefecht.
 func briefing(n: Dictionary) -> Dictionary:
+	if act == 2 and n["type"] == "boss" and not n.has("final_roster"):
+		_fill_enemies(n)
+		n["final_roster"] = available_count()
 	return {"kind": "briefing", "node": n}
 
 
@@ -2029,9 +2135,92 @@ func restore_combat() -> Combat:
 	return c
 
 
+const SPECIALTIES := {
+	"scout": ["Späher", "+2 Initiative bei Aufklärung und Attentat"],
+	"guard": ["Bollwerk", "Steuern −1 bei Stellung halten und Bosskämpfen"],
+	"ace": ["Duellant", "Schütze −1 gegen Eliteaufgebote"],
+}
+const SPECIALTY_COST := 6
+const BOND_WINS := 3
+
+
+func specialize(pi: int, role: String) -> String:
+	if prologue_lock():
+		return PROLOGUE_MSG
+	var p: Dictionary = pilots[pi]
+	if p.has("role") or not SPECIALTIES.has(role) or p["xp"] < SPECIALTY_COST:
+		return "Diese Spezialisierung ist nicht verfügbar."
+	p["role"] = role
+	p["xp"] -= SPECIALTY_COST
+	save()
+	return "%s · %s" % [p["name"], SPECIALTIES[role][0]]
+
+
+# Laufende Nummern verhindern, dass ein neuer Pilot die Bindung eines Namensvetters erbt.
+func _crew_id(p: Dictionary) -> int:
+	if not p.has("crew_id"):
+		flags["last_crew_id"] = int(flags.get("last_crew_id", 0)) + 1
+		p["crew_id"] = flags["last_crew_id"]
+	return int(p["crew_id"])
+
+
+func bond(p: Dictionary, other: Dictionary) -> int:
+	return int(p.get("bonds", {}).get(other.get("crew_id", -1), 0))
+
+
+func _bond_win(crew: Array, lines: Array) -> void:
+	for i in crew.size():
+		var a: Dictionary = crew[i]
+		for b in crew.slice(i + 1):
+			var count := bond(a, b) + 1
+			for member in [a, b]:
+				if not member.has("bonds"):
+					member["bonds"] = {}
+			a["bonds"][_crew_id(b)] = count
+			b["bonds"][_crew_id(a)] = count
+			if count == BOND_WINS:
+				lines.append("%s und %s sind eingespielt. Gemeinsam geben sie der Lanze +1 Initiative." % [a["name"], b["name"]])
+
+
+func paired() -> bool:
+	var team := lance()
+	for a in team:
+		for b in team:
+			if bond(pilots[a[0]], pilots[b[0]]) >= BOND_WINS:
+				return true
+	return false
+
+
+func preparations() -> Dictionary:
+	return {
+		"sabotage": "Sabotage · Boss verliert %d Punkte Frontpanzerung am Mitteltorso%s" %
+			[12 if flags.get("sapper") == act else 6, " (Hilfe des Piraten)" if flags.get("sapper") == act else ""],
+		"intel": "Aufklärung · +1 Initiative für die Lanze im Bosskampf",
+		"repair": "Feldreparatur · bis zu %d Punkte Frontpanzerung pro eigenem Mech%s" %
+			[16 if flags.get("mechanics") == act else 8, " (Hilfe des Konvois)" if flags.get("mechanics") == act else ""]
+	}
+
+
+func _patch_front(m: Mech, amount: int) -> void:
+	for z in ["MT", "KO", "LT", "RT", "LB", "RB", "LA", "RA"]:
+		var zone: Dictionary = m.zones[z]
+		if zone["destroyed"]:
+			continue
+		var add := clampi(int(zone["armor_max"]) - int(zone["armor"]), 0, amount)
+		zone["armor"] += add
+		amount -= add
+		if amount == 0:
+			break
+
+
+func use_loan(n: Dictionary) -> bool:
+	return n.get("loan", false) and int(n.get("final_roster", 0)) == 1 and lance().size() == 1
+
+
 ## Gefecht vorbereiten: Mechs und Optionen für Combat.setup_custom
 func prepare_fight(n: Dictionary) -> Dictionary:
 	sync_burdens()
+	var prep: String = n.get("prep", "") if n["type"] == "boss" else ""
 	# Die Lanze: jeder einsatzbereite Pilot mit seinem Mech, Aktionskarten nur für den Hauptpiloten
 	var mine: Array = []
 	var lance_map: Array = []
@@ -2053,12 +2242,30 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 		var mm := morale_mods(morale_of(p))
 		m.gunnery += mm[0]
 		m.piloting += mm[1]
+		match p.get("role", ""):
+			"scout":
+				if n.get("mission", "") in ["recon", "assassinate"]:
+					m.set_meta("init_pilot", int(m.get_meta("init_pilot")) + 2)
+			"guard":
+				if n.get("mission", "") == "hold" or n["type"] == "boss":
+					m.piloting -= 1
+			"ace":
+				if n["type"] == "elite":
+					m.gunnery -= 1
+		if prep == "repair":
+			_patch_front(m, 16 if flags.get("mechanics") == act else 8)
 		if e[0] == 0:
 			main_idx = mine.size()
 		mine.append(m)
 		lance_map.append(e)
 	if mine.is_empty():
 		return {"kind": "no_lance"}
+	if use_loan(n):
+		var loan := Mech.create("falcon")
+		loan.set_meta("radio", "Leihpilot")
+		loan.gunnery = 4
+		loan.piloting = 5
+		mine.append(loan)
 	var enemies: Array = []
 	var frng := RandomNumberGenerator.new()
 	frng.seed = hash(n["id"]) ^ rng.seed
@@ -2074,6 +2281,8 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 			m.predamage(frng, float(e["damage"]))
 		if e.get("boss", false):
 			boss_index = i
+			if prep == "sabotage":
+				m.zones["MT"]["armor"] = maxi(0, int(m.zones["MT"]["armor"]) - (12 if flags.get("sapper") == act else 6))
 		if e.get("nemesis", false) or (e.get("boss", false) and act == 2):
 			m.short_name = Act2.NEMESIS
 		# Seit 3.9.0: Erzfeind unter seinem Rufnamen
@@ -2088,6 +2297,11 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 	# Seit 3.12.0: Ehrenbaum „Volle Hand“ (+1 Karte) und „Lagebild“/„Gefechtsführung“ (Initiative)
 	opts["draw"] = int(cfg["draw"]) + int(meta_bon.get("hand", 0))
 	opts["init_bonus"] = [int(meta_bon.get("init1", 0)) + int(meta_bon.get("init2", 0)), 0]
+	if paired():
+		opts["init_bonus"][0] += 1
+	if prep == "intel":
+		opts["init_bonus"][0] += 1
+	opts["salvage_allowed"] = n["type"] != "start" and n.get("mission", "") != "recon"
 	opts["psr_base"] = int(cfg["psr_base"])
 	# Seit 3.7.0: Zwangsrückzug der Gegner (nicht im ersten Kampf: der UrbanMech gehört zur Geschichte)
 	opts["withdraw"] = [false, bool(cfg.get("withdraw", true)) and n["type"] != "start"]
@@ -2107,23 +2321,23 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 	if boss_index >= 0:
 		opts["boss"] = boss_index
 		opts["boss_name"] = "Kapitän Ruk" if act == 1 else Act2.NEMESIS
-		opts["boss_cards"] = boss_cards()
+		opts["boss_cards"] = boss_cards(n)
 	# Seit 3.0.0: Brakk flieht unter halber Stärke; Verstärkung im Finale; Vorschuss aus der Verhandlung
-	var wave := {}
+	var wave := reserve_turns(n)
 	for i in n["enemies"].size():
 		var e: Dictionary = n["enemies"][i]
 		if e.get("nemesis", false):
 			opts["nemesis"] = i
-		if e.get("wave", false):
-			wave[i] = Act2.FINAL_WAVE_TURN
 	if not wave.is_empty():
 		opts["reserve"] = wave
 	if negotiable(n) and not n.get("terms_locked", false):
 		n["terms_locked"] = true
 		var adv := advance_amount(n)
 		if adv > 0:
-			credits += adv
-			n["advance_paid"] = adv
+			var first := roundi(adv / 3.0)
+			_book(first, "Vorschuss Start")
+			n["advance_paid"] = first
+			n["advance_due"] = adv - first
 	var mis: String = n.get("mission", "")
 	if mis != "":
 		opts["mission"] = mis
@@ -2136,11 +2350,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 				opts["objectives"] = recon_marks(int(n.get("map_seed", 0)))
 			"hold":
 				opts["hold"] = {"center": HOLD_CENTER, "turns": HOLD_TURNS}
-				var res := {}
-				for i in _hold_wave(n):
-					res[i] = HOLD_WAVE_TURN
-				opts["reserve"] = res
-	pending_fight = {"node": n["id"], "enemies": n["enemies"], "lance": lance_map}
+	pending_fight = {"node": n["id"], "enemies": n["enemies"], "lance": lance_map, "loan": use_loan(n)}
 	combat_snap = {}
 	return {"kind": "fight", "mine": mine, "enemies": enemies, "opts": opts, "node": n}
 
@@ -2150,7 +2360,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 func after_fight(c: Combat) -> Dictionary:
 	var n := node(pending_fight.get("node", position))
 	var lmap: Array = pending_fight.get("lance", [[0, active]])
-	var own: Array = c.team_units(0, false)
+	var own: Array = c.team_units(0, false).slice(0, lmap.size())
 	var main_unit: Mech = null
 	for i in own.size():
 		if i < lmap.size() and int(lmap[i][0]) == 0:
@@ -2187,8 +2397,18 @@ func _after_fight(c: Combat) -> Dictionary:
 	Meta.codex_record(cx)
 	var n := node(pending_fight.get("node", position))
 	var lmap: Array = pending_fight.get("lance", [[0, active]])
-	var own: Array = c.team_units(0, false)
+	var own: Array = c.team_units(0, false).slice(0, lmap.size())
 	var out := {"won": c.result == 0, "reward": 0, "salvage": [], "picks": 0, "card": false, "lines": [], "xp": 0}
+	var borrowed: bool = pending_fight.get("loan", false)
+	var due := int(n.get("advance_due", 0))
+	if due > 0:
+		n.erase("advance_due")
+		if c.result == 0 or not c.mission_credit.is_empty() or (c.first_contact > 0 and c.turn > c.first_contact):
+			_book(due, "Vorschuss Einsatz")
+			n["advance_paid"] += due
+			out["lines"].append("Restvorschuss ausgezahlt · %s." % money(due))
+		else:
+			out["lines"].append("Ohne umkämpfte Runde oder Missionsfortschritt entfällt der Restvorschuss.")
 	# Zustand übernehmen: Mechs so beschädigt, wie sie sind, Verletzungen je Pilot
 	var refs: Array = []
 	var dead: Array = []
@@ -2196,8 +2416,8 @@ func _after_fight(c: Combat) -> Dictionary:
 	var hurt := false
 	for i in own.size():
 		var m: Mech = own[i]
-		var pi: int = lmap[i][0] if i < lmap.size() else 0
-		var hi: int = lmap[i][1] if i < lmap.size() else active
+		var pi: int = lmap[i][0]
+		var hi: int = lmap[i][1]
 		var p: Dictionary = pilots[pi]
 		refs.append(p)
 		if m.injuries + int(c.post_injuries.get(m.uid, 0)) > int(p["injuries"]):
@@ -2239,6 +2459,8 @@ func _after_fight(c: Combat) -> Dictionary:
 		kills += 1
 		_chron_add("kills", 1)
 		var by: int = c.kill_by.get(em.uid, int(em.get_meta("last_by", -1)))
+		if borrowed and by == c.team_units(0, false).back().uid:
+			continue
 		var who: Dictionary = pilots[0]
 		for i in own.size():
 			if (own[i] as Mech).uid == by:
@@ -2255,12 +2477,21 @@ func _after_fight(c: Combat) -> Dictionary:
 		dead.erase(pilots[0])
 		pilots[0]["injuries"] = 5
 		out["lines"].append("Du wirst schwer verletzt aus dem Cockpit gezogen und überlebst knapp (Verletzungen 5/6).")
-	# Teilnahme (seit 2.0.0): jeder überlebende Pilot der Lanze bekommt XP, auch bei Rückzug
+	# Ein aktiver Beitrag zählt auch bei einem geordneten Rückzug.
 	var part := int(cfg["part_xp"])
-	if part > 0:
-		for p in refs:
-			if not dead.has(p):
-				gain[p["name"]] = int(gain.get(p["name"], 0)) + part
+	var crew: Array = []
+	for i in refs.size():
+		var p: Dictionary = refs[i]
+		var uid: int = own[i].uid
+		var objective := c.mission_credit.has(uid)
+		if dead.has(p) or not (c.engaged.has(uid) or objective):
+			continue
+		crew.append(p)
+		gain[p["name"]] = int(gain.get(p["name"], 0)) + part + (1 if objective else 0)
+		if objective:
+			out["lines"].append("%s · Missionsbeitrag +1 XP." % p["name"])
+	if c.result == 0:
+		_bond_win(crew, out["lines"])
 	for p in dead:
 		out["lines"].append("%s ist gefallen." % p["name"])
 		var fl: Array = chron.get("fallen", [])
@@ -2348,11 +2579,15 @@ func _after_fight(c: Combat) -> Dictionary:
 	wins += 1
 	var reward: int = n.get("reward", 0)
 	var picks: int = n.get("salvage", 2)
+	if borrowed:
+		picks = maxi(0, picks - 1)
+		out["lines"].append("Der Leihpilot nimmt den Falcon und einen Bergungsanteil zurück.")
 	# Seit 3.12.0: Ehrenbaum „Bergungsexperte“
 	if n["type"] in ["contract", "elite", "boss"]:
 		picks += int(meta_bon.get("bergung", 0))
 	if negotiable(n):
 		var t := terms(n)
+		out["negotiated"] = int(t["salvage"])
 		picks += int(t["salvage"])
 		reward = int(round(reward * (1.0 + Act2.NEG_BONUS * int(t["bonus"])) / 500.0)) * 500
 	# Seit 3.0.0: Feldzug. Erst nach der letzten Etappe gibt es Geld; Bergung nach jeder Etappe.
@@ -2383,7 +2618,7 @@ func _after_fight(c: Combat) -> Dictionary:
 			out["lines"].append("Bonusziel „%s“ erfüllt: +%s und %d Ersatzteile." % [bd[0], money(extra), BONUS_SPARES])
 		else:
 			out["lines"].append("Bonusziel „%s“ verfehlt." % bd[0])
-	credits += reward
+	_book(reward, "Siegprämie")
 	out["reward"] = reward
 	_chron_add("earned", reward)
 	if n["type"] == "elite":
@@ -2393,13 +2628,20 @@ func _after_fight(c: Combat) -> Dictionary:
 	out["picks"] = picks
 	out["trade"] = int(n.get("trade", 0))
 	out["card"] = n["type"] == "elite" or n["type"] == "boss"
+	if n.get("convoy_ambush", false):
+		flags["mechanics"] = act
+		out["card"] = true
+		out["lines"].append("Konvoi gerettet · Die Mechaniker bringen zusätzliche Panzerplatten zum Bosskampf.")
 	if n["type"] == "start":
 		_intro_salvage(c, out)
 	else:
 		out["salvage"] = salvage_list(c)
+		if c.salvage_window:
+			out["wreck_cost"] = WRECK_PICKS - 1
+			out["lines"].append("Bergungsfenster · Wracks kosten je zwei Bergungsrechte.")
 	if reward > 0:
 		out["lines"].append("Belohnung: %s" % money(reward))
-	out["lines"].append("Erfahrung: %d Gegner besiegt, je %d XP; Teilnahme je %d XP" % [kills, int(cfg["kill_xp"]), part])
+	out["lines"].append("Erfahrung: %d Gegner besiegt, je %d XP; aktiver Einsatz je %d XP" % [kills, int(cfg["kill_xp"]), part])
 	_give_xp(gain, out)
 	out["lines"].append("Pilot: " + pilot_text())
 	return out
@@ -2611,7 +2853,7 @@ func party() -> String:
 	var price := party_price()
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Moral")
 	current()["party_done"] = true
 	for p in pilots:
 		add_morale(p, 1)
@@ -2818,7 +3060,7 @@ func _rival_after(c: Combat, n: Dictionary, out: Dictionary) -> void:
 		# Zweiter Sieg: erledigt. Kopfgeld, Trophäe, Ehrentat
 		rv["status"] = "defeated"
 		var bounty := rival_bounty(rv)
-		credits += bounty
+		_book(bounty, "Kopfgeld")
 		out["reward"] = int(out["reward"]) + bounty
 		_chron_add("earned", bounty)
 		_chron_add("rivals", 1)
@@ -3071,7 +3313,7 @@ func salvage_list(c: Combat) -> Array:
 				"text": "Mech: %s · %d %%" % [m.name, int(m.condition() * 100)] + _hangar_note()})
 		else:
 			# Seit 1.4.0: auch ein zerstörter Mech lässt sich als Wrack bergen (Chassis, braucht Hangarplatz)
-			out.append({"kind": "mech", "wreck": true, "src": src, "id": m.id, "state": _wreck_state(m), "cost": WRECK_PICKS,
+			out.append({"kind": "mech", "wreck": true, "src": src, "id": m.id, "state": _wreck_state(m), "cost": WRECK_PICKS - (1 if c.salvage_window else 0),
 				"text": "Wrack: %s · %d %% · %s" % [m.name, int(m.condition() * 100), _wreck_damage(m)] + _hangar_note()})
 		# Seit 1.4.0: heile Arme und Beine als Gliedmaßen (Struktur und Aktuatoren, ohne Panzerung und Waffen)
 		for z in LIMB_ZONES:
@@ -3269,17 +3511,22 @@ func take_salvage(items: Array, picks: Array) -> Array:
 	return lines
 
 
-## Seit 3.0.2: Nicht genutztes Bergungsrecht wird zum Tauschpreis des Auftrags ausgezahlt.
-## Gibt die Zeile für den Bericht zurück ("" ohne Auszahlung).
-func pay_unused_picks(out: Dictionary, used: int) -> String:
-	var unused := int(out.get("picks", 0)) - used
+## Zuerst werden Grundrechte und Ehrenboni verbraucht.
+static func unused_value(out: Dictionary, used: int) -> int:
+	var free := maxi(0, int(out.get("picks", 0)) - used)
+	var extra := mini(free, int(out.get("negotiated", 0)))
 	var trade := int(out.get("trade", 0))
-	if unused <= 0 or trade <= 0 or out.get("unused_paid", false):
+	return (free - extra) * trade + extra * roundi(0.75 * trade)
+
+
+func pay_unused_picks(out: Dictionary, used: int) -> String:
+	var amount := unused_value(out, used)
+	if amount <= 0 or out.get("unused_paid", false):
 		return ""
 	out["unused_paid"] = true
-	credits += unused * trade
+	_book(amount, "Bergungsrechte")
 	save()
-	return "Ungenutztes Bergungsrecht: %d %s × %s = +%s." % [unused, PICK, money(trade), money(unused * trade)]
+	return "Ungenutztes Bergungsrecht · +%s." % money(amount)
 
 
 ## Anzahl Bergungsteile, die eine Auswahl kostet
@@ -3341,7 +3588,7 @@ func upgrade_storage() -> String:
 		return "Das Lager ist voll ausgebaut."
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Lager")
 	storage_tons += STORAGE_STEP
 	save()
 	return "Lager ausgebaut auf %s t für %s." % [_tons(storage_tons), money(price)]
@@ -3392,7 +3639,7 @@ func buy_ammo_type(type: String) -> String:
 		return "Zu teuer."
 	if storage_free() < 1.0 - 0.001:
 		return "Kein Platz im Lager."
-	credits -= price
+	_book(-price, "Material")
 	add_ammo(type, AMMO_TYPES[type][1])
 	save()
 	return "1 t %s gekauft für %s." % [AMMO_TYPES[type][0], money(price)]
@@ -3611,7 +3858,8 @@ func finish_encounter() -> Dictionary:
 				for p in pilots.slice(1):
 					add_morale(p, -1)
 				out["lines"].append("Die Löhne kommen zu spät: Moral aller Piloten −1.")
-			credits = 0
+			_book(-mini(credits, r), "Schuldendienst")
+			_book(-credits, "Löhne")
 			rate_due_at += int(cfg["rate_every"])
 			if not deck.has("burden_creditor"):
 				deck.append("burden_creditor")
@@ -3621,7 +3869,8 @@ func finish_encounter() -> Dictionary:
 			game_over = "Pleite: Die Rate von %s ist fällig%s, du hast nur %s. Die Hafenbank pfändet deinen Mech." % [money(r),
 				" (dazu Löhne %s)" % money(w) if w > 0 else "", money(credits)]
 		else:
-			credits -= r + w
+			_book(-r, "Schuldendienst")
+			_book(-w, "Löhne")
 			if r > 0:
 				debt -= mini(int(cfg["principal"]), debt)
 			rate_due_at += int(cfg["rate_every"])
@@ -3772,11 +4021,17 @@ func advance_amount(n: Dictionary) -> int:
 	return int(round(int(n["reward"]) * Act2.NEG_ADVANCE * int(terms(n)["advance"]) / 500.0)) * 500
 
 
-## Vertrag in einer Zeile: „Vorschuss 1 (₡ 6.000 sofort) · Bergung 1 (+1 ◆) · Prämie 1 (+15 % bei Sieg)“
 func terms_text(n: Dictionary) -> String:
 	var t := terms(n)
-	return "Vorschuss %d (%s sofort) · Bergung %d (+%d %s) · Prämie %d (+%d %% bei Sieg)" % [int(t["advance"]),
-		money(advance_amount(n)), int(t["salvage"]), int(t["salvage"]), PICK, int(t["bonus"]), int(t["bonus"]) * int(Act2.NEG_BONUS * 100)]
+	var total := advance_amount(n)
+	var first := roundi(total / 3.0)
+	var trade := int(n.get("trade", 0))
+	var advance := "%s sofort, %s nach Einsatz" % [money(first), money(total - first)]
+	if n.get("terms_locked", false):
+		advance = "%s erhalten" % money(int(n.get("advance_paid", 0)))
+	return "Vorschuss %d (%s) · Bergung +%d %s · Prämie +%d %% bei Sieg\nRückkauf je %s · Grundrecht %s, verhandelt %s" % [
+		int(t["advance"]), advance, int(t["salvage"]), PICK, int(t["bonus"]) * int(Act2.NEG_BONUS * 100),
+		PICK, money(trade), money(roundi(0.75 * trade))]
 
 
 ## Feldzug: nach einer gewonnenen Etappe direkt die nächste (ohne Werkstatt). true = es geht weiter.
@@ -3800,7 +4055,7 @@ func special_payment(amount: int) -> String:
 	amount = mini(amount, mini(credits, debt))
 	if amount <= 0:
 		return "Nichts zu tilgen."
-	credits -= amount
+	_book(-amount, "Schuldendienst")
 	debt -= amount
 	var t := "Sondertilgung %s. Restschuld %s." % [money(amount), money(debt)]
 	if amount >= CREDITOR_PAYMENT and deck.has("burden_creditor"):
@@ -3828,6 +4083,14 @@ func xp_text(t: String) -> String:
 	return t.replace("+1 XP", "+%d XP" % event_xp(1))
 
 
+## Aktabhängige Auswahltexte ohne Änderung der Ereignisvorlagen.
+func event_description(ev: String) -> Dictionary:
+	var d: Dictionary = EVENTS[ev].duplicate(true)
+	if ev == "wounded_pirate" and act == 2:
+		d["choices"][0] = "Anflugroute erfragen (VTOL zwei Runden später, sonst verliert Brakk Scharfschütze, +1 XP)"
+	return d
+
+
 ## Entscheidung umsetzen. Gibt {"text": String, "fight": bool, "card": bool} zurück.
 func event_choice(ev: String, choice: int) -> Dictionary:
 	var out := {"text": "", "fight": false, "card": false}
@@ -3836,11 +4099,16 @@ func event_choice(ev: String, choice: int) -> Dictionary:
 		"wounded_pirate":
 			match choice:
 				0:
-					flags["intel"] = true
 					add_xp(event_xp(1))
-					out["text"] = "Der Pirat redet: Ruk hat keinen guten Schützen mehr, seit Mara ihn erwischt hat. Der Boss verliert die Karte „Scharfschütze“. (+1 XP)"
+					if act == 2:
+						flags["route"] = true
+						out["text"] = "Du kennst die Anflugroute. Im Finale kommt der VTOL zwei Runden später. Ohne VTOL verliert Brakk „Scharfschütze“. (+1 XP)"
+					else:
+						flags["intel"] = true
+						out["text"] = "Der Pirat redet. Ruk verliert die Karte „Scharfschütze“. (+1 XP)"
 				1:
-					out["text"] = "Du lässt ihn laufen. Er humpelt in die Felder."
+					flags["sapper"] = act
+					out["text"] = "Er zeichnet dir einen Wartungsschacht in die Karte. Deine Sabotage vor dem Bosskampf wird wirksamer."
 				2:
 					spares += 3
 					out["text"] = "Du schlachtest das Wrack aus: +3 Ersatzteile."
@@ -3850,14 +4118,14 @@ func event_choice(ev: String, choice: int) -> Dictionary:
 					if credits < 15000:
 						out["text"] = "Du hast nicht genug Geld. Der Schmuggler zuckt mit den Schultern."
 					else:
-						credits -= 15000
+						_book(-15000, "Material")
 						_fill_all_ammo()
 						out["text"] = "Alle Munitionsfächer sind voll."
 				1:
 					if credits < 4000:
 						out["text"] = "Selbst für Ramsch reicht dein Geld nicht."
 					else:
-						credits -= 4000
+						_book(-4000, "Material")
 						_fill_all_ammo()
 						deck.append("burden_jam")
 						out["text"] = "Alle Fächer voll, aber die Gurte sind verbogen: „Klemmende Zufuhr“ kommt ins Deck."
@@ -3869,9 +4137,10 @@ func event_choice(ev: String, choice: int) -> Dictionary:
 				add_xp(event_xp(1))
 				if rng.randf() < 0.5:
 					out["fight"] = true
-					out["text"] = "Auf halber Strecke schlagen Banditen zu! (+1 XP für den Begleitschutz)"
+					out["text"] = "Auf halber Strecke schlagen Banditen zu! Bring den Konvoi durch, damit die Mechaniker dir beim Boss helfen. (+1 XP)"
 				else:
-					out["text"] = "Der Konvoi kommt sicher an. Eine alte MechKriegerin aus dem Konvoi zeigt dir einen Trick. (+1 XP)"
+					flags["mechanics"] = act
+					out["text"] = "Der Konvoi kommt sicher an. Eine alte MechKriegerin zeigt dir einen Trick. Die Mechaniker versprechen dir vor dem Bosskampf zusätzliche Panzerplatten. (+1 XP)"
 			else:
 				out["text"] = "Der Konvoi zieht allein weiter."
 		"wreck":
@@ -3910,7 +4179,7 @@ func event_choice(ev: String, choice: int) -> Dictionary:
 				if credits < 10000:
 					out["text"] = "Du hast nicht genug Geld. Der Lademeister schüttelt den Kopf und trinkt aus."
 				else:
-					credits -= 10000
+					_book(-10000, "Ereignis")
 					var li := deck.find("maras_lesson")
 					var bi := deck.find("burden_mara")
 					if li >= 0:
@@ -3955,6 +4224,7 @@ func _fill_all_ammo() -> void:
 ## Hinterhalt nach dem Konvoi-Ereignis: Gefecht in der aktuellen Station
 func convoy_ambush() -> Dictionary:
 	var n := current()
+	n["convoy_ambush"] = true
 	n["enemies"] = _enemies_for(n["row"], false)
 	n["reward"] = 10000
 	n["salvage"] = 2
@@ -4217,7 +4487,7 @@ func repair_entry(index: int, entry: Dictionary, field := false, amount := 0) ->
 	var cost: int = fresh["cost"]
 	if credits < cost:
 		return "Zu teuer: %s nötig, du hast %s." % [money(cost), money(credits)]
-	credits -= cost
+	_book(-cost, "Reparatur")
 	spares -= int(fresh["spares"])
 	_use_scrap(fresh["kind"] == "armor", int(fresh["scrap"]))
 	if fresh.get("part", false):
@@ -4436,7 +4706,7 @@ func _repair_cheap(index: int) -> String:
 	var cost := int(pts * PRICE_ARMOR * CHEAP_FACTOR * float(cfg["repair"]))
 	if credits < cost:
 		return "Zu teuer: %s." % money(cost)
-	credits -= cost
+	_book(-cost, "Reparatur")
 	for z in Defs.ZONES:
 		var zd: Dictionary = m.zones[z]
 		if not zd["destroyed"]:
@@ -4455,7 +4725,7 @@ func rest(pi := 0) -> String:
 		return "%s ist unverletzt." % p["name"]
 	if credits < PRICE_REST:
 		return "Zu teuer."
-	credits -= PRICE_REST
+	_book(-PRICE_REST, "Erholung")
 	p["injuries"] = int(p["injuries"]) - 1
 	if int(p.get("down", 0)) > 0:
 		p["down"] = int(p["down"]) - 1
@@ -4472,7 +4742,7 @@ func buy_card_removal(index: int) -> String:
 		return "Diese Karte verschwindet nur, wenn ihre Ursache behoben ist."
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Karten")
 	deck.remove_at(index)
 	save()
 	return "%s ist aus dem Deck entfernt (%s)." % [Cards.card_name(id), money(price)]
@@ -4504,7 +4774,7 @@ func buy_ammo(junk: bool) -> String:
 	var price := (PRICE_JUNK_AMMO if junk else PRICE_AMMO_BIN) * gaps.size()
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Material")
 	_fill_all_ammo()
 	var t := "%d Fächer aufgefüllt für %s." % [gaps.size(), money(price)]
 	if junk:
@@ -4517,7 +4787,7 @@ func buy_ammo(junk: bool) -> String:
 func buy_spares() -> String:
 	if credits < PRICE_SPARES:
 		return "Zu teuer."
-	credits -= PRICE_SPARES
+	_book(-PRICE_SPARES, "Material")
 	spares += 3
 	save()
 	return "3 Ersatzteile gekauft."
@@ -4530,7 +4800,7 @@ func buy_scrap(kind: String) -> String:
 	var per := ARMOR_PER_TON if kind == "armor" else STRUCTURE_PER_TON
 	if storage_free() * per < pack[0] - 0.001:
 		return "Kein Platz im Lager."
-	credits -= pack[1]
+	_book(-pack[1], "Material")
 	add_scrap(kind, pack[0])
 	save()
 	return "%d %s gekauft." % [pack[0], "Punkte Panzerungsschrott" if kind == "armor" else "Punkte Strukturteile"]
@@ -4541,7 +4811,7 @@ func sell_scrap(kind: String) -> String:
 	if n <= 0:
 		return "Nichts zu verkaufen."
 	var v: int = scrap_sell_value(kind)
-	credits += v
+	_book(v, "Materialverkauf")
 	if kind == "armor":
 		for k in armor_scrap:
 			armor_scrap[k] = 0
@@ -4554,7 +4824,7 @@ func sell_scrap(kind: String) -> String:
 func buy_card(id: String, price := PRICE_CARD) -> String:
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Karten")
 	deck.append(id)
 	var n := current()
 	if n.has("offer"):
@@ -4566,7 +4836,7 @@ func buy_card(id: String, price := PRICE_CARD) -> String:
 func sell_item(index: int) -> String:
 	var it: Dictionary = storage[index]
 	var v := sell_value(it)
-	credits += v
+	_book(v, "Materialverkauf")
 	storage.remove_at(index)
 	save()
 	return "%s verkauft für %s." % [item_text(it), money(v)]
@@ -4680,7 +4950,7 @@ func buy_mech(n: Dictionary, i: int) -> String:
 	var price := mech_offer_price(o)
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
-	credits -= price
+	_book(-price, "Mechkauf")
 	hangar.append((o["state"] as Dictionary).duplicate(true))
 	o["sold"] = true
 	Meta.codex_record({"owned": [o["id"]]})
@@ -4709,7 +4979,7 @@ func sell_mech(index: int) -> String:
 		return "Den aktiven Mech kannst du nicht verkaufen."
 	var v := mech_value(index)
 	var name: String = Defs.MECHS[hangar[index]["id"]]["name"]
-	credits += v
+	_book(v, "Mechverkauf")
 	hangar.remove_at(index)
 	if active > index:
 		active -= 1
@@ -4896,7 +5166,7 @@ func refit_install(index: int, z: String, opt: Dictionary, field := false) -> St
 		if si < 0:
 			return "Das Teil ist nicht mehr im Lager."
 		storage.remove_at(si)
-	credits -= int(opt["cost"])
+	_book(-int(opt["cost"]), "Umbau")
 	var entry := {"id": opt["id"], "hits": 0, "destroyed": false, "shots": 0, "rear": false}
 	m.zones[z]["comps"].append(entry)
 	m.custom = true
@@ -4935,7 +5205,7 @@ func refit_remove(index: int, z: String, ci: int) -> String:
 	else:
 		storage.append({"id": id, "shots": 0})
 		msg = "Ins Lager."
-	credits -= REFIT_LABOUR
+	_book(-REFIT_LABOUR, "Umbau")
 	m.zones[z]["comps"].remove_at(ci)
 	m.custom = true
 	hangar[index] = m.to_state()

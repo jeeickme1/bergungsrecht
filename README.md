@@ -1,6 +1,8 @@
-# Bergungsrecht – Prototyp (Godot 4.7), Version 3.12.1
+# Bergungsrecht – Prototyp (Godot 4.7), Version 3.15.0
 
-[Aktuelle Roadmap ab 3.12.1](docs/KARRIERE.md#49-roadmap-ab-3121) · Nächster Schwerpunkt **3.13.0 – Balance und Konsequenzen**
+[Android-APK 3.15.0 auf GitHub](https://github.com/jeeickme1/bergungsrecht/releases/tag/v3.15.0) · [Änderungen und Tests](docs/KARRIERE.md#50-version-3150) · [Roadmap bis Akt III](docs/KARRIERE.md#494-weitere-planung-bis-akt-iii)
+
+**Neu in 3.15.0** · Unter „Truppe“ kann jeder Pilot für 6 XP eine dauerhafte Spezialisierung wählen. Nach drei gemeinsamen aktiven Siegen bekommt ein eingespieltes Team +1 Initiative. Deckungsfeuer schützt andere Mechs, Bergungsfenster senkt die Kosten für Wracks. Im Bossbriefing wählst du zwischen Sabotage, Aufklärung und Feldreparatur. Brakks Eskorte passt sich der einsatzfähigen Truppe an. Verträge weisen die beiden Vorschussraten und den Rückkaufwert zusätzlicher Bergungsrechte aus.
 
 Ein spielbares Gefecht nach dem Grundspiel von Classic BattleTech (Total Warfare auf der Hexkarte, Werte aus `references/CBTMiniRules_Final.pdf`, Zoll ÷ 2 = Felder), **mit W20 statt 2W6** (Konzept: `docs/KONZEPT.md`, Abschnitt 6.0).
 
@@ -88,7 +90,7 @@ DISPLAY=:77 $G --rendering-driver opengl3 --resolution 720x1280 --script res://t
 DISPLAY=:77 $G --rendering-driver opengl3 --resolution 720x1280 --script res://tests/touch_scroll_test.gd
 
 # APK bauen (Debug-signiert), Versionsnummer im Dateinamen
-$G --headless --export-debug "Android" build/bergungsrecht-3.12.1.apk
+$G --headless --export-debug "Android" build/bergungsrecht-3.15.0.apk
 
 # Am Desktop spielen
 $G --path .

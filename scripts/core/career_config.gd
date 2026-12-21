@@ -8,7 +8,7 @@ extends RefCounted
 const ITEMS := [
 	["start_mech", "Startmech", "Start", 0, 0, 2, 1, "choice"],
 	["kill_xp", "XP je besiegtem Gegner", "Erfahrung", 1, 0, 5, 1, "int"],
-	["part_xp", "XP je Kampfteilnahme", "Erfahrung", 1, 0, 3, 1, "int"],
+	["part_xp", "XP je aktivem Einsatz", "Erfahrung", 1, 0, 3, 1, "int"],
 	["event_xp", "Sonder-XP aus Ereignissen", "Erfahrung", 1.0, 0.0, 3.0, 0.5, "x"],
 	["credits", "Startgeld", "Start", 20000, 0, 100000, 5000, "money"],
 	["armor", "Panzerungsschrott", "Start", 40, 0, 160, 8, "int"],

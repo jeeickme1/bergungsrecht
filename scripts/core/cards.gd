@@ -16,6 +16,12 @@ extends RefCounted
 ## exhaust: nach dem Ausspielen bis zum Kampfende weg
 
 const CARDS := {
+	"cover_fire": {"name": "Deckungsfeuer", "phase": "move",
+		"pro": "Gegnerische Schüsse auf alle anderen Lanzenmitglieder haben diese Runde Zielwert +{n}.",
+		"con": "Eigene Schüsse haben diese Runde Zielwert +2."},
+	"salvage_window": {"name": "Bergungsfenster", "phase": "move", "exhaust": true,
+		"pro": "Bei Sieg kosten Wracks in diesem Gefecht nur 2 statt 3 Bergungsrechte.",
+		"con": "Eigene Schüsse haben diese Runde Zielwert +2. Nur einmal pro Gefecht mit Wrackbergung."},
 	# --- Startdeck ---
 	"steady": {"name": "Ruhige Hand", "phase": "weapons",
 		"pro": "Alle eigenen Zielwerte −{n}.", "con": "Höchstens 2 Waffen feuern in dieser Runde."},
@@ -96,7 +102,7 @@ const CARDS := {
 
 ## Seit 1.2.0: Grundwerte der Karten (W20-Punkte, Bewegungspunkte, Hitze, Panzerung oder Prozent).
 ## Jede Stufe Taktik des Piloten legt 1 drauf, bei Prozentwerten 10.
-const VALUES := {"steady": 4, "maras_lesson": 4, "maras_legacy": 6, "full_throttle": 3, "juke": 4, "coolant": 10, "brace": 6,
+const VALUES := {"cover_fire": 2, "steady": 4, "maras_lesson": 4, "maras_legacy": 6, "full_throttle": 3, "juke": 4, "coolant": 10, "brace": 6,
 	"alpha": 3, "missile_lane": 6, "overload": 50, "jet_overdrive": 3, "hold": 4, "ram": 50, "shoulder_throw": 4,
 	"field_repair": 8}
 const PERCENT := ["overload", "ram"]
@@ -108,7 +114,7 @@ const START_DECK := ["steady", "steady", "full_throttle", "juke", "coolant", "br
 	"burden_mara"]
 
 ## Belohnungen (Wahl 1 aus 3)
-const REWARD_POOL := ["alpha", "missile_lane", "overload", "headshot", "focus", "save_ammo", "jet_overdrive", "hold",
+const REWARD_POOL := ["cover_fire", "salvage_window", "alpha", "missile_lane", "overload", "headshot", "focus", "save_ammo", "jet_overdrive", "hold",
 	"situational", "intercept", "ram", "shoulder_throw", "field_repair", "dump_ammo", "restart", "adrenaline",
 	"steady", "coolant", "second_look", "target_lock"]
 

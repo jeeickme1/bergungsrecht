@@ -71,7 +71,7 @@ const CAMPAIGN_TITLES := ["Minenkorridor räumen", "Konvoi über die Pässe", "B
 const NEG_POINTS := 3
 const NEG_KEYS := ["advance", "salvage", "bonus"]
 const NEG_NAMES := {"advance": "Vorschuss", "salvage": "Bergung", "bonus": "Prämie"}
-## Vorschuss: je Punkt dieser Anteil der Belohnung sofort (auch bei Rückzug). Prämie: je Punkt mehr bei Sieg.
+## Vorschuss: je Punkt dieser Anteil der Belohnung in zwei Raten. Prämie: je Punkt mehr bei Sieg.
 const NEG_ADVANCE := 0.12
 const NEG_BONUS := 0.15
 const NEG_DEFAULT := {"advance": 1, "salvage": 1, "bonus": 1}
@@ -94,10 +94,10 @@ const ELITE_TITLES := ["Brakks Rudel", "Vargas Hauslanze", "Aschekrähen-Rest"]
 
 const FINAL := {
 	"creditor": {"title": "Vargas letzte Rechnung",
-		"intro": "Varga braucht keine Zeugen mehr. Brakk und Vargas Hauslanze warten am Raumhafen von Valdris. Verstärkung ist unterwegs.",
+		"intro": "Varga braucht keine Zeugen mehr. Brakk erwartet dich am Raumhafen von Valdris.",
 		"end": "Brakk liegt im Staub. In seinem Cockpit findest du Vargas Befehl, dich zu beseitigen. Mit diesem Beweis und Ruks Logbuch geht die Hafenbank gegen Varga vor. Maras Schuldschein ist nichtig.\n\nDie Werkstatt Voss gehört dir. Diesmal ganz."},
 	"rebel": {"title": "Sturm auf Vargas Depot",
-		"intro": "Die Freihändler greifen Vargas Depot an. Brakk verteidigt es mit einer vollen Lanze, und aus der Stadt rückt Verstärkung an.",
+		"intro": "Die Freihändler greifen Vargas Depot an. Brakk verteidigt den Zugang zur Stadt.",
 		"end": "Vargas Depot brennt, Brakk ist geschlagen. Die Freihändler übernehmen die Minen, und vor Gericht zerfällt Vargas Schuldschein.\n\nAuf Hesper IV legst du Blumen auf Maras Grab. Die Werkstatt Voss gehört dir. Diesmal ganz."},
 }
 const FINAL_WAVE_TURN := 3

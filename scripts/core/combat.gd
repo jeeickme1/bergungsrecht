@@ -103,6 +103,14 @@ var activation: Array = []
 var prev_activation: Array = []
 ## Seit 2.5.0: Auftragsart. "" = alle Gegner ausschalten, "assassinate" = Attentat (target_uid),
 ## "recon" = Aufklärung (objectives anfahren, dann über den eigenen Kartenrand), "hold" = Stellung halten
+# UID je Pilot. Snapshot sichert die Beiträge auch mitten im Einsatz.
+var engaged := {}
+var mission_credit := {}
+var first_contact := 0
+var salvage_allowed := false
+var salvage_window := false
+var card_seen := {}
+var hold_by := -1
 var mission := ""
 var target_uid := -1
 var objectives: Array = []
@@ -165,6 +173,13 @@ func setup_custom(seed_value: int, mechs_a: Array, mechs_b: Array, human_flags :
 	units.clear()
 	decks.clear()
 	kill_by.clear()
+	engaged.clear()
+	mission_credit.clear()
+	first_contact = 0
+	salvage_allowed = opts.get("salvage_allowed", false)
+	salvage_window = false
+	card_seen.clear()
+	hold_by = -1
 	post_injuries.clear()
 	boss_uid = -1
 	boss_cards = opts.get("boss_cards", []).duplicate()
@@ -364,12 +379,14 @@ func _recon_check(m: Mech) -> void:
 	for o in objectives:
 		if not o["done"] and HexMap.distance(m.pos, o["pos"]) <= 1:
 			o["done"] = true
+			mission_credit[m.uid] = true
 			_log("%s erkundet ein markiertes Feld (%s)." % [m.label, map.describe(o["pos"])])
 	var all_done := true
 	for o in objectives:
 		if not o["done"]:
 			all_done = false
 	if all_done and m.pos.y == map.height - 1 and result == -2:
+		mission_credit[m.uid] = true
 		result = 0
 		result_text = "Aufklärung abgeschlossen: %s bringt die Daten über den Kartenrand, die Lanze zieht ab." % m.label
 		phase = Phase.OVER
@@ -1110,6 +1127,13 @@ func declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> Stri
 	return err
 
 
+func _engage(m: Mech) -> void:
+	if first_contact == 0:
+		first_contact = turn
+	if m.team == 0:
+		engaged[m.uid] = true
+
+
 func _declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> String:
 	if phase != Phase.WEAPONS or is_over():
 		return "Keine Waffenphase."
@@ -1137,6 +1161,8 @@ func _declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> Str
 		var az := aimed_zone(m, t, w["id"])
 		if az != "":
 			decl[-1]["aim"] = az
+	if not decl.is_empty():
+		_engage(m)
 	m.declared = true
 	aims.erase(m.uid)
 	var shot: Dictionary = m.fx.get("shot", {})
@@ -1832,6 +1858,7 @@ func _declare_physical(m: Mech, keys: Array) -> String:
 		d["side"] = side_of(m, unit(o["target"]))
 		declarations.append(d)
 	if not chosen.is_empty():
+		_engage(m)
 		_log("%s erklärt Nahkampf." % m.label)
 	return ""
 
@@ -2141,12 +2168,28 @@ func deck_holder(m: Mech) -> Mech:
 	return null
 
 
+func card_record(m: Mech, id: String, action: String) -> void:
+	if m != null:
+		RunLog.line("Karte | R%d | %s | %s | %s" % [turn, m.get_meta("radio", m.label), id, action])
+
+
+func card_available(m: Mech, index: int) -> void:
+	var key := "%d/%d" % [m.uid, index]
+	if not card_seen.has(key):
+		card_seen[key] = true
+		card_record(m, deck_of(m).hand[index], "spielbar")
+
+
 func _draw_cards() -> void:
+	card_seen.clear()
 	for uid in decks:
 		var m := unit(uid)
 		var d: Deck = decks[uid]
 		# Taktik 4: eine markierte Karte bleibt auf der Hand
 		d.end_round(m != null and m.tactics >= Cards.TACTICS_HOLD)
+		if not d.hand.is_empty():
+			card_record(unit(hold_by) if hold_by >= 0 else m, d.hand[0], "gehalten")
+		hold_by = -1
 		if m == null:
 			continue
 		# Seit 3.12.0: Fällt der Kommandeur aus, zieht die Lanze weiter; Belastungen treffen den Ziehenden
@@ -2164,6 +2207,7 @@ func _draw_cards() -> void:
 			continue
 		_log("%s zieht: %s." % [drawer.label, ", ".join(got.map(func(c): return Cards.card_name(c)))])
 		for c in got:
+			card_record(drawer, c, "gezogen")
 			_on_draw(drawer, c)
 
 
@@ -2240,6 +2284,12 @@ func card_check(m: Mech, index: int) -> String:
 			if m.declared:
 				return "Nur bevor die Einheit ihren Nahkampf erklärt."
 	match id:
+		"cover_fire":
+			if team_units(m.team, true).size() < 2:
+				return "Kein Verbündeter für Deckungsfeuer."
+		"salvage_window":
+			if not salvage_allowed or salvage_window:
+				return "Kein weiteres Bergungsfenster in diesem Einsatz."
 		"situational":
 			if init_loser != m.team:
 				return "Dein Team zieht ohnehin zuletzt."
@@ -2295,10 +2345,22 @@ func play_card(m: Mech, index: int) -> String:
 	if err != "":
 		return err
 	var d := deck_of(m)
+	card_available(m, index)
 	var id := d.play(index)
+	card_record(m, id, "gespielt")
 	last_card_info = ""
 	_log("%s spielt %s." % [m.label, Cards.card_name(id)])
 	match id:
+		"cover_fire":
+			for ally in team_units(m.team, true):
+				if ally != m:
+					ally.fx["tmm_bonus"] = cv(m, id)
+					ally.fx["tmm_name"] = "Deckungsfeuer"
+			_add_tn(m, Defs.STEP, "Deckungsfeuer")
+			m.fx["cover_fire"] = true
+		"salvage_window":
+			salvage_window = true
+			_add_tn(m, Defs.STEP, "Bergungsfenster")
 		"steady":
 			_add_tn(m, -cv(m, id), "Ruhige Hand")
 			m.fx["max_weapons"] = 2
@@ -2657,6 +2719,9 @@ func _shutdown(m: Mech) -> void:
 
 
 func _end_phase() -> void:
+	for m in team_units(0, false):
+		if m.fx.get("cover_fire", false) and first_contact > 0:
+			engaged[m.uid] = true
 	for u in units:
 		var m: Mech = u
 		if m.vehicle and m.crew_stunned > 0:
@@ -2892,12 +2957,15 @@ func _nemesis_check() -> void:
 
 ## Seit 2.5.0: Stellung halten. Am Ende der letzten Runde muss eine eigene Einheit im Gebiet stehen.
 func _hold_check() -> void:
-	if mission != "hold" or result != -2 or turn < hold_turns:
+	if mission != "hold" or result != -2:
 		return
 	var held: Mech = null
 	for u in team_units(0, true):
 		if hold_area.has((u as Mech).pos):
 			held = u
+			mission_credit[held.uid] = true
+	if turn < hold_turns:
+		return
 	if team_units(0, true).is_empty():
 		return
 	phase = Phase.OVER
@@ -2961,6 +3029,9 @@ func _check_end() -> bool:
 	var alive := [team_units(0, true).size(), team_units(1, true).size() + reserves.size()]
 	var tgt := unit(target_uid)
 	if mission == "assassinate" and tgt != null and tgt.is_out() and alive[0] > 0:
+		var shooter := unit(int(kill_by.get(tgt.uid, tgt.get_meta("last_by", -1))))
+		if shooter != null and shooter.team == 0:
+			mission_credit[shooter.uid] = true
 		phase = Phase.OVER
 		result = 0
 		result_text = "Ziel ausgeschaltet: %s. Die übrigen Gegner ziehen ab." % tgt.label

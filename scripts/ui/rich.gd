@@ -39,7 +39,7 @@ const GLOSSARY := {
 	"Infanterie": "Zug aus Fußsoldaten (seit 3.0.0). Die Struktur sind die Soldaten. Schaden nach der Zahl der treffenden Soldaten. Gegen Infanterie: Direktfeuer Schaden ÷ 10, Raketen ÷ 5, MG 2W6, Flammenwerfer 4W6 Soldaten; im Freien doppelt, im Gebäude halb. Nahkampf nur mit Tritten. Ihre eigene Bewegung stört Infanterie beim Schießen nicht.",
 	"VTOL": "Senkrechtstarter (seit 3.0.0): fliegt über Wald, Wasser und Gebäude (1 BP je Feld) und sieht aus 3 Stufen Höhe über den Wald. Zielwert gegen ihn +2, kein Nahkampf. Ein Treffer in der Turmspalte trifft den Rotor; ist er zerstört, stürzt das VTOL ab.",
 	"Feldzug": "Akt II: zwei Kämpfe hintereinander ohne Werkstatt dazwischen. Bergung nach jedem Kampf, das Geld erst am Ende.",
-	"Verhandlung": "Akt II: drei Punkte auf Vorschuss (sofort, auch bei Rückzug), Bergung (+1 ◆ je Punkt) und Prämie (+15 % je Punkt bei Sieg) verteilen. Mit dem Einsatz ist der Vertrag fest.",
+	"Verhandlung": "Akt II: drei Punkte auf Vorschuss (ein Drittel sofort, Rest nach Einsatz), Bergung (+1 ◆ je Punkt) und Prämie (+15 % je Punkt bei Sieg) verteilen. Mit dem Einsatz ist der Vertrag fest.",
 	"Stellung halten": "Sonderauftrag: Am Ende der letzten Runde muss eine eigene Einheit im gelben Gebiet stehen. Ein Teil der Gegner kommt später. Gelingt es nicht, ist der Auftrag gescheitert: keine Belohnung, aber kein Game Over.",
 	"Rumpfbruch": "Jeder Treffer an einer Zone unter Wasser flutet sie mit 15 % (W20 ≥ 18), ohne Panzerung sofort. Alle Bauteile dort fallen aus, beim Seitentorso auch der Arm. Mitteltorso: Reaktor aus. Kopf: Mech verloren.",
 	"versetzt": "Gestoßen, gerammt oder vom Todessprung getroffen: Die Einheit rückt ein Feld weiter. Geht es 2 oder mehr Stufen hinab, stürzt sie: Schaden × (Stufen + 1).",
