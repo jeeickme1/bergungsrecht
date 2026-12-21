@@ -1,5 +1,7 @@
 # Bergungsrecht – Prototyp (Godot 4.7), Version 3.12.1
 
+[Aktuelle Roadmap ab 3.12.1](docs/KARRIERE.md#49-roadmap-ab-3121) · Nächster Schwerpunkt **3.13.0 – Balance und Konsequenzen**
+
 Ein spielbares Gefecht nach dem Grundspiel von Classic BattleTech (Total Warfare auf der Hexkarte, Werte aus `references/CBTMiniRules_Final.pdf`, Zoll ÷ 2 = Felder), **mit W20 statt 2W6** (Konzept: `docs/KONZEPT.md`, Abschnitt 6.0).
 
 - **Hauptmenü:** Karriere, Scharmützel, Einstellungen (Berichtsfenster an/aus, Pilotenstufe für Spieler und KI).
