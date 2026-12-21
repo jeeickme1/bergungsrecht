@@ -52,6 +52,7 @@ var tip_layer: Control
 var tutorial: Tutorial
 var menu_layer: Control
 var card_bar: HBoxContainer
+var battle_scroll: ScrollContainer
 ## Seit 3.12.0: Zugfolge der Bewegungsphase (wer nach der Initiative wann zieht)
 var init_strip: HBoxContainer
 ## Seit 3.12.0: Einheit, die die Aktionskarten spielt (uid, -1 = Kommandant)
@@ -233,7 +234,7 @@ func _show_office() -> void:
 	# Kasten unten: was das gewählte Teil tut
 	var panel := PanelContainer.new()
 	panel.name = "OfficeInfo"
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.07, 0.09, 0.11, 0.94), COL_ACCENT))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.085, 0.06, 0.96), Color("b18c4a")))
 	panel.anchor_left = 0.0
 	panel.anchor_right = 1.0
 	panel.anchor_top = 1.0
@@ -260,15 +261,15 @@ func _show_office() -> void:
 	go.name = "OfficeStart"
 	go.custom_minimum_size = Vector2(0, 54)
 	go.add_theme_font_size_override("font_size", 20)
-	_style_button(go, Color("2d6a4f"), Color("52b788"), 2)
+	_style_button(go, Color("4a351c"), COL_ACCENT, 2)
 	vb.add_child(go)
 	var show_info := func(id: String):
 		if id == "":
 			head.text = "Büro des Lanzenchefs"
-			body.text = "Tippe auf einen Gegenstand: Mech im Hangar, Helm, Vitrine, Aktenordner oder Terminal. Der erste Tipp erklärt, der zweite startet."
+			body.text = "Wähle Mech, Helm, Vitrine, Aktenordner oder Terminal. Tippe erneut, um den Bereich zu öffnen."
 			go.visible = false
 			return
-		head.text = String(OfficeView.SPOTS[id][0]) + ((" · Akt 1 · Hesper IV" + (" · Fortsetzen möglich" if Career.has_save() else "")) if id == "career" else "")
+		head.text = String(OfficeView.SPOTS[id][0]) + (" · Fortsetzen möglich" if id == "career" and Career.has_save() else "")
 		var txt: String = OFFICE_INFO[id]
 		if id == "hall":
 			txt = "%d Ehre. " % meta.honor + txt
@@ -650,6 +651,7 @@ func _new_combat() -> void:
 
 
 func _begin_combat() -> void:
+	battle_scroll.scroll_vertical = 0
 	menu_layer.visible = false
 	_close_overlay()
 	combat = Combat.new()
@@ -719,9 +721,20 @@ func _build_ui() -> void:
 	margin.add_theme_constant_override("margin_top", 28 + top_extra)
 	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
+	# Die Befehlszeile bleibt fest. Auf kurzen Displays ist der Rest zusätzlich scrollbar.
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 5)
+	margin.add_child(frame)
+	battle_scroll = ScrollContainer.new()
+	battle_scroll.name = "BattleScroll"
+	battle_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	battle_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(battle_scroll)
 	var root := VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("separation", 5)
-	margin.add_child(root)
+	battle_scroll.add_child(root)
 
 	var head := PanelContainer.new()
 	head.add_theme_stylebox_override("panel", _panel_style(Color("28281f"), Color("756947")))
@@ -763,6 +776,7 @@ func _build_ui() -> void:
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size.y = 192
 	root.add_child(sc)
 	actions = VBoxContainer.new()
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -787,7 +801,7 @@ func _build_ui() -> void:
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 6)
-	root.add_child(bottom)
+	frame.add_child(bottom)
 	var blog := Button.new()
 	blog.text = "Protokoll"
 	blog.custom_minimum_size = Vector2(132, 64)
@@ -805,6 +819,7 @@ func _build_ui() -> void:
 	btn_main = Button.new()
 	btn_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_main.custom_minimum_size = Vector2(0, 64)
+	btn_main.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn_main.add_theme_font_size_override("font_size", 23)
 	btn_main.pressed.connect(_on_main)
 	bottom.add_child(btn_main)
@@ -1633,8 +1648,9 @@ func _build_weapon_controls(s: Mech) -> void:
 		var parts: Array = []
 		for uid in per:
 			var tu := combat.unit(uid)
-			parts.append("%s%s: %d" % ["★ " if uid == _primary() else "", tu.label if tu else "?", per[uid]])
-		var sl := _label("Erklärt: " + " · ".join(parts) + " Waffe(n)", 15)
+			parts.append("%s%s · %d %s" % ["★ " if uid == _primary() else "", tu.label if tu else "?", per[uid], "Waffe" if per[uid] == 1 else "Waffen"])
+		var sl := _label("Erklärt: " + " / ".join(parts), 15)
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.add_theme_color_override("font_color", COL_ACCENT)
 		actions.add_child(sl)
 	var role := HBoxContainer.new()
@@ -1864,10 +1880,12 @@ func _update_main_button() -> void:
 				else:
 					txt = "Ziel wählen"
 			Combat.Phase.WEAPONS:
-				txt = ("Feuer erklären (%d Waffen)" % assign.size()) if not assign.is_empty() else "Nicht schießen"
 				enabled = true
 				if assign.is_empty():
+					txt = "Nicht schießen"
 					col = Color("4a3a1d")
+				else:
+					txt = "Feuer erklären (%d %s)" % [assign.size(), "Waffe" if assign.size() == 1 else "Waffen"]
 			Combat.Phase.PHYSICAL:
 				txt = "Nahkampf erklären" if not phys_sel.is_empty() else "Kein Nahkampf"
 				enabled = true
@@ -2300,11 +2318,11 @@ func _card_unit() -> Mech:
 	var c := combat.unit(card_uid) if card_uid >= 0 else null
 	if c != null and not c.is_out() and combat.deck_of(c) != null:
 		return c
-	if holder != null and not holder.is_out():
+	if holder == null or not holder.is_out():
 		return holder
 	for u in combat.team_units(holder.team, true):
 		return u
-	return holder
+	return null
 
 
 func _build_cards() -> void:
@@ -2313,8 +2331,11 @@ func _build_cards() -> void:
 	if not card_bar.visible:
 		return
 	var m: Mech = _card_unit()
-	card_uid = m.uid
 	var d := combat.deck_of(m)
+	if d == null:
+		card_bar.visible = false
+		return
+	card_uid = m.uid
 	var who := _caption("für\n" + _unit_tag(m))
 	who.autowrap_mode = TextServer.AUTOWRAP_OFF
 	who.custom_minimum_size = Vector2(46, 0)
@@ -2322,7 +2343,17 @@ func _build_cards() -> void:
 	who.add_theme_color_override("font_color", Defs.TEAM_COLORS[m.team])
 	card_bar.add_child(who)
 	if d.hand.is_empty():
-		card_bar.add_child(_caption("Keine Handkarten. Stapel %d · Ablage %d" % [d.draw_pile.size(), d.discard.size()]))
+		# Bei automatischem Umbruch konnte das HBox-Label auf einen Buchstaben schrumpfen.
+		var state := "Karte gespielt" if d.played else "Hand leer"
+		var shot := combat.card_shot_text(m)
+		var empty := _caption("%s · Stapel %d · Ablage %d" % [shot if shot != "" else state, d.draw_pile.size(), d.discard.size()])
+		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty.autowrap_mode = TextServer.AUTOWRAP_OFF
+		empty.clip_text = true
+		empty.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty.custom_minimum_size.y = 58
+		card_bar.add_child(empty)
 		return
 	for i in d.hand.size():
 		var id: String = d.hand[i]
@@ -2349,7 +2380,9 @@ func _build_cards() -> void:
 		var st := combat.card_shot_text(m)
 		if st != "":
 			info.text = st
-		info.custom_minimum_size = Vector2(150, 0)
+		info.custom_minimum_size = Vector2(160, 0)
+		info.max_lines_visible = 2
+		info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		card_bar.add_child(info)
 
 

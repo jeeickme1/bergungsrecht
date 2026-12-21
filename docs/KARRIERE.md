@@ -3079,7 +3079,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 3.15.0 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#50-version-3150)
+**Stand 3.15.1 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#50-version-3150)
 
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
@@ -3176,3 +3176,25 @@ godot --headless -s tests/boss_balance.gd -- --fight
 ```
 
 Ohne `-- --fight` gibt der Vergleich nur die Aufstellungen aus. Für die Referenz das gleiche Vergleichsskript mit dem Projekt aus Tag `v3.12.1` ausführen. Die Spalte `seed` bezeichnet den Index der Testreihe. Für Karriere, Karte und Kampf kommen 50000, 10000 bzw. 30000 hinzu.
+
+## 51. Version 3.15.1
+
+### Kampfbildschirm
+
+„Lagebild“ lässt die Lanze in der nächsten Runde nur eine Karte ziehen. Nach dem Ausspielen hatte die Meldung zur leeren Hand in der horizontalen Leiste zu wenig Platz. Der Umbruch auf einzelne Buchstaben verdrängte die Aktionsliste und den Hauptknopf. Die Meldung erhält jetzt die freie Breite und bleibt einzeilig. Wenn die ausgewählte Einheit ausfällt, zeigt die Leiste die Karten eines verbleibenden Lanzenmitglieds. Ist niemand mehr einsatzfähig, verschwindet sie.
+
+Protokoll, Rückzug und der Hauptbefehl bleiben am unteren Bildschirmrand. Überlange Inhalte darüber lassen sich zusätzlich zur Aktionsliste vertikal verschieben.
+
+### Hangar
+
+- **Verkaufen** zeigt den regulären Verkaufspreis. Der Mech geht mit Ausrüstung und Munition an den Käufer.
+- **Zerlegen** zeigt die Ausbeute vor der Bestätigung. Es gibt kein Geld. Erhaltene Zonen liefern ihre restliche Front- und Rückenpanzerung, Struktur und je ein Ersatzteil für fest verbaute Mechanik. Jedes intakte, ausbaubare Ausrüstungsteil kommt einzeln ins Lager, auch baugleiche Waffen. Restmunition landet im Vorrat. Beschädigte Ausrüstung in erhaltenen Zonen bringt je ein weiteres Ersatzteil.
+- Bei Überladung bleibt das Material erhalten. Erst wenn wieder Platz frei ist, lässt sich weitere Beute mit Gewicht einlagern. Im Handel kannst du Teile verkaufen.
+- Beide Aktionen sind endgültig und erfordern eine Bestätigung. Der Pilot bleibt in der Truppe. Laufende Arbeiten am abgegebenen Mech verfallen. Der Kommandantenmech ist geschützt. Zum Wechseln beim gewünschten anderen Mech „Pilot …“ wählen und den Kommandanten zuweisen.
+- **Grünschnabel einsetzen** steht im Hangar und in der Pilotenauswahl der Einsatzbesprechung zur Verfügung. Ein Rekrut übernimmt ein freies Cockpit oder vertritt einen ausgefallenen Piloten. Schütze 5, Steuern 7, keine zufälligen Merkmale, keine Anwerbegebühr, regulärer Sold ab der nächsten Rate. Ausbildung und Bindungen funktionieren wie bei anderen Piloten.
+
+### Hauptmenü und Tests
+
+Das Büro verwendet jetzt `assets/ui/menu_office.png`. Helm, Karte, Schreibtisch, Akten, Terminal, Vitrine und Hangar folgen dem Stil der Mech-Illustrationen. Die fünf bedienbaren Bereiche, das Truppenwappen und die Pokale bleiben erhalten.
+
+Die Tests mit temporärem Benutzerverzeichnis aus Abschnitt 50 um `godot --headless -s tests/release_3151.gd` ergänzen. 109 bisherige und 38 neue Prüfungen bestanden. Das Waffenmenü wurde im Format 576 × 1280 geprüft. Ein Testgefecht mit leerer Hand aus 3.15.0 ließ sich in 3.15.1 fortsetzen.

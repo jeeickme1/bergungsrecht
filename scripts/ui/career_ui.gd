@@ -1795,7 +1795,7 @@ func show_hangar() -> void:
 	head.add_child(ht)
 	vb.add_child(_text("Bis zu %d Mechs mit Pilot ziehen in den Kampf. Jeder Mech der Lanze kann die Aktionskarte der Runde spielen; ★ = Kommandant (seine Taktik gilt für alle Karten)." % Career.MAX_LANCE))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(628, mini(860, 516 * career.hangar.size() + 10))
+	sc.custom_minimum_size = Vector2(628, mini(860, 610 * career.hangar.size() + 10))
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var list := VBoxContainer.new()
@@ -1814,7 +1814,7 @@ func _hangar_card(i: int) -> Control:
 	var ready := m.combat_ready()
 	var busy := career.jobs.filter(func(j): return int(j["index"]) == i)
 	var tot := career.repair_total(i, true)
-	var in_lance := career.lance().has(i)
+	var in_lance := career.lance().has([pi, i])
 	var panel := PanelContainer.new()
 	panel.name = "HangarCard%d" % i
 	var sb := StyleBoxFlat.new()
@@ -1902,7 +1902,81 @@ func _hangar_card(i: int) -> Control:
 		_repair_zone = ""
 		show_refit(i, true, _back_to_hangar))
 	_small(btns, "Pilot …", func(): _pick_pilot(i))
+	if i != career.active:
+		var manage := GridContainer.new()
+		manage.columns = 2
+		manage.add_theme_constant_override("h_separation", 6)
+		outer.add_child(manage)
+		_small(manage, "Verkaufen · %s" % Career.money(career.mech_value(i)), func(): _confirm_disposal(i, false))
+		_small(manage, "Zerlegen …", func(): _confirm_disposal(i, true))
+		if career.can_recruit(i):
+			_recruit_button(outer, i, _back_to_hangar)
+	elif career.hangar.size() > 1:
+		outer.add_child(_text("Für Verkauf oder Zerlegung zuerst über „Pilot …“ in einen anderen Mech wechseln."))
 	return panel
+
+
+func _confirm_disposal(i: int, dismantle: bool) -> void:
+	var blocked := career.disposal_block(i)
+	if blocked != "":
+		ui._show_info("Hangar", blocked)
+		return
+	var vb: VBoxContainer = ui._open_overlay()
+	var action := "Zerlegen" if dismantle else "Verkaufen"
+	_title(vb, "MECH " + action.to_upper())
+	var name: String = Defs.MECHS[career.hangar[i]["id"]]["name"]
+	var lines: Array = ["%s wird endgültig aus dem Hangar entfernt." % name]
+	var pi := career.pilot_of(i)
+	if pi > 0:
+		lines.append("%s bleibt in der Truppe und wird frei." % career.pilots[pi]["name"])
+	if career._job_busy(i):
+		lines.append("Laufende Arbeiten an diesem Mech verfallen ohne Erstattung.")
+	if dismantle:
+		var items := career.dismantle_preview(i)
+		lines.append("Kein Geld. Du behältst die folgenden Teile.")
+		lines.append("%d Panzerung · %d Struktur · %d Ersatzteile" % [items.armor, items.structure, items.spares])
+		for id in items.parts:
+			var icon := Rich.weapon(id) + " " if Rich.WEAPON_ICON.has(id) else ""
+			lines.append("%d × %s%s" % [items.parts[id], icon, Defs.COMPONENTS[id]["name"]])
+		for kind in items.ammo:
+			lines.append(Career.ammo_amount_text(kind, items.ammo[kind]))
+		var used: float = career.storage_used() + items.tons
+		lines.append("Lager danach · %s von %s t" % [Career._tons(used), Career._tons(career.storage_tons)])
+		if used > career.storage_tons + 0.001:
+			lines.append("Lager überladen. Alle Teile bleiben erhalten. Für weitere Beute mit Gewicht musst du Platz schaffen.")
+	else:
+		lines.append("Du erhältst %s. Eingebaute Ausrüstung und Munition werden mitverkauft." % Career.money(career.mech_value(i)))
+	# Waffennamen neben dem Symbol erhalten, auch bei langer Ausrüstungsliste.
+	var summary := _text("")
+	summary.text = "\n".join(lines)
+	if lines.size() > 18:
+		summary.fit_content = false
+		summary.scroll_active = true
+		summary.custom_minimum_size = Vector2(620, 560)
+	vb.add_child(summary)
+	var go := _button(vb, action + " bestätigen", false, func():
+		_msg = career.dismantle_mech(i) if dismantle else career.sell_mech(i)
+		_back_to_hangar())
+	ui._style_button(go, Color("3a2a2a"), COL_WARN, 2)
+	_small(vb, "Abbrechen", show_hangar)
+
+
+func _recruit_button(parent: Control, hi: int, back: Callable) -> void:
+	var green: Array = Career.PILOT["green"]
+	var recruit_btn := _small(parent, "Grünschnabel einsetzen · S %d / St %d · %s je Rate" %
+			[green[1], green[2], Career.money(career.pilot_wage())], func():
+		var name: String = Defs.MECHS[career.hangar[hi]["id"]]["name"]
+		var note := "Ein Rekrut aus deiner Truppe übernimmt den %s ohne Anwerbegebühr. Schütze %d, Steuern %d. Sold ab der nächsten Rate %s." % [
+			name, green[1], green[2], Career.money(career.pilot_wage())]
+		if career.pilot_of(hi) > 0:
+			note += " Der bisherige Pilot bleibt in der Kaserne."
+		if career.lance().size() >= Career.MAX_LANCE:
+			note += " Die Lanze ist voll. Für den Einsatz muss ein anderer Mech im Hangar bleiben."
+		_confirm("REKRUT AUS DER TRUPPE", note, "Einsetzen", func():
+			_msg = career.recruit(hi)
+			back.call()))
+	recruit_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui._style_button(recruit_btn, Color("34331d"), COL_ACCENT, 2)
 
 
 ## Seit 3.12.0: Umbau unterwegs: Mech wählen
@@ -1963,12 +2037,21 @@ func _stat_bar(what: String, v: int, mx: int, col: Color) -> Control:
 func _pick_pilot(hi: int, back := Callable()) -> void:
 	var vb: VBoxContainer = ui._open_overlay()
 	_title(vb, "PILOT FÜR %s" % Defs.MECHS[career.hangar[hi]["id"]]["short"].to_upper())
+	if career.can_recruit(hi):
+		_recruit_button(vb, hi, back if back.is_valid() else _back_to_hangar)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(628, mini(740, 96 * career.pilots.size()))
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+	var crew := VBoxContainer.new()
+	crew.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(crew)
 	for pi in career.pilots.size():
 		var p: Dictionary = career.pilots[pi]
 		var cur := career.pilot_mech(pi)
 		var now := " · fährt %s" % Defs.MECHS[career.hangar[cur]["id"]]["short"] if cur >= 0 else " · ohne Mech"
 		var blk := career.pilot_block(pi)
-		var b := _small(vb, "%s%s (S %d · St %d · T %d · Verl. %d/6)%s\n%s · Moral %s%s" % ["★ " if pi == 0 else "", p["name"], p["gunnery"],
+		var b := _small(crew, "%s%s (S %d · St %d · T %d · Verl. %d/6)%s\n%s · Moral %s%s" % ["★ " if pi == 0 else "", p["name"], p["gunnery"],
 			p["piloting"], int(p.get("tactics", 0)), p["injuries"], now, Career.traits_text(career.traits_of(p), false),
 			Career.morale_name(Career.morale_of(p)), " · ⚠ " + blk if blk != "" else ""], func():
 			_msg = career.assign_pilot(pi, hi)
@@ -1976,21 +2059,19 @@ func _pick_pilot(hi: int, back := Callable()) -> void:
 			if back.is_valid():
 				back.call()
 				return
-			show_path()
-			ui._show_info("Hangar", _msg)
-			_msg = "")
+			_back_to_hangar())
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = cur == hi
 	var holder := career.pilot_of(hi)
 	if holder > 0:
 		_small(vb, "Niemand (%s steigt aus)" % career.pilots[holder]["name"], func():
-			career.assign_pilot(holder, -1)
+			_msg = career.assign_pilot(holder, -1)
 			ui._close_overlay()
 			if back.is_valid():
 				back.call()
 			else:
-				show_path())
+				_back_to_hangar())
 	_button(vb, "Zurück", false, func():
 		if back.is_valid():
 			ui._close_overlay()
@@ -2008,6 +2089,8 @@ func show_storage() -> void:
 		lines.append("• Panzerungsschrott: %d Punkte · %s t" % [career.armor_scrap_total(), Career._tons(float(career.armor_scrap_total()) / Career.ARMOR_PER_TON)])
 	if career.structure_scrap > 0:
 		lines.append("• Strukturteile: %d Punkte · %s t" % [career.structure_scrap, Career._tons(float(career.structure_scrap) / Career.STRUCTURE_PER_TON)])
+	if career.storage_used() > career.storage_tons + 0.001:
+		lines.append("Überladen · Für neue Beute zuerst Material verbrauchen oder verkaufen.")
 	if career.storage.is_empty() and career.scrap_tons() == 0 and career.ammo_tons() == 0:
 		lines.append("Leer.")
 	for it in career.storage:
@@ -2019,7 +2102,7 @@ func show_storage() -> void:
 		for j in career.jobs_text():
 			lines.append("• " + j)
 	lines.append("")
-	lines.append("Verkaufen geht nur am Schwarzmarkt. Bauteile im Lager ersetzen unterwegs zerstörte Bauteile (Auftrag). Freies Einbauen geht in der Werkstatt (Umbau).")
+	lines.append("Lagervorräte verkaufst du im Handel. Über den Hangar kannst du Mechs verkaufen, zerlegen oder mit Teilen aus dem Lager umbauen.")
 	ui._show_text("LAGER", lines, false)
 
 

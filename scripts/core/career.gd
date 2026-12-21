@@ -914,6 +914,33 @@ func pilot_offers(n: Dictionary) -> Array:
 	return n["pilots_offer"]
 
 
+## Nachwuchs aus der eigenen Truppe. Keine Ablöse, regulärer Sold ab der nächsten Rate.
+func can_recruit(hi: int) -> bool:
+	if hi < 0 or hi >= hangar.size() or hi == active or not pending_fight.is_empty():
+		return false
+	var pi := pilot_of(hi)
+	return pi < 0 or not pilot_ready(pi)
+
+
+func recruit(hi: int) -> String:
+	if not can_recruit(hi):
+		return "Dieser Platz ist nicht frei."
+	var number := int(flags.get("recruits", 0)) + 1
+	flags["recruits"] = number
+	var p := new_pilot("Rekrut-%02d" % number, PILOT["green"][1], PILOT["green"][2])
+	# Feste Anfangswerte, kein Neuwürfeln von Merkmalen durch Entlassen und Einsetzen.
+	p["traits"] = []
+	_meta_morale(p)
+	var old := pilot_of(hi)
+	if old > 0:
+		pilots[old]["mech"] = -1
+	p["mech"] = hi
+	pilots.append(p)
+	rescale_path()
+	save()
+	return "%s übernimmt den %s. Sold je Rate %s." % [p["name"], Defs.MECHS[hangar[hi]["id"]]["short"], money(pilot_wage())]
+
+
 func hire_pilot(n: Dictionary, index: int) -> String:
 	var offers := pilot_offers(n)
 	if index < 0 or index >= offers.size():
@@ -3573,7 +3600,7 @@ func scrap_text() -> String:
 
 
 func storage_free() -> float:
-	return storage_tons - storage_used()
+	return maxf(0.0, storage_tons - storage_used())
 
 
 ## Nächste Ausbaustufe des Lagers: Preis, -1 = voll ausgebaut
@@ -4974,12 +5001,84 @@ func scrap_sell_value(kind: String) -> int:
 	return int(n * SCRAP_SELL[kind] * float(cfg["sell"]))
 
 
+func disposal_block(index: int) -> String:
+	if index < 0 or index >= hangar.size():
+		return "Kein Mech auf diesem Platz."
+	if index == active or hangar.size() == 1:
+		return "Wechsle zuerst mit dem Kommandanten in einen anderen Mech."
+	if not pending_fight.is_empty():
+		return "Während eines Gefechts bleibt der Hangar gesperrt."
+	return ""
+
+
 func sell_mech(index: int) -> String:
-	if index == active:
-		return "Den aktiven Mech kannst du nicht verkaufen."
+	var blocked := disposal_block(index)
+	if blocked != "":
+		return blocked
 	var v := mech_value(index)
 	var name: String = Defs.MECHS[hangar[index]["id"]]["name"]
 	_book(v, "Mechverkauf")
+	_remove_mech(index)
+	return "%s verkauft für %s." % [name, money(v)]
+
+
+## Vollständige Demontage des eigenen Mechs. Die Vorschau verändert kein Inventar.
+func dismantle_preview(index: int) -> Dictionary:
+	if disposal_block(index) != "":
+		return {}
+	var m := Mech.from_state(hangar[index])
+	var parts := {}
+	var rounds := {}
+	var armor := 0
+	var structure := 0
+	var spare := 0
+	var tons := 0.0
+	for zone in m.zones.values():
+		if zone["destroyed"]:
+			continue
+		armor += int(zone["armor"]) + int(zone["rear"])
+		structure += int(zone["structure"])
+		spare += 1 # brauchbare feste Mechanik je erhaltener Zone
+		for c in zone["comps"]:
+			var id: String = c["id"]
+			if not refit_movable(id):
+				continue
+			if c["destroyed"] or int(c["hits"]) > 0:
+				spare += 1
+			elif Defs.COMPONENTS[id].get("ammo", false):
+				var units := int(c["shots"]) * ammo_per_shot(id)
+				if units > 0:
+					var kind := ammo_type(id)
+					rounds[kind] = int(rounds.get(kind, 0)) + units
+					tons += float(units) / AMMO_TYPES[kind][1]
+			else:
+				parts[id] = int(parts.get(id, 0)) + 1
+				tons += item_tons(id)
+	tons += float(armor) / ARMOR_PER_TON + float(structure) / STRUCTURE_PER_TON
+	return {"parts": parts, "ammo": rounds, "armor": armor, "structure": structure, "spares": spare, "tons": tons}
+
+
+func dismantle_mech(index: int) -> String:
+	var yield_items := dismantle_preview(index)
+	if yield_items.is_empty():
+		return disposal_block(index)
+	var name: String = Defs.MECHS[hangar[index]["id"]]["name"]
+	# Eigene Teile bleiben auch bei Überladung erhalten. Weitere Zukäufe und Bergung
+	# mit Gewicht brauchen wie bisher freie Lagerkapazität.
+	for id in yield_items.parts:
+		for i in int(yield_items.parts[id]):
+			storage.append({"id": id, "shots": 0})
+	for kind in yield_items.ammo:
+		ammo[kind] = int(ammo.get(kind, 0)) + int(yield_items.ammo[kind])
+	armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + int(yield_items.armor)
+	structure_scrap += int(yield_items.structure)
+	spares += int(yield_items.spares)
+	RunLog.line("Zerlegt | %s | %s" % [name, str(yield_items)])
+	_remove_mech(index)
+	return "%s zerlegt. %s t Material und %d Ersatzteile eingelagert." % [name, _tons(yield_items.tons), yield_items.spares]
+
+
+func _remove_mech(index: int) -> void:
 	hangar.remove_at(index)
 	if active > index:
 		active -= 1
@@ -4997,8 +5096,8 @@ func sell_mech(index: int) -> String:
 			j["index"] = int(j["index"]) - 1
 		keep.append(j)
 	jobs = keep
+	rescale_path()
 	save()
-	return "%s verkauft für %s." % [name, money(v)]
 
 
 func set_active(index: int) -> String:
