@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Striker: Radpanzer mit vier großen Rädern, kastenförmiger Aufbau, Raketenturm mit LSR-10 und KSR-6 -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- Räder -->
+    <circle cx="42" cy="168" r="20" fill="#2b2b26"/>
+    <circle cx="84" cy="168" r="20" fill="#2b2b26"/>
+    <circle cx="122" cy="168" r="20" fill="#2b2b26"/>
+    <circle cx="162" cy="168" r="20" fill="#2b2b26"/>
+    <circle cx="42" cy="168" r="8" fill="#55602a"/>
+    <circle cx="84" cy="168" r="8" fill="#55602a"/>
+    <circle cx="122" cy="168" r="8" fill="#55602a"/>
+    <circle cx="162" cy="168" r="8" fill="#55602a"/>
+    <!-- Kastenwanne -->
+    <path d="M14 156 L18 124 L168 124 L190 146 L188 156 Z" fill="#8a9a4a"/>
+    <path d="M18 124 L32 112 L162 112 L168 124 Z" fill="#aab86a"/>
+    <!-- Turmdrehkranz -->
+    <rect x="62" y="100" width="76" height="14" rx="3" fill="#55602a"/>
+    <!-- LSR-10-Werfer -->
+    <rect x="58" y="62" width="58" height="38" rx="3" fill="#7a8a3c"/>
+    <circle cx="70" cy="74" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="82" cy="74" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="94" cy="74" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="106" cy="74" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="70" cy="88" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="82" cy="88" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="94" cy="88" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="106" cy="88" r="4" fill="#141b24" stroke="none"/>
+    <!-- KSR-6-Werfer -->
+    <rect x="118" y="74" width="34" height="26" rx="3" fill="#aab86a"/>
+    <circle cx="128" cy="83" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="142" cy="83" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="128" cy="93" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="142" cy="93" r="3.5" fill="#141b24" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Ferret: leichter Aufklärungshubschrauber, ein MG im Bug, Glaskanzel, schlanker Heckausleger -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- Rotor -->
+    <rect x="14" y="58" width="172" height="7" rx="3" fill="#2f3a44"/>
+    <rect x="94" y="62" width="12" height="18" fill="#3a4652"/>
+    <!-- Heckausleger mit Heckrotor -->
+    <path d="M112 112 L176 104 L178 114 L112 126 Z" fill="#6f8aa0"/>
+    <rect x="170" y="88" width="8" height="34" rx="3" fill="#2f3a44"/>
+    <!-- Rumpf -->
+    <path d="M40 104 L64 80 L118 80 L130 104 L124 132 L50 132 Z" fill="#8fb0c8"/>
+    <path d="M40 104 L64 80 L84 80 L80 108 L44 112 Z" fill="#bfe3ff" stroke-width="3"/>
+    <!-- MG am Bug -->
+    <rect x="22" y="116" width="26" height="7" rx="2" fill="#3a4652"/>
+    <!-- Kufen -->
+    <path d="M44 150 L134 150" fill="none"/>
+    <path d="M58 132 L56 150 M110 132 L112 150" fill="none"/>
+  </g>
+</svg>

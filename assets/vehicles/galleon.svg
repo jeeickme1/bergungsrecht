@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Galleon: schneller leichter Kettenpanzer, keilförmige Wanne, Mittlerer Laser im Turm, Kleine Laser in den Seiten -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- schmale Kette -->
+    <rect x="26" y="156" width="148" height="32" rx="16" fill="#2c3440"/>
+    <circle cx="46" cy="172" r="9" fill="#3d5674"/>
+    <circle cx="72" cy="172" r="9" fill="#3d5674"/>
+    <circle cx="98" cy="172" r="9" fill="#3d5674"/>
+    <circle cx="124" cy="172" r="9" fill="#3d5674"/>
+    <circle cx="152" cy="172" r="9" fill="#3d5674"/>
+    <!-- flache Keilwanne -->
+    <path d="M14 158 L28 130 L150 128 L192 156 Z" fill="#6f8fb0"/>
+    <path d="M28 130 L44 120 L140 120 L150 128 Z" fill="#9ab3cc"/>
+    <!-- Kleiner Laser in der Seite -->
+    <rect x="58" y="138" width="16" height="9" rx="2" fill="#3d5674"/>
+    <rect x="74" y="139" width="6" height="7" fill="#ff6b6b" stroke="none"/>
+    <!-- flacher Turm -->
+    <path d="M60 120 L70 100 L122 100 L134 120 Z" fill="#587797"/>
+    <rect x="80" y="92" width="22" height="10" rx="4" fill="#9ab3cc"/>
+    <!-- Mittlerer Laser -->
+    <rect x="132" y="104" width="32" height="9" rx="2" fill="#3d5674"/>
+    <rect x="164" y="105" width="8" height="7" fill="#ff6b6b" stroke="none"/>
+  </g>
+</svg>

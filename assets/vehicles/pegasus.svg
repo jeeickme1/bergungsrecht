@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Pegasus: schneller Aufklärungs-Schwebepanzer, flacher Keilrumpf auf Luftkissen, zwei KSR-6 im Turm, Mittlerer Laser im Bug -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- Luftkissen und Schürze -->
+    <ellipse cx="100" cy="188" rx="84" ry="8" fill="#9fd8d2" stroke="none" opacity="0.6"/>
+    <path d="M14 160 L186 160 L176 182 L24 182 Z" fill="#26302f"/>
+    <!-- Keilrumpf -->
+    <path d="M12 162 L26 130 L150 128 L194 158 Z" fill="#4fb3a9"/>
+    <path d="M26 130 L42 118 L136 118 L150 128 Z" fill="#86d3cb"/>
+    <!-- Hubgebläse -->
+    <ellipse cx="46" cy="124" rx="12" ry="4" fill="#2a6f68"/>
+    <!-- Mittlerer Laser im Bug -->
+    <rect x="160" y="146" width="22" height="8" rx="2" fill="#2a6f68"/>
+    <rect x="182" y="147" width="7" height="6" fill="#ff6b6b" stroke="none"/>
+    <!-- Turm mit zwei KSR-6-Werfern -->
+    <path d="M70 118 L78 98 L124 98 L132 118 Z" fill="#3c958c"/>
+    <rect x="82" y="72" width="32" height="24" rx="3" fill="#86d3cb"/>
+    <rect x="116" y="72" width="32" height="24" rx="3" fill="#86d3cb"/>
+    <circle cx="91" cy="80" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="101" cy="80" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="91" cy="89" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="101" cy="89" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="125" cy="80" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="135" cy="80" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="125" cy="89" r="3.5" fill="#141b24" stroke="none"/>
+    <circle cx="135" cy="89" r="3.5" fill="#141b24" stroke="none"/>
+  </g>
+</svg>

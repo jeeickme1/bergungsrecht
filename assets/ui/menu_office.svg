@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280">
+  <!-- Büro des Lanzenchefs (Bergungsrecht 3.10.0). Ohne Text: Beschriftungen, Pokale, Scheinwerfer und
+       Versionsschild zeichnet das Spiel darüber (scripts/ui/office_view.gd). Antippbare Flächen stehen dort. -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b232c"/>
+      <stop offset="1" stop-color="#2a333c"/>
+    </linearGradient>
+    <linearGradient id="hangar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1016"/>
+      <stop offset="0.7" stop-color="#18212a"/>
+      <stop offset="1" stop-color="#232b31"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2620"/>
+      <stop offset="1" stop-color="#15120f"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a4330"/>
+      <stop offset="1" stop-color="#3a2a1d"/>
+    </linearGradient>
+    <linearGradient id="desktop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a5c41"/>
+      <stop offset="1" stop-color="#6a4f37"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4b5560"/>
+      <stop offset="0.5" stop-color="#7d8995"/>
+      <stop offset="1" stop-color="#4b5560"/>
+    </linearGradient>
+    <linearGradient id="mech" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3a444e"/>
+      <stop offset="0.45" stop-color="#5d6a76"/>
+      <stop offset="1" stop-color="#2c343c"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fc4d8" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#9fc4d8" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#9fc4d8" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f3d2c"/>
+      <stop offset="1" stop-color="#082419"/>
+    </linearGradient>
+    <linearGradient id="helmet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c8a04a"/>
+      <stop offset="0.5" stop-color="#9a7430"/>
+      <stop offset="1" stop-color="#5e4519"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0" r="1">
+      <stop offset="0" stop-color="#ffd98a" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Wand -->
+  <rect x="0" y="0" width="720" height="1010" fill="url(#wall)"/>
+  <!-- Wandpaneele -->
+  <g stroke="#151b21" stroke-width="3" opacity="0.8">
+    <line x1="0" y1="590" x2="720" y2="590"/>
+    <line x1="240" y1="590" x2="240" y2="1010"/>
+    <line x1="480" y1="590" x2="480" y2="1010"/>
+  </g>
+  <g fill="#202830">
+    <rect x="0" y="0" width="720" height="128"/>
+  </g>
+  <!-- Nieten an der oberen Leiste -->
+  <g fill="#39434d">
+    <circle cx="30" cy="118" r="4"/><circle cx="130" cy="118" r="4"/><circle cx="230" cy="118" r="4"/>
+    <circle cx="330" cy="118" r="4"/><circle cx="430" cy="118" r="4"/><circle cx="530" cy="118" r="4"/>
+    <circle cx="630" cy="118" r="4"/><circle cx="700" cy="118" r="4"/>
+  </g>
+
+  <!-- ===== Fenster zum Hangar ===== -->
+  <rect x="88" y="132" width="544" height="440" rx="10" fill="#11161c"/>
+  <rect x="100" y="144" width="520" height="416" fill="url(#hangar)"/>
+  <!-- Hangarstruktur: Träger und Hallendach -->
+  <g stroke="#26313b" stroke-width="6" fill="none">
+    <polyline points="100,214 230,170 360,150 490,170 620,214"/>
+    <line x1="160" y1="194" x2="160" y2="560"/>
+    <line x1="560" y1="194" x2="560" y2="560"/>
+  </g>
+  <g stroke="#1f2830" stroke-width="3">
+    <line x1="160" y1="260" x2="230" y2="190"/><line x1="160" y1="330" x2="230" y2="260"/>
+    <line x1="560" y1="260" x2="490" y2="190"/><line x1="560" y1="330" x2="490" y2="260"/>
+  </g>
+  <!-- Scheinwerfer an der Decke (das Leuchten zeichnet das Spiel) -->
+  <g>
+    <rect x="232" y="172" width="34" height="16" rx="3" fill="#59636d"/>
+    <rect x="454" y="172" width="34" height="16" rx="3" fill="#59636d"/>
+    <rect x="238" y="186" width="22" height="6" fill="#8a7a50"/>
+    <rect x="460" y="186" width="22" height="6" fill="#8a7a50"/>
+  </g>
+  <!-- Hallenboden -->
+  <polygon points="100,520 620,520 620,560 100,560" fill="#2a3238"/>
+  <g stroke="#ffd23f" stroke-width="5" stroke-dasharray="18 14" opacity="0.55">
+    <line x1="110" y1="540" x2="610" y2="540"/>
+  </g>
+  <!-- Wartungsgerüst hinter dem Mech -->
+  <g fill="none" stroke="#3c4752" stroke-width="5">
+    <rect x="228" y="250" width="264" height="270"/>
+    <line x1="228" y1="340" x2="492" y2="340"/>
+    <line x1="228" y1="430" x2="492" y2="430"/>
+  </g>
+  <g stroke="#323c46" stroke-width="3">
+    <line x1="228" y1="250" x2="270" y2="340"/><line x1="492" y1="250" x2="450" y2="340"/>
+    <line x1="228" y1="340" x2="270" y2="430"/><line x1="492" y1="340" x2="450" y2="430"/>
+  </g>
+
+  <!-- Der Mech im Hangar: schwerer Mech von vorn -->
+  <g>
+    <!-- Beine -->
+    <polygon points="318,420 352,420 356,488 344,520 314,520 310,488" fill="url(#mech)" stroke="#1c2228" stroke-width="3"/>
+    <polygon points="368,420 402,420 410,488 406,520 376,520 364,488" fill="url(#mech)" stroke="#1c2228" stroke-width="3"/>
+    <rect x="304" y="512" width="56" height="14" rx="3" fill="#2e363e" stroke="#1c2228" stroke-width="3"/>
+    <rect x="362" y="512" width="56" height="14" rx="3" fill="#2e363e" stroke="#1c2228" stroke-width="3"/>
+    <rect x="318" y="462" width="34" height="10" fill="#47525c"/>
+    <rect x="368" y="462" width="34" height="10" fill="#47525c"/>
+    <!-- Hüfte -->
+    <polygon points="312,404 408,404 400,428 320,428" fill="#3b454f" stroke="#1c2228" stroke-width="3"/>
+    <!-- Torso -->
+    <polygon points="296,300 424,300 436,348 420,408 300,408 284,348" fill="url(#mech)" stroke="#1c2228" stroke-width="3"/>
+    <polygon points="330,312 390,312 396,360 324,360" fill="#4a5661" stroke="#1c2228" stroke-width="2"/>
+    <!-- Lüftungsschlitze -->
+    <g stroke="#232a31" stroke-width="3">
+      <line x1="300" y1="372" x2="330" y2="372"/><line x1="300" y1="382" x2="330" y2="382"/><line x1="300" y1="392" x2="330" y2="392"/>
+      <line x1="390" y1="372" x2="420" y2="372"/><line x1="390" y1="382" x2="420" y2="382"/><line x1="390" y1="392" x2="420" y2="392"/>
+    </g>
+    <!-- Kopf mit Cockpitscheibe -->
+    <polygon points="338,262 382,262 392,300 328,300" fill="#55616c" stroke="#1c2228" stroke-width="3"/>
+    <polygon points="342,272 378,272 384,290 336,290" fill="#1f6f8b"/>
+    <polygon points="346,274 362,274 356,288 340,288" fill="#6fd0ee" opacity="0.55"/>
+    <!-- Schultern -->
+    <rect x="252" y="298" width="52" height="40" rx="6" fill="#4d5964" stroke="#1c2228" stroke-width="3"/>
+    <rect x="416" y="298" width="52" height="40" rx="6" fill="#4d5964" stroke="#1c2228" stroke-width="3"/>
+    <!-- Raketenwerfer auf der linken Schulter -->
+    <rect x="250" y="274" width="50" height="28" rx="3" fill="#3a444e" stroke="#1c2228" stroke-width="3"/>
+    <g fill="#14191e">
+      <circle cx="262" cy="288" r="5"/><circle cx="275" cy="288" r="5"/><circle cx="288" cy="288" r="5"/>
+    </g>
+    <!-- Arme -->
+    <polygon points="258,336 296,336 292,404 262,404" fill="url(#mech)" stroke="#1c2228" stroke-width="3"/>
+    <polygon points="424,336 462,336 458,404 428,404" fill="url(#mech)" stroke="#1c2228" stroke-width="3"/>
+    <!-- Waffen: Kanone rechts, Laser links -->
+    <rect x="262" y="400" width="28" height="44" rx="3" fill="#2e363e" stroke="#1c2228" stroke-width="3"/>
+    <rect x="270" y="440" width="12" height="22" fill="#1d2329"/>
+    <rect x="428" y="400" width="30" height="40" rx="3" fill="#2e363e" stroke="#1c2228" stroke-width="3"/>
+    <rect x="436" y="438" width="14" height="40" fill="#1d2329"/>
+    <rect x="434" y="474" width="18" height="8" fill="#3b444c"/>
+    <!-- Abzeichen: Bergungshaken -->
+    <circle cx="360" cy="336" r="13" fill="#ffd23f" opacity="0.85"/>
+    <path d="M355,327 L355,341 Q355,346 360,346 Q365,346 365,341" fill="none" stroke="#1c2228" stroke-width="3"/>
+  </g>
+  <!-- Laufsteg vor dem Mech -->
+  <rect x="160" y="430" width="70" height="8" fill="#47525c"/>
+  <rect x="490" y="430" width="70" height="8" fill="#47525c"/>
+
+  <!-- Fensterrahmen und Sprossen -->
+  <g fill="none" stroke="#4d5864" stroke-width="10">
+    <rect x="94" y="138" width="532" height="428" rx="8"/>
+  </g>
+  <g stroke="#3d4751" stroke-width="7">
+    <line x1="360" y1="144" x2="360" y2="246"/>
+    <line x1="100" y1="246" x2="226" y2="246"/>
+    <line x1="494" y1="246" x2="620" y2="246"/>
+  </g>
+  <rect x="100" y="144" width="520" height="416" fill="url(#glass)"/>
+  <polygon points="120,150 200,150 120,260" fill="#ffffff" opacity="0.05"/>
+  <!-- Fensterbank -->
+  <rect x="80" y="570" width="560" height="16" rx="4" fill="#3a444e"/>
+
+  <!-- ===== Linke Wand: Pilotenhelm am Haken ===== -->
+  <rect x="40" y="608" width="170" height="12" rx="3" fill="#3a2f25"/>
+  <rect x="58" y="620" width="10" height="18" fill="#2d241b"/>
+  <rect x="182" y="620" width="10" height="18" fill="#2d241b"/>
+  <!-- Helm -->
+  <g>
+    <path d="M70,712 Q70,640 125,636 Q180,640 180,712 L180,744 Q162,766 125,768 Q88,766 70,744 Z" fill="url(#helmet)" stroke="#3a2a10" stroke-width="4"/>
+    <path d="M86,690 Q125,668 164,690 L162,724 Q125,738 88,724 Z" fill="#14324a" stroke="#0b1a26" stroke-width="3"/>
+    <path d="M94,694 Q112,682 132,682 L120,720 Q104,716 94,710 Z" fill="#6fb8e6" opacity="0.4"/>
+    <rect x="114" y="642" width="22" height="30" rx="4" fill="#7d5a22"/>
+    <rect x="62" y="716" width="14" height="30" rx="4" fill="#5e4519"/>
+    <rect x="174" y="716" width="14" height="30" rx="4" fill="#5e4519"/>
+    <circle cx="69" cy="731" r="4" fill="#ffd23f"/>
+  </g>
+  <!-- Riemen am Haken -->
+  <path d="M125,622 L125,636" stroke="#2d241b" stroke-width="5"/>
+  <!-- Plakette unter dem Helm -->
+  <rect x="80" y="790" width="90" height="10" rx="3" fill="#59646f"/>
+
+  <!-- Karte an der Wand (Deko) -->
+  <rect x="250" y="608" width="220" height="140" rx="4" fill="#d9cfb2" stroke="#3a3326" stroke-width="5"/>
+  <g fill="none" stroke="#8a7d5a" stroke-width="2">
+    <path d="M262,690 Q300,640 340,672 T420,650 T460,700"/>
+    <path d="M262,720 Q320,700 360,726 T460,716"/>
+  </g>
+  <circle cx="330" cy="662" r="7" fill="#c0392b"/>
+  <circle cx="418" cy="700" r="7" fill="#2d6a4f"/>
+  <line x1="330" y1="662" x2="418" y2="700" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="262" cy="618" r="4" fill="#9a2a2a"/><circle cx="458" cy="618" r="4" fill="#9a2a2a"/>
+
+  <!-- ===== Rechte Wand: Vitrine mit Pokalen ===== -->
+  <rect x="548" y="590" width="164" height="420" rx="6" fill="#2c2117" stroke="#1a130c" stroke-width="5"/>
+  <rect x="562" y="606" width="136" height="378" fill="#141a20"/>
+  <!-- Böden (die Pokale zeichnet das Spiel) -->
+  <g fill="#4a3a28">
+    <rect x="562" y="700" width="136" height="8"/>
+    <rect x="562" y="800" width="136" height="8"/>
+    <rect x="562" y="900" width="136" height="8"/>
+  </g>
+  <!-- Beleuchtung oben in der Vitrine -->
+  <rect x="570" y="608" width="120" height="6" fill="#ffe7a8" opacity="0.6"/>
+  <polygon points="570,614 690,614 698,700 562,700" fill="url(#lamp)"/>
+  <rect x="562" y="606" width="136" height="378" fill="url(#glass)"/>
+  <line x1="630" y1="606" x2="630" y2="984" stroke="#2c2117" stroke-width="4"/>
+  <circle cx="622" cy="800" r="3" fill="#c9a24a"/><circle cx="638" cy="800" r="3" fill="#c9a24a"/>
+
+  <!-- ===== Boden ===== -->
+  <rect x="0" y="1010" width="720" height="270" fill="url(#floor)"/>
+  <g stroke="#1a1612" stroke-width="2" opacity="0.6">
+    <line x1="0" y1="1060" x2="720" y2="1060"/><line x1="0" y1="1130" x2="720" y2="1130"/><line x1="0" y1="1210" x2="720" y2="1210"/>
+  </g>
+
+  <!-- ===== Schreibtisch ===== -->
+  <polygon points="30,946 538,946 548,968 20,968" fill="url(#desktop)" stroke="#2a1d12" stroke-width="3"/>
+  <rect x="26" y="966" width="516" height="170" fill="url(#desk)" stroke="#2a1d12" stroke-width="3"/>
+  <rect x="44" y="986" width="150" height="58" rx="3" fill="#4a3624" stroke="#2a1d12" stroke-width="2"/>
+  <!-- Platz für das Versionsschild (zeichnet das Spiel) -->
+  <rect x="250" y="988" width="200" height="34" rx="4" fill="#8f7440" stroke="#4d3b1c" stroke-width="3"/>
+  <circle cx="258" cy="1005" r="3" fill="#4d3b1c"/><circle cx="442" cy="1005" r="3" fill="#4d3b1c"/>
+  <rect x="44" y="1056" width="150" height="62" rx="3" fill="#4a3624" stroke="#2a1d12" stroke-width="2"/>
+  <rect x="104" y="1010" width="30" height="8" rx="3" fill="#b08a4a"/>
+  <rect x="104" y="1082" width="30" height="8" rx="3" fill="#b08a4a"/>
+  <rect x="26" y="1136" width="516" height="10" fill="#22170e"/>
+
+  <!-- Schreibtischlampe -->
+  <g>
+    <rect x="470" y="930" width="50" height="14" rx="4" fill="#2f363d"/>
+    <line x1="494" y1="932" x2="470" y2="850" stroke="#3d464f" stroke-width="7"/>
+    <line x1="470" y1="850" x2="510" y2="814" stroke="#3d464f" stroke-width="7"/>
+    <polygon points="498,800 540,826 524,846 488,820" fill="#3a5a40"/>
+    <polygon points="524,846 488,820 470,960 560,960" fill="#ffe7a8" opacity="0.10"/>
+  </g>
+  <!-- Kaffeebecher -->
+  <rect x="30" y="904" width="34" height="42" rx="4" fill="#9a2a2a"/>
+  <path d="M64,914 Q80,916 78,930 Q76,940 64,938" fill="none" stroke="#9a2a2a" stroke-width="5"/>
+  <ellipse cx="47" cy="906" rx="15" ry="4" fill="#3a1d10"/>
+
+  <!-- ===== Aktenordner auf dem Schreibtisch ===== -->
+  <g stroke="#1b1b1b" stroke-width="3">
+    <rect x="84" y="842" width="38" height="104" rx="3" fill="#2d6a4f"/>
+    <rect x="124" y="830" width="38" height="116" rx="3" fill="#a8742a"/>
+    <rect x="164" y="848" width="38" height="98" rx="3" fill="#3b5f8a"/>
+    <polygon points="206,858 244,868 230,946 192,946" fill="#7a3030"/>
+  </g>
+  <g fill="#e8e2cf">
+    <rect x="92" y="860" width="22" height="30" rx="2"/>
+    <rect x="132" y="850" width="22" height="30" rx="2"/>
+    <rect x="172" y="866" width="22" height="30" rx="2"/>
+  </g>
+  <g fill="#1b1b1b">
+    <circle cx="103" cy="920" r="5"/><circle cx="143" cy="918" r="5"/><circle cx="183" cy="922" r="5"/>
+  </g>
+  <!-- loses Blatt -->
+  <polygon points="250,936 310,926 318,944 258,952" fill="#e8e2cf" stroke="#9a9480" stroke-width="2"/>
+
+  <!-- ===== Terminal auf dem Schreibtisch ===== -->
+  <g>
+    <rect x="352" y="912" width="56" height="30" rx="4" fill="#2f363d" stroke="#171b1f" stroke-width="3"/>
+    <rect x="370" y="890" width="20" height="26" fill="#3a424a"/>
+    <rect x="300" y="770" width="160" height="124" rx="10" fill="#3a424a" stroke="#171b1f" stroke-width="4"/>
+    <rect x="314" y="784" width="132" height="94" rx="4" fill="url(#screen)"/>
+    <!-- Bildschirm: Gitter und Radarbogen -->
+    <g stroke="#2fd08a" stroke-width="2" opacity="0.55" fill="none">
+      <line x1="314" y1="831" x2="446" y2="831"/>
+      <line x1="380" y1="784" x2="380" y2="878"/>
+      <circle cx="380" cy="831" r="30"/>
+      <circle cx="380" cy="831" r="14"/>
+    </g>
+    <path d="M380,831 L404,812" stroke="#7dffc0" stroke-width="3"/>
+    <circle cx="398" cy="846" r="3" fill="#7dffc0"/>
+    <circle cx="364" cy="818" r="3" fill="#ffd23f"/>
+    <g fill="#2fd08a" opacity="0.6">
+      <rect x="320" y="790" width="34" height="4"/><rect x="320" y="798" width="22" height="4"/>
+      <rect x="410" y="866" width="30" height="4"/>
+    </g>
+    <circle cx="440" cy="886" r="3" fill="#52b788"/>
+    <!-- Tastatur -->
+    <polygon points="318,946 444,946 452,940 312,940" fill="#262c32"/>
+    <rect x="312" y="926" width="140" height="16" rx="3" fill="#2f363d" stroke="#171b1f" stroke-width="2"/>
+    <g fill="#4a535c">
+      <rect x="318" y="930" width="12" height="4"/><rect x="334" y="930" width="12" height="4"/><rect x="350" y="930" width="12" height="4"/>
+      <rect x="366" y="930" width="12" height="4"/><rect x="382" y="930" width="12" height="4"/><rect x="398" y="930" width="12" height="4"/>
+      <rect x="414" y="930" width="12" height="4"/><rect x="430" y="930" width="16" height="4"/>
+      <rect x="330" y="936" width="104" height="3"/>
+    </g>
+  </g>
+
+  <!-- Stuhl vor dem Schreibtisch (Rückenlehne, angeschnitten) -->
+  <rect x="200" y="1170" width="170" height="110" rx="18" fill="#1c2025" stroke="#0e1114" stroke-width="4"/>
+  <rect x="216" y="1186" width="138" height="94" rx="12" fill="#262b31"/>
+</svg>

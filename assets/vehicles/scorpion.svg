@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Scorpion: leichter Kettenpanzer, flache Wanne, kleiner Rundturm mit Autokanone/5 und koaxialem MG -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- Kette mit Laufrollen -->
+    <rect x="24" y="150" width="152" height="38" rx="19" fill="#3a3530"/>
+    <circle cx="46" cy="169" r="11" fill="#7a6236"/>
+    <circle cx="73" cy="169" r="11" fill="#7a6236"/>
+    <circle cx="100" cy="169" r="11" fill="#7a6236"/>
+    <circle cx="127" cy="169" r="11" fill="#7a6236"/>
+    <circle cx="154" cy="169" r="11" fill="#7a6236"/>
+    <!-- Wanne und Oberdeck -->
+    <path d="M16 152 L34 124 L170 124 L186 152 Z" fill="#c9a86a"/>
+    <path d="M34 124 L48 112 L164 112 L170 124 Z" fill="#e0c48c"/>
+    <!-- Rundturm mit Luke -->
+    <path d="M70 112 L78 88 L132 88 L140 112 Z" fill="#b08f52"/>
+    <rect x="88" y="78" width="28" height="12" rx="4" fill="#e0c48c"/>
+    <!-- Autokanone/5 mit Mündungsbremse -->
+    <rect x="138" y="93" width="46" height="8" rx="2" fill="#7a6236"/>
+    <rect x="182" y="90" width="10" height="14" rx="2" fill="#4a3a20"/>
+    <!-- koaxiales MG -->
+    <rect x="138" y="104" width="20" height="5" fill="#4a3a20" stroke-width="2"/>
+  </g>
+</svg>

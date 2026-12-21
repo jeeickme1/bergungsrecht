@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Warrior H-7: Kampfhubschrauber, Autokanone/2 im Bug, KSR-4-Werfer an den Stummelflügeln -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <rect x="8" y="54" width="184" height="8" rx="3" fill="#2e3326"/>
+    <rect x="92" y="58" width="16" height="18" fill="#3b4230"/>
+    <path d="M116 108 L180 98 L182 110 L116 124 Z" fill="#6c7a4a"/>
+    <rect x="172" y="80" width="9" height="40" rx="3" fill="#2e3326"/>
+    <!-- schwerer Rumpf -->
+    <path d="M30 108 L52 76 L124 76 L138 106 L130 140 L40 140 Z" fill="#879866"/>
+    <path d="M30 108 L52 76 L74 76 L70 106 L34 110 Z" fill="#f2c14e" stroke-width="3"/>
+    <!-- Stummelflügel mit KSR-Kasten -->
+    <rect x="70" y="112" width="70" height="10" rx="3" fill="#56623c"/>
+    <rect x="118" y="106" width="28" height="22" rx="3" fill="#3b4230"/>
+    <circle cx="126" cy="113" r="3" fill="#1d2116"/><circle cx="137" cy="113" r="3" fill="#1d2116"/>
+    <circle cx="126" cy="122" r="3" fill="#1d2116"/><circle cx="137" cy="122" r="3" fill="#1d2116"/>
+    <!-- Autokanone/2 unter dem Bug -->
+    <rect x="10" y="130" width="40" height="8" rx="2" fill="#2e3326"/>
+    <rect x="44" y="124" width="16" height="16" rx="3" fill="#3b4230"/>
+    <path d="M44 158 L136 158 M60 140 L58 158 M112 140 L114 158" fill="none"/>
+  </g>
+</svg>

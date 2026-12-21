@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Schützenzug: Fußsoldaten mit Sturmgewehren -->
+  <g stroke="#141b24" stroke-width="3" stroke-linejoin="round">
+
+    <g id="s"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#6f7d4f"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#6f7d4f"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#6f7d4f"/><rect x="66" y="112" width="34" height="5" fill="#2b2b2b"/></g>
+    <g transform="translate(46 -18)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#6f7d4f"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#6f7d4f"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#6f7d4f"/><rect x="66" y="112" width="34" height="5" fill="#2b2b2b"/></g>
+    <g transform="translate(88 6)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#6f7d4f"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#6f7d4f"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#6f7d4f"/><rect x="66" y="112" width="34" height="5" fill="#2b2b2b"/></g>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Demolisher: langsamer, massiver Kettenpanzer, wuchtiger Turm mit zwei Autokanonen/20, Warnstreifen am Bug -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- sehr breite Kette -->
+    <rect x="12" y="142" width="170" height="46" rx="23" fill="#26282c"/>
+    <circle cx="36" cy="165" r="14" fill="#50545b"/>
+    <circle cx="66" cy="165" r="14" fill="#50545b"/>
+    <circle cx="96" cy="165" r="14" fill="#50545b"/>
+    <circle cx="126" cy="165" r="14" fill="#50545b"/>
+    <circle cx="157" cy="165" r="14" fill="#50545b"/>
+    <!-- massive Wanne -->
+    <path d="M4 144 L10 106 L164 106 L190 132 L190 144 Z" fill="#8b8f96"/>
+    <path d="M10 106 L26 94 L156 94 L164 106 Z" fill="#b1b5bc"/>
+    <!-- Warnstreifen am Bug -->
+    <path d="M168 114 L176 122 L176 132 L168 124 Z" fill="#f2c14e" stroke-width="2"/>
+    <path d="M180 126 L188 134 L188 142 L180 136 Z" fill="#f2c14e" stroke-width="2"/>
+    <!-- wuchtiger Turm -->
+    <path d="M30 94 L38 52 L132 52 L148 94 Z" fill="#767a81"/>
+    <rect x="52" y="42" width="30" height="12" rx="4" fill="#b1b5bc"/>
+    <!-- zwei Autokanonen/20 -->
+    <rect x="140" y="58" width="22" height="14" rx="3" fill="#50545b"/>
+    <rect x="140" y="76" width="22" height="14" rx="3" fill="#50545b"/>
+    <rect x="160" y="60" width="26" height="10" rx="2" fill="#3a3d42"/>
+    <rect x="160" y="78" width="26" height="10" rx="2" fill="#3a3d42"/>
+    <rect x="184" y="56" width="10" height="18" rx="2" fill="#26282c"/>
+    <rect x="184" y="74" width="10" height="18" rx="2" fill="#26282c"/>
+  </g>
+</svg>

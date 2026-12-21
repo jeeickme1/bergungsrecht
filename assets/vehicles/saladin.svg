@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Saladin: Sturm-Schwebepanzer ohne Turm, riesige Autokanone/20 fest im Bug, dünne Panzerung, Hinterhalt-Jäger -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- Luftkissen und Schürze -->
+    <ellipse cx="100" cy="188" rx="84" ry="8" fill="#e0a594" stroke="none" opacity="0.6"/>
+    <path d="M12 158 L178 158 L168 182 L22 182 Z" fill="#2e2624"/>
+    <!-- flacher Rumpf -->
+    <path d="M10 160 L22 124 L150 120 L178 140 L182 160 Z" fill="#b5553c"/>
+    <path d="M22 124 L38 110 L142 108 L150 120 Z" fill="#d47c63"/>
+    <!-- Hubgebläse und Fahrerkanzel -->
+    <ellipse cx="50" cy="116" rx="13" ry="4" fill="#6e2f20"/>
+    <path d="M96 110 L104 96 L134 96 L140 110 Z" fill="#6e2f20"/>
+    <rect x="108" y="99" width="20" height="6" rx="2" fill="#f2c14e" stroke-width="2"/>
+    <!-- Autokanone/20 im Bug -->
+    <rect x="120" y="128" width="30" height="22" rx="4" fill="#6e2f20"/>
+    <rect x="148" y="131" width="38" height="16" rx="3" fill="#4a2015"/>
+    <rect x="182" y="127" width="12" height="24" rx="3" fill="#2e1a12"/>
+  </g>
+</svg>

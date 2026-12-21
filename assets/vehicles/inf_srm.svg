@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Motorisierter KSR-Zug: Soldaten mit tragbaren Raketenwerfern auf Geländewagen -->
+  <g stroke="#141b24" stroke-width="3" stroke-linejoin="round">
+    <rect x="20" y="168" width="160" height="22" rx="6" fill="#5e5139"/><circle cx="48" cy="194" r="12" fill="#2a2418"/><circle cx="152" cy="194" r="12" fill="#2a2418"/>
+    <g id="s"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#7a6a4e"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#7a6a4e"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#7a6a4e"/><rect x="54" y="98" width="44" height="10" rx="3" fill="#3a3326"/><circle cx="98" cy="103" r="4" fill="#2a2418"/></g>
+    <g transform="translate(46 -18)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#7a6a4e"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#7a6a4e"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#7a6a4e"/><rect x="54" y="98" width="44" height="10" rx="3" fill="#3a3326"/><circle cx="98" cy="103" r="4" fill="#2a2418"/></g>
+    <g transform="translate(88 6)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#7a6a4e"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#7a6a4e"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#7a6a4e"/><rect x="54" y="98" width="44" height="10" rx="3" fill="#3a3326"/><circle cx="98" cy="103" r="4" fill="#2a2418"/></g>
+  </g>
+</svg>

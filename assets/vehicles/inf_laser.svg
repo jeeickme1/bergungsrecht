@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Sprungzug: Soldaten mit Sprungtornistern und Lasergewehren -->
+  <g stroke="#141b24" stroke-width="3" stroke-linejoin="round">
+
+    <g id="s"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#4f6a7d"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#4f6a7d"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#4f6a7d"/><rect x="66" y="112" width="30" height="6" fill="#2b2b2b"/><circle cx="98" cy="115" r="3" fill="#ff6b6b" stroke="none"/><rect x="38" y="112" width="10" height="30" rx="2" fill="#3a3a3a"/><path d="M40 142 L43 158 L46 142 Z" fill="#ffa94d" stroke="none"/></g>
+    <g transform="translate(46 -18)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#4f6a7d"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#4f6a7d"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#4f6a7d"/><rect x="66" y="112" width="30" height="6" fill="#2b2b2b"/><circle cx="98" cy="115" r="3" fill="#ff6b6b" stroke="none"/><rect x="38" y="112" width="10" height="30" rx="2" fill="#3a3a3a"/><path d="M40 142 L43 158 L46 142 Z" fill="#ffa94d" stroke="none"/></g>
+    <g transform="translate(88 6)"><circle cx="60" cy="96" r="12" fill="#d9c7a0"/><rect x="50" y="86" width="20" height="8" rx="3" fill="#4f6a7d"/><path d="M46 110 L74 110 L72 150 L48 150 Z" fill="#4f6a7d"/><path d="M50 150 L48 182 L58 182 L60 152 M70 150 L72 182 L62 182 L60 152" fill="#4f6a7d"/><rect x="66" y="112" width="30" height="6" fill="#2b2b2b"/><circle cx="98" cy="115" r="3" fill="#ff6b6b" stroke="none"/><rect x="38" y="112" width="10" height="30" rx="2" fill="#3a3a3a"/><path d="M40 142 L43 158 L46 142 Z" fill="#ffa94d" stroke="none"/></g>
+  </g>
+</svg>

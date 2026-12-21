@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <!-- Bulldog: gedrungener Kettenpanzer, breiter Turm mit Großem Laser und zwei KSR-4-Werfern, MG im Bug -->
+  <g stroke="#141b24" stroke-width="4" stroke-linejoin="round">
+    <!-- breite Kette -->
+    <rect x="16" y="146" width="164" height="42" rx="21" fill="#332a22"/>
+    <circle cx="38" cy="167" r="12" fill="#84541c"/>
+    <circle cx="67" cy="167" r="12" fill="#84541c"/>
+    <circle cx="96" cy="167" r="12" fill="#84541c"/>
+    <circle cx="125" cy="167" r="12" fill="#84541c"/>
+    <circle cx="156" cy="167" r="12" fill="#84541c"/>
+    <!-- kantige Wanne -->
+    <path d="M8 148 L14 114 L166 114 L190 140 L188 148 Z" fill="#d08a3a"/>
+    <path d="M14 114 L30 102 L158 102 L166 114 Z" fill="#e6ad66"/>
+    <!-- MG im Bug -->
+    <rect x="172" y="126" width="18" height="6" fill="#332a22" stroke-width="2"/>
+    <!-- breiter Turm -->
+    <path d="M44 102 L50 72 L132 72 L142 102 Z" fill="#b8742a"/>
+    <!-- zwei KSR-4-Werfer auf dem Turm -->
+    <rect x="54" y="52" width="30" height="20" rx="3" fill="#e6ad66"/>
+    <rect x="90" y="52" width="30" height="20" rx="3" fill="#e6ad66"/>
+    <circle cx="64" cy="62" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="75" cy="62" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="100" cy="62" r="4" fill="#141b24" stroke="none"/>
+    <circle cx="111" cy="62" r="4" fill="#141b24" stroke="none"/>
+    <!-- Großer Laser -->
+    <rect x="140" y="80" width="40" height="14" rx="3" fill="#84541c"/>
+    <rect x="180" y="82" width="10" height="10" fill="#ff6b6b" stroke="none"/>
+  </g>
+</svg>

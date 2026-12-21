@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 660 660">
+<title>Generisches Mech-Token</title>
+<g stroke="#1b232c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+<!-- Beine -->
+<path d="M262,372 L238,470 L222,580 L290,580 L300,470 L314,392 Z" fill="#6b7a89"/>
+<path d="M398,372 L422,470 L438,580 L370,580 L360,470 L346,392 Z" fill="#6b7a89"/>
+<path d="M206,580 L306,580 L306,612 L196,612 Z" fill="#4c5966"/>
+<path d="M354,580 L454,580 L464,612 L354,612 Z" fill="#4c5966"/>
+<!-- Hüfte -->
+<path d="M250,348 L410,348 L420,400 L240,400 Z" fill="#56636f"/>
+<!-- Torso -->
+<path d="M222,170 L438,170 L462,250 L430,356 L230,356 L198,250 Z" fill="#8a99a8"/>
+<path d="M286,196 L374,196 L388,300 L272,300 Z" fill="#a9b6c2"/>
+<!-- Kopf/Cockpit -->
+<path d="M290,104 L370,104 L384,168 L276,168 Z" fill="#8a99a8"/>
+<path d="M302,122 L358,122 L364,148 L296,148 Z" fill="#e0a93a"/>
+<!-- Arme -->
+<path d="M198,182 L146,196 L118,330 L132,420 L176,420 L190,330 L214,250 Z" fill="#7a8998"/>
+<path d="M462,182 L514,196 L542,330 L528,420 L484,420 L470,330 L446,250 Z" fill="#7a8998"/>
+<path d="M124,420 L184,420 L180,470 L128,470 Z" fill="#3e4954"/>
+<path d="M476,420 L536,420 L532,470 L480,470 Z" fill="#3e4954"/>
+</g>
+</svg>
