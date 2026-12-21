@@ -1,0 +1,175 @@
+class_name OfficeView
+extends Control
+## Seit 3.10.0: Hauptmenü als Szene im Büro des Lanzenchefs (F8).
+## Das Bild (assets/ui/menu_office.svg, 720 × 1280) enthält keinen Text. Die antippbaren Teile stehen hier
+## als Flächen in Bildkoordinaten (0–1): Das Bild lässt sich ersetzen, solange die Teile an derselben Stelle liegen.
+## Erster Tipp hebt ein Teil hervor (Signal selected_changed), der zweite auf dasselbe Teil startet (activated).
+
+signal selected_changed(id: String)
+signal activated(id: String)
+
+const IMAGE := "res://assets/ui/menu_office.svg"
+const IMG_SIZE := Vector2(720, 1280)
+## id → [Name, Fläche (0–1), Ankerpunkt der Beschriftung (0–1)]
+const SPOTS := {
+	"career": ["Karriere", Rect2(0.139, 0.112, 0.722, 0.326), Vector2(0.5, 0.425)],
+	"skirmish": ["Scharmützel", Rect2(0.07, 0.486, 0.21, 0.133), Vector2(0.174, 0.468)],
+	"hall": ["Ehrenhalle", Rect2(0.761, 0.461, 0.228, 0.328), Vector2(0.875, 0.452)],
+	"logs": ["Protokolle", Rect2(0.111, 0.645, 0.236, 0.096), Vector2(0.23, 0.638)],
+	"settings": ["Einstellungen", Rect2(0.414, 0.598, 0.231, 0.143), Vector2(0.53, 0.592)],
+}
+const ORDER := ["career", "skirmish", "hall", "logs", "settings"]
+## Pokalplätze in der Vitrine (Bildpunkte), von oben nach unten
+const TROPHY_SLOTS := [Vector2(596, 700), Vector2(664, 700), Vector2(596, 800), Vector2(664, 800),
+	Vector2(596, 900), Vector2(664, 900), Vector2(596, 984), Vector2(664, 984)]
+
+var has_save := false
+## Pokale: je Lauf der Ehrenhalle "gold", "silver" oder "bronze" (höchstens 8)
+var trophies: Array = []
+var honor := 0
+## Seit 3.12.0: Wappen der Truppe auf der Brust des Mechs im Hangar
+var crest := ""
+var version := ""
+var selected := ""
+var top_margin := 0.0
+
+var _tex: Texture2D
+var _t := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_tex = load(IMAGE)
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if selected != "" or has_save:
+		queue_redraw()
+
+
+## Maßstab und Lage des Bilds: ganz sichtbar, oben bündig (unter der Kameraaussparung), Rest Boden
+func _scale() -> float:
+	return minf(size.x / IMG_SIZE.x, (size.y - top_margin) / IMG_SIZE.y) if size.x > 0 else 1.0
+
+
+func _origin() -> Vector2:
+	var s := _scale()
+	return Vector2((size.x - IMG_SIZE.x * s) / 2.0, top_margin)
+
+
+func img_to_screen(p: Vector2) -> Vector2:
+	return _origin() + p * _scale()
+
+
+## Fläche eines Teils in Bildschirmkoordinaten
+func spot_rect(id: String) -> Rect2:
+	var r: Rect2 = SPOTS[id][1]
+	var s := _scale()
+	return Rect2(_origin() + r.position * IMG_SIZE * s, r.size * IMG_SIZE * s)
+
+
+func spot_at(pos: Vector2) -> String:
+	for id in ORDER:
+		if spot_rect(id).has_point(pos):
+			return id
+	return ""
+
+
+## Tipp auf ein Teil ("" = daneben): erster Tipp wählt, zweiter startet
+func tap(id: String) -> void:
+	if id == "":
+		if selected != "":
+			selected = ""
+			selected_changed.emit("")
+		queue_redraw()
+		return
+	if id == selected:
+		activated.emit(id)
+		return
+	selected = id
+	selected_changed.emit(id)
+	queue_redraw()
+
+
+func _gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+		tap(spot_at(ev.position))
+		accept_event()
+
+
+func _draw() -> void:
+	var s := _scale()
+	var o := _origin()
+	# Hintergrund: Wand oben, Boden unten (für Bildschirme, die höher sind als das Bild)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("15120f"))
+	draw_rect(Rect2(0, 0, size.x, o.y + 10), Color("1b232c"))
+	if _tex != null:
+		draw_texture_rect(_tex, Rect2(o, IMG_SIZE * s), false)
+	var font := get_theme_default_font()
+	# Titel oben auf der Leiste
+	_text_c(font, "BERGUNGSRECHT", img_to_screen(Vector2(360, 62)), int(40 * s), Color("ffd23f"))
+	_text_c(font, "Mech-Gefechte nach Classic BattleTech · W20", img_to_screen(Vector2(360, 100)), int(16 * s), Color("9aa5b1"))
+	# Scheinwerfer im Hangar: Spielstand vorhanden
+	if has_save:
+		var pulse := 0.85 + 0.15 * sin(_t * 2.0)
+		for lx in [249.0, 471.0]:
+			var top := img_to_screen(Vector2(lx, 192))
+			var cone := PackedVector2Array([top + Vector2(-8, 0) * s, top + Vector2(8, 0) * s,
+				img_to_screen(Vector2(lx + 70, 520)), img_to_screen(Vector2(lx - 70, 520))])
+			draw_colored_polygon(cone, Color(1.0, 0.9, 0.6, 0.13 * pulse))
+			draw_circle(top, 7 * s, Color(1.0, 0.92, 0.65, 0.9))
+	if crest != "":
+		CrestDraw.paint(self, img_to_screen(Vector2(360, 337)), 36 * s, crest)
+	# Pokale in der Vitrine und die Ehre auf dem Schild
+	for i in mini(trophies.size(), TROPHY_SLOTS.size()):
+		_draw_trophy(img_to_screen(TROPHY_SLOTS[i]), s, String(trophies[i]))
+	_text_c(font, "%d Ehre" % honor, img_to_screen(Vector2(630, 1000)), int(15 * s), Color("ffe7a8"))
+	# Versionsschild am Schreibtisch
+	if version != "":
+		_text_c(font, "Version %s" % version, img_to_screen(Vector2(350, 1005)), int(16 * s), Color("2a1d0c"))
+	# Beschriftungen der Teile, dezent
+	for id in ORDER:
+		var a: Vector2 = SPOTS[id][2]
+		var label: String = SPOTS[id][0]
+		if id == "career" and has_save:
+			label += " · Fortsetzen"
+		_chip(font, label, img_to_screen(a * IMG_SIZE), int(15 * s), id == selected)
+	# Auswahl: leuchtender Rahmen
+	if selected != "":
+		var r := spot_rect(selected).grow(4 * s)
+		var a2 := 0.55 + 0.45 * sin(_t * 5.0)
+		draw_rect(r, Color(1.0, 0.82, 0.25, 0.10 * a2), true)
+		draw_rect(r, Color(0, 0, 0, 0.7), false, 7.0 * s)
+		draw_rect(r, Color(1.0, 0.82, 0.25, 0.6 + 0.4 * a2), false, 4.0 * s)
+
+
+func _text_c(font: Font, t: String, c: Vector2, fs: int, col: Color) -> void:
+	fs = maxi(fs, 9)
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font, c + Vector2(-w / 2.0, fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+## Kleines Namensschild an einem Bildteil
+func _chip(font: Font, t: String, c: Vector2, fs: int, on: bool) -> void:
+	fs = maxi(fs, 10)
+	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var r := Rect2(c + Vector2(-w / 2.0 - 8, -fs * 0.75), Vector2(w + 16, fs * 1.5))
+	draw_rect(r, Color(0.06, 0.08, 0.1, 0.78 if not on else 0.92), true)
+	draw_rect(r, Color("ffd23f") if on else Color(0.6, 0.66, 0.72, 0.6), false, 1.5)
+	draw_string(font, Vector2(r.position.x + 8, c.y + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd23f") if on else Color("d7dde3"))
+
+
+## Pokal: Sockel, Stiel, Schale mit Henkeln. base = Mitte der Standfläche
+func _draw_trophy(base: Vector2, s: float, kind: String) -> void:
+	var col: Color = {"gold": Color("e0b343"), "silver": Color("c7ced6"), "bronze": Color("b0703a")}.get(kind, Color("b0703a"))
+	var dark := col.darkened(0.45)
+	draw_rect(Rect2(base + Vector2(-14, -10) * s, Vector2(28, 10) * s), dark)
+	draw_rect(Rect2(base + Vector2(-4, -30) * s, Vector2(8, 20) * s), col.darkened(0.2))
+	var cup := PackedVector2Array([base + Vector2(-16, -64) * s, base + Vector2(16, -64) * s,
+		base + Vector2(10, -38) * s, base + Vector2(0, -30) * s, base + Vector2(-10, -38) * s])
+	draw_colored_polygon(cup, col)
+	draw_arc(base + Vector2(-16, -54) * s, 7 * s, PI * 0.5, PI * 1.5, 10, col, 3 * s)
+	draw_arc(base + Vector2(16, -54) * s, 7 * s, -PI * 0.5, PI * 0.5, 10, col, 3 * s)
+	draw_line(base + Vector2(-9, -60) * s, base + Vector2(-5, -42) * s, Color(1, 1, 1, 0.45), 2 * s)
