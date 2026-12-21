@@ -4,11 +4,12 @@ extends RefCounted
 ## Game Over und Aktende. Baut auf den Hilfen in main.gd auf (Seiten, Fenster, Knöpfe).
 ## Die Spiellogik liegt in Career.
 
-const COL_ACCENT := Color("ffd23f")
+const FieldPanel = preload("res://ui/field_panel.gd")
+const COL_ACCENT := Color("ffb63f")
 const COL_INFO := Color("7fd1ff")
 const COL_WARN := Color("e05a4f")
-const COL_TEXT := Color("c9d1d9")
-const COL_DIM := Color("9aa5b1")
+const COL_TEXT := Color("e9e4cd")
+const COL_DIM := Color("b9b598")
 
 ## Prolog: {name} = Maras Mech (Startmech), {short} = Kurzname, {intro} = Text der Herkunft
 const PROLOGUE := [
@@ -98,7 +99,7 @@ func show_setup(cfg: Dictionary, preset: String) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 56)
 		if name == preset:
-			ui._style_button(b, Color("2a3f5a"), COL_ACCENT, 3)
+			ui._style_button(b, Color("584c30"), COL_ACCENT, 3)
 	root.add_child(_text(CareerConfig.PRESET_TEXT[preset]))
 	var sc := _scroll(root)
 	var group := ""
@@ -381,7 +382,7 @@ func show_path() -> void:
 		var ok := career.can_enter(id)
 		accept.text = ("%s annehmen" % Career.TYPE_NAMES[n["type"]]) if ok else "Nicht erreichbar"
 		accept.disabled = not ok
-		ui._style_button(accept, Color("2d6a4f") if ok else Color("1c2228"), Color("52b788") if ok else Color("39424c"), 2)
+		ui._style_button(accept, Color("2d6a4f") if ok else Color("1c2228"), Color("52b788") if ok else Color("756947"), 2)
 	pv.node_tapped.connect(show_node)
 	pv.node_hovered.connect(show_node)
 	accept.pressed.connect(func():
@@ -629,6 +630,8 @@ func show_event(ev: String) -> void:
 	var d: Dictionary = Career.EVENTS[ev]
 	var root: VBoxContainer = ui._menu_page(50)
 	_page_title(root, d["title"].to_upper())
+	if not career.hangar.is_empty():
+		root.add_child(FieldPanel.new(load(Defs.mech_image(career.active_mech().id)), true))
 	var l := _label(d["text"], 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", COL_TEXT)
@@ -636,6 +639,13 @@ func show_event(ev: String) -> void:
 	_spacer(root, 20)
 	for i in d["choices"].size():
 		var b := _button(root, career.xp_text(d["choices"][i]), i == 0, func(): _event_result(ev, i))
+		ui._style_button(b, Color("403f30"), COL_ACCENT, 1)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 90
+		for state in ["normal", "pressed", "hover"]:
+			var plate := b.get_theme_stylebox(state) as StyleBoxFlat
+			plate.border_width_left = 7
+			plate.content_margin_left = 22
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_spacer(root)
 
@@ -672,7 +682,7 @@ func show_workshop() -> void:
 			show_workshop())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == _workshop_tab:
-			ui._style_button(b, Color("2a3f5a"), COL_ACCENT, 3)
+			ui._style_button(b, Color("584c30"), COL_ACCENT, 3)
 	root.add_child(_money_line())
 	var sc := _scroll(root)
 	match _workshop_tab:
@@ -709,7 +719,7 @@ func _repair_panel(parent: VBoxContainer, i: int) -> void:
 		_repair_zone = ""
 		show_repair(i, false, func(): show_workshop()))
 	z.custom_minimum_size = Vector2(318, 64)
-	ui._style_button(z, Color("2a3f5a"), COL_INFO, 2)
+	ui._style_button(z, Color("584c30"), COL_INFO, 2)
 	var opts := [["Alles", "all", tot["all"]], ["Nur Panzerung", "armor", tot["armor"]],
 		["Billig flicken (Panzerung, Belastungskarte)", "cheap", tot["cheap"]]]
 	for o in opts:
@@ -1292,7 +1302,7 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 		if blocked:
 			b.modulate = Color(1, 1, 1, 0.4)
 		if on:
-			ui._style_button(b, Color("2a3f5a"), COL_ACCENT, 3)
+			ui._style_button(b, Color("584c30"), COL_ACCENT, 3)
 	# Seit 3.0.2: freie ◆ werden zum Tauschpreis ausgezahlt
 	if free > 0 and int(out.get("trade", 0)) > 0:
 		sec["body"].add_child(_text("Freie %s werden ausgezahlt: je %s." % [PICK, Career.money(int(out["trade"]))]))
@@ -1534,7 +1544,7 @@ func show_codex(cls: int) -> void:
 		var tb := _small(tabs, "%s %d/%d" % [CODEX_CLASSES[ci], k, n], func(): show_codex(ci))
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if ci == cls:
-			ui._style_button(tb, Color("2a3f5a"), COL_INFO, 2)
+			ui._style_button(tb, Color("584c30"), COL_INFO, 2)
 	var sc := _scroll(root)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -1733,7 +1743,7 @@ func show_hangar() -> void:
 	head.add_child(ht)
 	vb.add_child(_text("Bis zu %d Mechs mit Pilot ziehen in den Kampf. Jeder Mech der Lanze kann die Aktionskarte der Runde spielen; ★ = Kommandant (seine Taktik gilt für alle Karten)." % Career.MAX_LANCE))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(628, mini(860, 214 * career.hangar.size() + 10))
+	sc.custom_minimum_size = Vector2(628, mini(860, 516 * career.hangar.size() + 10))
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(sc)
 	var list := VBoxContainer.new()
@@ -1756,7 +1766,7 @@ func _hangar_card(i: int) -> Control:
 	var panel := PanelContainer.new()
 	panel.name = "HangarCard%d" % i
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("1b2129")
+	sb.bg_color = Color("202119")
 	sb.set_corner_radius_all(10)
 	sb.set_content_margin_all(10)
 	sb.border_color = COL_ACCENT if i == career.active else (Color("52b788") if in_lance else Color("3a4450"))
@@ -1768,14 +1778,12 @@ func _hangar_card(i: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	outer.add_child(row)
-	var img := TextureRect.new()
-	img.texture = load(Defs.mech_image(m.id))
-	img.custom_minimum_size = Vector2(92, 112)
-	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var img := FieldPanel.new(load(Defs.mech_image(m.id)), false)
+	img.custom_minimum_size = Vector2(0, 282)
 	if not ready:
 		img.modulate = Color(0.6, 0.6, 0.6)
-	row.add_child(img)
+	outer.add_child(img)
+	outer.move_child(img, 0)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 3)
@@ -1891,7 +1899,7 @@ func _stat_bar(what: String, v: int, mx: int, col: Color) -> Control:
 	bg.set_corner_radius_all(4)
 	var fg := StyleBoxFlat.new()
 	var f := float(v) / maxf(1.0, mx)
-	fg.bg_color = col if f > 0.5 else (Color("ffd23f") if f > 0.25 else COL_WARN)
+	fg.bg_color = col if f > 0.5 else (Color("ffb63f") if f > 0.25 else COL_WARN)
 	fg.set_corner_radius_all(4)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
@@ -2156,7 +2164,7 @@ func _button(parent: Control, text: String, primary: bool, cb: Callable) -> Butt
 	if primary:
 		ui._style_button(b, Color("2d6a4f"), Color("52b788"), 2)
 	else:
-		ui._style_button(b, Color("2f3a46"), Color("39424c"), 2)
+		ui._style_button(b, Color("403f30"), Color("756947"), 2)
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -2167,7 +2175,7 @@ func _small(parent: Control, text: String, cb: Callable) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 50)
 	b.add_theme_font_size_override("font_size", 17)
-	ui._style_button(b, Color("232a33"), Color("52606d"), 2)
+	ui._style_button(b, Color("29291f"), Color("82734b"), 2)
 	b.pressed.connect(cb)
 	if parent is GridContainer:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

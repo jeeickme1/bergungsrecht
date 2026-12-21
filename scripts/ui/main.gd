@@ -9,7 +9,7 @@ extends Control
 const M := Defs.Move
 ## Seit 3.2.0: Tempo der Wiedergabe für „An“ und „Schnell“
 
-const COL_ACCENT := Color("ffd23f")
+const COL_ACCENT := Color("ffb63f")
 const COL_INFO := Color("7fd1ff")
 
 var combat: Combat
@@ -121,7 +121,7 @@ func _menu_page(top := 34) -> VBoxContainer:
 	_clear(menu_layer)
 	menu_layer.visible = true
 	var bg := ColorRect.new()
-	bg.color = Color("11151a")
+	bg.color = Color("12130f")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(bg)
 	var margin := MarginContainer.new()
@@ -304,7 +304,7 @@ func _show_title_classic() -> void:
 	root.add_child(title)
 	var sub := _label("Mech-Gefechte nach Classic BattleTech · W20", 17)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color("9aa5b1"))
+	sub.add_theme_color_override("font_color", Color("b9b598"))
 	root.add_child(sub)
 	var img := TextureRect.new()
 	img.texture = load(Defs.mech_image("atlas"))
@@ -354,7 +354,7 @@ func _ask_tutorial() -> void:
 		var b := Button.new()
 		b.text = "Ja, mit Tutorial" if yes else "Nein, ohne Tutorial"
 		b.custom_minimum_size = Vector2(0, 62)
-		_style_button(b, Color("2d6a4f") if yes else Color("2f3a46"), Color("52b788") if yes else Color("6b7580"), 2)
+		_style_button(b, Color("2d6a4f") if yes else Color("403f30"), Color("52b788") if yes else Color("6b7580"), 2)
 		b.pressed.connect(func():
 			Settings.tutorial_asked = true
 			Settings.tutorial_on = yes
@@ -437,7 +437,7 @@ func _show_settings() -> void:
 		var ml := _label(String(Settings.ANIM_SPEED_NAMES[i]).replace(" ", "\n"), 13)
 		ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ml.horizontal_alignment = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][i]
-		ml.add_theme_color_override("font_color", Color("9aa5b1"))
+		ml.add_theme_color_override("font_color", Color("b9b598"))
 		marks.add_child(ml)
 	an["body"].add_child(marks)
 	var vi := _section(root, "VIBRATION", COL_INFO)
@@ -454,7 +454,7 @@ func _show_settings() -> void:
 	tr.text = "Tutorial neu starten"
 	tr.custom_minimum_size = Vector2(0, 52)
 	tr.add_theme_font_size_override("font_size", 18)
-	_style_button(tr, Color("1c2a3c"), COL_INFO, 2)
+	_style_button(tr, Color("35352a"), COL_INFO, 2)
 	tr.pressed.connect(func():
 		Tutorial.restart()
 		Settings.tutorial_asked = true
@@ -467,7 +467,7 @@ func _show_settings() -> void:
 	back.text = "Zurück"
 	back.custom_minimum_size = Vector2(0, 70)
 	back.add_theme_font_size_override("font_size", 24)
-	_style_button(back, Color("2f3a46"), Color("52b788"), 2)
+	_style_button(back, Color("403f30"), Color("52b788"), 2)
 	back.pressed.connect(_show_title)
 	page.add_child(back)
 
@@ -490,7 +490,7 @@ func _choice_row(names: Array, current: int, on_pick: Callable) -> Control:
 		b.custom_minimum_size = Vector2(0, 52)
 		b.add_theme_font_size_override("font_size", 18)
 		var act: bool = i == current
-		_style_button(b, Color("2a3f5a") if act else Color("1c2a3c"), COL_ACCENT if act else Color("39424c"), 3 if act else 2)
+		_style_button(b, Color("584c30") if act else Color("35352a"), COL_ACCENT if act else Color("756947"), 3 if act else 2)
 		b.pressed.connect(func():
 			on_pick.call(i)
 			Settings.save()
@@ -509,7 +509,7 @@ func _show_menu() -> void:
 	back.text = "‹ Menü"
 	back.custom_minimum_size = Vector2(110, 50)
 	back.add_theme_font_size_override("font_size", 18)
-	_style_button(back, Color("2f3a46"), Color("39424c"), 2)
+	_style_button(back, Color("403f30"), Color("756947"), 2)
 	back.pressed.connect(_show_title)
 	head.add_child(back)
 	var title := _label("SCHARMÜTZEL", 32)
@@ -522,7 +522,7 @@ func _show_menu() -> void:
 	head.add_child(pad)
 	var sub := _label("Zwei Teams mit je bis zu 4 Mechs · W20", 16)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color("9aa5b1"))
+	sub.add_theme_color_override("font_color", Color("b9b598"))
 	root.add_child(sub)
 	for team in 2:
 		root.add_child(_team_panel(team))
@@ -531,7 +531,7 @@ func _show_menu() -> void:
 	envb.custom_minimum_size = Vector2(0, 64)
 	envb.add_theme_font_size_override("font_size", 16)
 	envb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_button(envb, Color("1c2a3c"), COL_INFO, 2)
+	_style_button(envb, Color("35352a"), COL_INFO, 2)
 	envb.pressed.connect(func():
 		var i := Defs.ENV_ORDER.find(skirmish_env)
 		skirmish_env = Defs.ENV_ORDER[(i + 1) % Defs.ENV_ORDER.size()]
@@ -566,7 +566,7 @@ func _team_panel(team: int) -> Control:
 		b.custom_minimum_size = Vector2(0, 50)
 		b.add_theme_font_size_override("font_size", 19)
 		var act: bool = human[team] == h
-		_style_button(b, Color("2a3f5a") if act else Color("1c2a3c"), COL_ACCENT if act else Color("39424c"), 3 if act else 2)
+		_style_button(b, Color("584c30") if act else Color("35352a"), COL_ACCENT if act else Color("756947"), 3 if act else 2)
 		b.pressed.connect(func():
 			human[team] = h
 			_show_menu())
@@ -616,7 +616,7 @@ func _team_panel(team: int) -> Control:
 			b.custom_minimum_size = Vector2(130, 58)
 			b.add_theme_font_size_override("font_size", 15)
 			b.clip_text = true
-			_style_button(b, Color("232a33"), col.darkened(0.3), 2)
+			_style_button(b, Color("29291f"), col.darkened(0.3), 2)
 			b.pressed.connect(func():
 				roster[team].append(id)
 				_show_menu())
@@ -709,7 +709,7 @@ func resume_career_combat(c: Combat) -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color("11151a")
+	bg.color = Color("12130f")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin := MarginContainer.new()
@@ -724,7 +724,7 @@ func _build_ui() -> void:
 	margin.add_child(root)
 
 	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", _panel_style(Color("1a2028"), Color("39424c")))
+	head.add_theme_stylebox_override("panel", _panel_style(Color("28281f"), Color("756947")))
 	root.add_child(head)
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
@@ -771,7 +771,7 @@ func _build_ui() -> void:
 
 	var lp := PanelContainer.new()
 	lp.custom_minimum_size = Vector2(0, 78)
-	lp.add_theme_stylebox_override("panel", _panel_style(Color("161b21"), Color("2a323c")))
+	lp.add_theme_stylebox_override("panel", _panel_style(Color("1b1b16"), Color("2a323c")))
 	root.add_child(lp)
 	log_box = RichTextLabel.new()
 	log_box.scroll_following = true
@@ -792,7 +792,7 @@ func _build_ui() -> void:
 	blog.text = "Protokoll"
 	blog.custom_minimum_size = Vector2(132, 64)
 	blog.add_theme_font_size_override("font_size", 19)
-	_style_button(blog, Color("2f3a46"), COL_INFO, 2)
+	_style_button(blog, Color("403f30"), COL_INFO, 2)
 	blog.pressed.connect(func(): _show_text("Protokoll", combat.log_lines.slice(maxi(0, combat.log_lines.size() - 250)), true))
 	bottom.add_child(blog)
 	btn_retreat = Button.new()
@@ -1190,7 +1190,7 @@ func _build_actions() -> void:
 		ub.text = "↶ Letzte Bewegung zurücknehmen (noch %d×)" % combat.undo_left
 		ub.custom_minimum_size = Vector2(0, 50)
 		ub.add_theme_font_size_override("font_size", 16)
-		_style_button(ub, Color("2f3a46"), COL_INFO, 2)
+		_style_button(ub, Color("403f30"), COL_INFO, 2)
 		ub.pressed.connect(_do_undo)
 		actions.add_child(ub)
 	var s := _sel()
@@ -1249,7 +1249,7 @@ func _unit_header(s: Mech) -> Control:
 	det.text = "Details"
 	det.add_theme_font_size_override("font_size", 15)
 	det.custom_minimum_size = Vector2(88, 34)
-	_style_button(det, Color("2f3a46"), COL_INFO, 2)
+	_style_button(det, Color("403f30"), COL_INFO, 2)
 	det.pressed.connect(func(): _show_details(s))
 	hrow.add_child(det)
 	var jmp := s.jump_mp()
@@ -1425,7 +1425,7 @@ func _build_move_controls(s: Mech) -> void:
 			if s.vehicle:
 				b.text = "%s %d MP\nS+%d" % [("Marsch" if mode == M.WALK else "Vollgas") if mode in [M.WALK, M.RUN] else Defs.MOVE_NAMES[mode], mp, Defs.MOVE_ATTACKER_MOD[mode]]
 		var act: bool = mode == move_mode
-		_style_button(b, Color("2a3f5a") if act else Color("1c2a3c"), COL_ACCENT if act else (COL_INFO if usable else Color("39424c")), 4 if act else 2)
+		_style_button(b, Color("584c30") if act else Color("35352a"), COL_ACCENT if act else (COL_INFO if usable else Color("756947")), 4 if act else 2)
 		b.disabled = not usable
 		if not usable:
 			b.modulate = Color(1, 1, 1, 0.35)
@@ -1441,7 +1441,7 @@ func _build_move_controls(s: Mech) -> void:
 		up.text = "Aufstehen (alle Bewegungspunkte, bleibt im Feld)\nPilotenprobe W20 %s · %s" % [Defs.need_text(tn0), Defs.chance_text(tn0)]
 		up.custom_minimum_size = Vector2(0, 60)
 		up.add_theme_font_size_override("font_size", 15)
-		_style_button(up, Color("2a3f5a"), COL_ACCENT, 2)
+		_style_button(up, Color("584c30"), COL_ACCENT, 2)
 		up.pressed.connect(func():
 			if combat.can_move_now(s):
 				_undo_mark(s)
@@ -1468,7 +1468,7 @@ func _build_move_controls(s: Mech) -> void:
 			b.custom_minimum_size = Vector2(0, 50)
 			b.add_theme_font_size_override("font_size", 17)
 			var act := f == sel_facing
-			_style_button(b, Color("2a3f5a") if act else Color("1c2a3c"), COL_ACCENT if act else COL_INFO, 4 if act else 2)
+			_style_button(b, Color("584c30") if act else Color("35352a"), COL_ACCENT if act else COL_INFO, 4 if act else 2)
 			b.disabled = not ok
 			if not ok:
 				b.modulate = Color(1, 1, 1, 0.3)
@@ -1531,7 +1531,7 @@ func _build_weapon_controls(s: Mech) -> void:
 		var hint := _label("Ziel antippen, dann Waffen wählen. Waffen dürfen auf verschiedene Ziele gehen. " +
 			"★ Hauptziel ohne Zuschlag, jedes weitere Ziel ist Nebenziel: +%d vorn, +%d seitlich/hinten." % [Defs.SECONDARY_MOD[0], Defs.SECONDARY_MOD[1]], 14)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint.add_theme_color_override("font_color", Color("9aa5b1"))
+		hint.add_theme_color_override("font_color", Color("b9b598"))
 		actions.add_child(hint)
 	# Seit 2.2.0: Rammen und Todessprung gehen nur ohne Waffenfeuer, darum schon hier darauf hinweisen
 	if not s.vehicle and not s.prone:
@@ -1567,7 +1567,7 @@ func _build_weapon_controls(s: Mech) -> void:
 		b.add_theme_font_size_override("font_size", 14)
 		b.clip_text = true
 		var act := t.uid == aim_uid
-		_style_button(b, Color("3a1f1f") if act else Color("232a33"), COL_ACCENT if act else Defs.TEAM_COLORS[t.team].darkened(0.2), 4 if act else 2)
+		_style_button(b, Color("3a1f1f") if act else Color("29291f"), COL_ACCENT if act else Defs.TEAM_COLORS[t.team].darkened(0.2), 4 if act else 2)
 		b.pressed.connect(func():
 			aim_uid = t.uid
 			_refresh())
@@ -1586,7 +1586,7 @@ func _build_weapon_controls(s: Mech) -> void:
 			b.custom_minimum_size = Vector2(0, 42)
 			b.add_theme_font_size_override("font_size", 16)
 			var act: bool = s.twist == t
-			_style_button(b, Color("2a3f5a") if act else Color("1c2a3c"), COL_ACCENT if act else COL_INFO, 3 if act else 2)
+			_style_button(b, Color("584c30") if act else Color("35352a"), COL_ACCENT if act else COL_INFO, 3 if act else 2)
 			b.pressed.connect(func():
 				combat.set_twist(s, t)
 				_prune_assign(s)
@@ -1619,7 +1619,7 @@ func _build_weapon_controls(s: Mech) -> void:
 			zb.custom_minimum_size = Vector2(0, 40)
 			zb.add_theme_font_size_override("font_size", 14)
 			var on: bool = curz == z
-			_style_button(zb, Color("3a1f1f") if on else Color("1c2a3c"), COL_ACCENT if on else COL_INFO, 3 if on else 2)
+			_style_button(zb, Color("3a1f1f") if on else Color("35352a"), COL_ACCENT if on else COL_INFO, 3 if on else 2)
 			zb.pressed.connect(func():
 				combat.set_aim(s, a.uid, z)
 				_prune_assign(s)
@@ -1651,7 +1651,7 @@ func _build_weapon_controls(s: Mech) -> void:
 		mk.text = "★ zum Hauptziel"
 		mk.custom_minimum_size = Vector2(170, 40)
 		mk.add_theme_font_size_override("font_size", 15)
-		_style_button(mk, Color("2f3a46"), COL_ACCENT, 2)
+		_style_button(mk, Color("403f30"), COL_ACCENT, 2)
 		mk.pressed.connect(func():
 			_make_primary(a.uid)
 			_prune_assign(s)
@@ -1687,8 +1687,8 @@ func _build_weapon_controls(s: Mech) -> void:
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 26)
 		b.clip_text = true
-		var col := COL_ACCENT if on else (Color("8a7a3a") if other else (COL_INFO if r["ok"] else Color("39424c")))
-		_style_button(b, Color("2f3320") if on else Color("1c2a3c"), col, 3 if on else 2)
+		var col := COL_ACCENT if on else (Color("8a7a3a") if other else (COL_INFO if r["ok"] else Color("756947")))
+		_style_button(b, Color("2f3320") if on else Color("35352a"), col, 3 if on else 2)
 		if not r["ok"] and not on and not other:
 			b.modulate = Color(1, 1, 1, 0.45)
 		b.pressed.connect(_on_weapon.bind(key, r["ok"]))
@@ -1712,7 +1712,7 @@ func _build_weapon_controls(s: Mech) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 50)
 		b.add_theme_font_size_override("font_size", 16)
-		_style_button(b, Color("2f3a46"), COL_INFO, 2)
+		_style_button(b, Color("403f30"), COL_INFO, 2)
 		row.add_child(b)
 	ball.pressed.connect(func():
 		for o in combat.weapon_options(s, a, _primary_for_aim()):
@@ -1801,7 +1801,7 @@ func _build_physical_controls(s: Mech) -> void:
 			dmg += " (selbst %d)" % o["self"]
 		b.text = "%s %s → %s%s · W20 %s · %s" % ["☑" if on else "☐", name, t.label, dmg, Defs.need_text(o["tn"]), Defs.chance_text(o["tn"])]
 		b.clip_text = true
-		_style_button(b, Color("2f3320") if on else Color("1c2a3c"), COL_ACCENT if on else COL_INFO, 3 if on else 2)
+		_style_button(b, Color("2f3320") if on else Color("35352a"), COL_ACCENT if on else COL_INFO, 3 if on else 2)
 		b.pressed.connect(_on_phys.bind(o))
 		actions.add_child(b)
 	var names := {"punch": "Faustschlag", "kick": "Tritt", "push": "Stoßen", "charge": "Rammen", "dfa": "Todessprung", "hatchet": "Beil", "all": "Nahkampf"}
@@ -1877,7 +1877,7 @@ func _update_main_button() -> void:
 		txt = "Eigene Einheit wählen"
 	btn_main.text = txt
 	btn_main.disabled = not enabled
-	_style_button(btn_main, col if enabled else Color("1c2228"), Color("52b788") if enabled else Color("39424c"), 2)
+	_style_button(btn_main, col if enabled else Color("1c2228"), Color("52b788") if enabled else Color("756947"), 2)
 
 
 func _on_main() -> void:
@@ -1984,10 +1984,10 @@ func _open_overlay() -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(660, 0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("232a33")
+	sb.bg_color = Color("29291f")
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(16)
-	sb.border_color = Color("52606d")
+	sb.border_color = Color("82734b")
 	sb.set_border_width_all(2)
 	panel.add_theme_stylebox_override("panel", sb)
 	center.add_child(panel)
@@ -2011,7 +2011,7 @@ func _ok_button(vb: VBoxContainer, text := "OK") -> void:
 	var ok := Button.new()
 	ok.text = text
 	ok.custom_minimum_size = Vector2(0, 62)
-	_style_button(ok, Color("2f3a46"), COL_INFO, 2)
+	_style_button(ok, Color("403f30"), COL_INFO, 2)
 	ok.pressed.connect(_close_overlay)
 	vb.add_child(ok)
 
@@ -2037,7 +2037,7 @@ func _show_report(pages: Array, idx: int) -> void:
 	t.add_theme_color_override("font_color", COL_ACCENT if pg["team"] < 0 else Defs.TEAM_COLORS[pg["team"]].lightened(0.35))
 	head.add_child(t)
 	var n := _label("%d/%d" % [idx + 1, pages.size()], 18)
-	n.add_theme_color_override("font_color", Color("9aa5b1"))
+	n.add_theme_color_override("font_color", Color("b9b598"))
 	head.add_child(n)
 	var lines: Array = pg["lines"]
 	var rt := RichTextLabel.new()
@@ -2063,7 +2063,7 @@ func _show_report(pages: Array, idx: int) -> void:
 	for b in [prev, close, next]:
 		b.custom_minimum_size = Vector2(0, 62)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_button(b, Color("2f3a46"), COL_INFO if not b.disabled else Color("39424c"), 2)
+		_style_button(b, Color("403f30"), COL_INFO if not b.disabled else Color("756947"), 2)
 		row.add_child(b)
 	_style_button(next, Color("2d6a4f"), Color("52b788"), 2)
 	prev.pressed.connect(func(): _show_report(pages, idx - 1))
@@ -2198,13 +2198,13 @@ func _show_end() -> void:
 	var menu := Button.new()
 	menu.text = "Aufstellung ändern"
 	menu.custom_minimum_size = Vector2(0, 64)
-	_style_button(menu, Color("2f3a46"), Color("52b788"), 2)
+	_style_button(menu, Color("403f30"), Color("52b788"), 2)
 	menu.pressed.connect(_show_menu)
 	vb.add_child(menu)
 	var title_btn := Button.new()
 	title_btn.text = "Hauptmenü"
 	title_btn.custom_minimum_size = Vector2(0, 64)
-	_style_button(title_btn, Color("2f3a46"), Color("39424c"), 2)
+	_style_button(title_btn, Color("403f30"), Color("756947"), 2)
 	title_btn.pressed.connect(_show_title)
 	vb.add_child(title_btn)
 	_ok_button(vb, "Schlachtfeld ansehen")
@@ -2339,7 +2339,7 @@ func _build_cards() -> void:
 		elif ok:
 			_style_button(b, Color("3a3214"), COL_ACCENT, 3)
 		else:
-			_style_button(b, Color("232a33"), Color("52606d"), 2)
+			_style_button(b, Color("29291f"), Color("82734b"), 2)
 		b.pressed.connect(func(): _show_card(m, i))
 		card_bar.add_child(b)
 	if d.played:
@@ -2369,7 +2369,7 @@ func _show_card(m: Mech, index: int) -> void:
 		var hb := Button.new()
 		hb.text = "Nicht mehr halten" if held else "Für die nächste Runde halten (Taktik %d)" % m.tactics
 		hb.custom_minimum_size = Vector2(0, 52)
-		_style_button(hb, Color("2a3f5a"), COL_INFO, 2)
+		_style_button(hb, Color("584c30"), COL_INFO, 2)
 		hb.pressed.connect(func():
 			d.hold = "" if held else id
 			_close_overlay()
@@ -2427,7 +2427,7 @@ func _show_card(m: Mech, index: int) -> void:
 ## Abschnitt mit farbigem Rahmen und Titelleiste. Gibt {panel, body, name} zurück.
 func _section(parent: Control, title: String, col: Color) -> Dictionary:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _panel_style(Color("1a2028"), col))
+	panel.add_theme_stylebox_override("panel", _panel_style(Color("28281f"), col))
 	if parent != null:
 		parent.add_child(panel)
 	var vb := VBoxContainer.new()
@@ -2438,7 +2438,7 @@ func _section(parent: Control, title: String, col: Color) -> Dictionary:
 	var tag := Label.new()
 	tag.text = " " + title + " "
 	tag.add_theme_font_size_override("font_size", 17)
-	tag.add_theme_color_override("font_color", Color("11151a"))
+	tag.add_theme_color_override("font_color", Color("12130f"))
 	var tag_bg := StyleBoxFlat.new()
 	tag_bg.bg_color = col
 	tag_bg.set_corner_radius_all(4)
@@ -2456,7 +2456,7 @@ func _section(parent: Control, title: String, col: Color) -> Dictionary:
 func _caption(text: String) -> Label:
 	var l := _label(text, 15)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_color_override("font_color", Color("9aa5b1"))
+	l.add_theme_color_override("font_color", Color("b9b598"))
 	return l
 
 
@@ -2624,7 +2624,7 @@ func _show_logs() -> void:
 	back.text = "Zurück"
 	back.custom_minimum_size = Vector2(0, 70)
 	back.add_theme_font_size_override("font_size", 24)
-	_style_button(back, Color("2f3a46"), Color("52b788"), 2)
+	_style_button(back, Color("403f30"), Color("52b788"), 2)
 	back.pressed.connect(_show_title)
 	root.add_child(back)
 
@@ -2702,9 +2702,15 @@ func _style_button(b: Button, bg: Color, border: Color, width: int) -> void:
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(width)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(3)
+	sb.corner_radius_top_right = 12
 	sb.set_content_margin_all(6)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		b.add_theme_stylebox_override(state, sb)
+		var plate := sb.duplicate() as StyleBoxFlat
+		if state.begins_with("hover"):
+			plate.bg_color = bg.lightened(0.08)
+		if state.ends_with("pressed"):
+			plate.bg_color = bg.darkened(0.22)
+		b.add_theme_stylebox_override(state, plate)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.8))

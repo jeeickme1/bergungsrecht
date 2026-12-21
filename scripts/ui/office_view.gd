@@ -104,13 +104,13 @@ func _draw() -> void:
 	var o := _origin()
 	# Hintergrund: Wand oben, Boden unten (für Bildschirme, die höher sind als das Bild)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("15120f"))
-	draw_rect(Rect2(0, 0, size.x, o.y + 10), Color("1b232c"))
+	draw_rect(Rect2(0, 0, size.x, o.y + 10), Color("302e22"))
 	if _tex != null:
 		draw_texture_rect(_tex, Rect2(o, IMG_SIZE * s), false)
 	var font := get_theme_default_font()
 	# Titel oben auf der Leiste
-	_text_c(font, "BERGUNGSRECHT", img_to_screen(Vector2(360, 62)), int(40 * s), Color("ffd23f"))
-	_text_c(font, "Mech-Gefechte nach Classic BattleTech · W20", img_to_screen(Vector2(360, 100)), int(16 * s), Color("9aa5b1"))
+	_text_c(font, "BERGUNGSRECHT", img_to_screen(Vector2(360, 62)), int(40 * s), Color("ffb63f"))
+	_text_c(font, "Mech-Gefechte nach Classic BattleTech · W20", img_to_screen(Vector2(360, 100)), int(16 * s), Color("b9b598"))
 	# Scheinwerfer im Hangar: Spielstand vorhanden
 	if has_save:
 		var pulse := 0.85 + 0.15 * sin(_t * 2.0)
@@ -157,8 +157,8 @@ func _chip(font: Font, t: String, c: Vector2, fs: int, on: bool) -> void:
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(c + Vector2(-w / 2.0 - 8, -fs * 0.75), Vector2(w + 16, fs * 1.5))
 	draw_rect(r, Color(0.06, 0.08, 0.1, 0.78 if not on else 0.92), true)
-	draw_rect(r, Color("ffd23f") if on else Color(0.6, 0.66, 0.72, 0.6), false, 1.5)
-	draw_string(font, Vector2(r.position.x + 8, c.y + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd23f") if on else Color("d7dde3"))
+	draw_rect(r, Color("ffb63f") if on else Color(0.6, 0.66, 0.72, 0.6), false, 1.5)
+	draw_string(font, Vector2(r.position.x + 8, c.y + fs * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffb63f") if on else Color("d7dde3"))
 
 
 ## Pokal: Sockel, Stiel, Schale mit Henkeln. base = Mitte der Standfläche
