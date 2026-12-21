@@ -1,4 +1,4 @@
-# Bergungsrecht – Prototyp (Godot 4.7), Version 3.12.0
+# Bergungsrecht – Prototyp (Godot 4.7), Version 3.12.1
 
 Ein spielbares Gefecht nach dem Grundspiel von Classic BattleTech (Total Warfare auf der Hexkarte, Werte aus `references/CBTMiniRules_Final.pdf`, Zoll ÷ 2 = Felder), **mit W20 statt 2W6** (Konzept: `docs/KONZEPT.md`, Abschnitt 6.0).
 
@@ -86,7 +86,7 @@ DISPLAY=:77 $G --rendering-driver opengl3 --resolution 720x1280 --script res://t
 DISPLAY=:77 $G --rendering-driver opengl3 --resolution 720x1280 --script res://tests/touch_scroll_test.gd
 
 # APK bauen (Debug-signiert), Versionsnummer im Dateinamen
-$G --headless --export-debug "Android" build/bergungsrecht-3.12.0.apk
+$G --headless --export-debug "Android" build/bergungsrecht-3.12.1.apk
 
 # Am Desktop spielen
 $G --path .
