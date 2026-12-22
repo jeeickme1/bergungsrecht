@@ -1687,7 +1687,9 @@ Der Nutzer hat am 12.12.2026 den Verlauf der ganzen Kampagne skizziert. Er gibt 
 - Nachwuchs: junge Piloten ausbilden, die später die Truppe führen können.
 - **Ende von Akt 3:** Der Held setzt sich zur Ruhe. Was er hinterlässt (Basis, Truppe, Ruf), bestimmt den Start von Akt 4.
 
-### 31.4 Akt 4: Clan-Invasion (Vorschlag)
+### 31.4 Frühere Planung zur Clan-Invasion
+
+> Seit 3.15.2 gilt Abschnitt 49.4. Die Invasion beginnt bereits in Akt III. Die folgenden Ideen stammen aus dem früheren Entwurf für Akt IV.
 
 - Zeitsprung bis 3050. Der Held ist älter. Seine Werte könnten leicht sinken; seine Erfahrung bleibt als Taktik.
 - Er wählt, wer aus der alten Truppe mitkommt (Piloten, Mechs, Personal). Das ist die „auswählbare“ Truppe aus der Skizze.
@@ -1731,14 +1733,14 @@ Der ausgearbeitete Umsetzungsplan steht in 32.2. `features.md` wurde danach gele
 | 3.2.0 | 31.6 Nr. 3: grafischer Rundenablauf | 4 neue |
 | 3.5.0 | 31.6 Nr. 2: Metaebene über Karrieren, höhere Grundschwierigkeit; 31.2 Zeitsprung und Truppenname | 4 neue |
 | 4.0.0 | 31.3 Akt 3 „Für die Zukunft“ mit Heimatbasis und Ruhestand | 4 neue |
-| 5.0.0 | 31.4 Akt 4 „Clan-Invasion“ mit Clan- und 3050-Technik | Clan-Mechs (Addon) |
+| 5.0.0 | 31.4 Akt 4 nach Beginn der Invasion in Akt III | Auswahl offen |
 | 5.5.0 | 31.5 Akt 5 „Für die Ehre“, Ende und Epilog | 4 neue |
 
-Die Mech-Regel bleibt: 4 neue IS-Mechs (bis 3025, sonst Varianten) je Minor- und Major-Version, keine bei Patches.
+Die ursprüngliche Regel für neue Mechs wurde in [Abschnitt 49.4](#494-weitere-planung-bis-akt-iii) durch vier gemischte Einheiten pro Version ersetzt.
 
 ### 31.8 Offene Fragen an den Nutzer
 
-1. **Clans:** Bisher gilt „Clans und Technik nach 3025 nur als Addon“. Soll Akt 4 dieses Addon sein (Teil des Hauptspiels ab 5.0.0), oder bleibt Akt 4 ein eigenes, abschaltbares Addon?
+1. **Clans** (überholt, siehe 49.4). Bisher galt „Clans und Technik nach 3025 nur als Addon“. Soll Akt 4 dieses Addon sein (Teil des Hauptspiels ab 5.0.0), oder bleibt Akt 4 ein eigenes, abschaltbares Addon?
 2. **Zeitsprünge:** Akt 2 einige Jahre nach Akt 1, Akt 4 im Jahr 3050. Sollen Piloten altern (Werte sinken, Erfahrung bleibt)?
 3. **Ruhestand am Ende von Akt 3:** Spielt man in Akt 4 wieder denselben Helden (so die Skizze), und was kommt von Basis, Mechs und Truppe mit?
 4. **Metaebene:** Was soll freigeschaltet werden, und wie stark soll die Grundschwierigkeit dafür steigen?
@@ -1893,7 +1895,7 @@ Bestätigt hat sich außerdem Feature 4: In jedem Zug, in dem der Gegner die Ini
 | 3.11.0 | übersprungen; alles aus 47 kam zusammen in 3.12.0 | – |
 | 3.12.0 (umgesetzt) | 48: alle Punkte aus 47 (Ehrenbaum, Initiative mit Banner und Zugfolge, Karten für die ganze Lanze, Balancing Akt II, Hangar neu, Umbau jederzeit, Schrott in einem Posten, Zonen sofort gegen Ersatzteile), N9 Mech-Kodex, N10 Wappen | Commando 1D, Centurion AH, Quickdraw 5A, Crusader 3K (Token) |
 | 4.0.0 | Akt 3 „Für die Zukunft“ nach 46 (Heimatbasis, Langzeitverträge mit Auswahl auf einer kleinen Sternenkarte, Nachwuchs, Finale gegen den Überfall eines großen Hauses, Ruhestand mit Vermächtnis) | 4 neue (Token) |
-| 5.0.0 | Akt 4 „Clan-Invasion“ (31.4) | Clan-Mechs (Addon) |
+| 5.0.0 | Akt 4 nach Beginn der Invasion in Akt III | Auswahl offen |
 | 5.5.0 | Akt 5 „Für die Ehre“, Ende und Epilog (31.5) | 4 neue (Token) |
 
 ### 32.5 Offene Fragen an den Nutzer
@@ -2808,7 +2810,7 @@ Grundlage: die Skizze des Nutzers (`kampagnen idee.md`), der Vorschlag 31.3, N12
 | B7 | Pokale im Büro: Gold = „Karriere abgeschlossen“ (heute Ende Akt II). | Stufen neu: Bronze Akt I, Silber Akt II abgeschlossen, Gold Ruhestand nach Akt III. |
 | B8 | Die neue Bildprüfung aus 3.10.1 („alle Mechs haben ein eigenes Bild“) scheitert, sobald neue Mechs mit Token kommen. | Prüfung lockern: nur Mechs bis 3.10.0. |
 
-**Zeit und Hintergrund:** Akt II spielt 3028. Akt III passt in die Jahre nach dem Vierten Nachfolgekrieg (3028–3030), etwa 3030–3035. Garnisons- und Schutzverträge sind dort glaubwürdig, die Technik bleibt bei 3025. Die Mech-Regel gilt unverändert.
+**Zeit und Hintergrund** · Akt II spielt 3028. Im Verlauf von Akt III beginnt die Clan-Invasion. Für den Übergang in die Jahre 3049/3050 ist ein Zeitsprung einzuplanen. Der genaue Zeitpunkt im Akt ist offen. Die bisherige Beschränkung auf 3030–3035 entfällt.
 
 ### 46.2 Vorschlag für 4.0.0
 
@@ -3018,6 +3020,8 @@ Alles in einer Version 3.12.0. Zerstörte Zonen werden nicht automatisch wieder 
 
 ### 48.2 Initiative (47 Punkt 7)
 
+> Frühere Seiteninitiative. Ab 3.15.2 gilt die Einzelinitiative aus Abschnitt 52.
+
 - Jede Seite würfelt W20 plus Initiativewert. Der Wert ist der abgerundete Schnitt ihrer kampffähigen Einheiten: leichte Mechs 3, mittlere 2, schwere 1, überschwere 0, Fahrzeuge und VTOL 1, Infanterie 0; dazu der Pilotenwert Initiative (neu, 0–3, steigern mit XP: 2/3/4) und das neue gute Merkmal „Blitzreflexe“ (+1). Dazu kommen fest die Knoten Lagebild/Gefechtsführung. Gegner: Veteranen +1.
 - Gleichstand wird neu gewürfelt. Die Werte bestimmen nur den Wurf der Seite, nicht die Reihenfolge innerhalb der Lanze.
 - Anzeige: Zu Beginn jeder Runde ein Banner auf der Karte („RUNDE 3 · Lanze B zieht zuerst“ mit der Rechnung beider Seiten). Unter dem Kopf steht die **Zugfolge** als Leiste: ein Kästchen je Zug in der Farbe der Seite, gezogene Einheiten mit Kürzel, der aktuelle Zug hervorgehoben (`Combat.slot_uids`).
@@ -3079,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 3.15.1 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#50-version-3150)
+**Stand 3.15.2 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#52-version-3152)
 
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
@@ -3134,15 +3138,20 @@ Die Zielwerte nach den ersten Testreihen überprüfen. Neue und erfahrene Spiele
 
 Die Inhalte für 3.13.0 bis 3.15.0 wurden gemeinsam als 3.15.0 veröffentlicht. Die späteren Zwischenversionen sind Vorschläge.
 
+**Einheiten ab 3.15.2** · Jede Version bekommt vier Einheiten aus der Datenbasis von MekBay. Als Standard sind zwei Mechvarianten, ein Fahrzeug und ein Infanteriezug vorgesehen. Vor Aufnahme Einführungsjahr, Technikbasis, Bewaffnung, Panzerung und Mobilität prüfen und die Quelle festhalten. Die Einheiten müssen im Scharmützel und im passenden Karriereangebot spielbar sein.
+
+**Zeitrahmen** · In Akt I und II bleiben alle Aufgebote bei der Inneren Sphäre vor der Invasion. Die Clan-Invasion beginnt in Akt III. Künftige Clan-Einheiten erst ab diesem Handlungspunkt für Angebote und Gegner freischalten. Diese Festlegung ersetzt die früheren Entwürfe aus Abschnitt 31 und 32.
+
 | Version | Schwerpunkt | Geplante Inhalte |
 |---|---|---|
 | 3.14.0 | Entscheidungen | Ereignisketten, spätere Folgen und Bossvorbereitung durch Sabotage, Informationen oder Reparatur. Die Wirkung getrennt von der kleineren Eskorte testen. |
 | 3.15.0 | Piloten und Karten | Spezialisierungen, Beziehungen, missionsbezogene XP und Alternativen zu Genauigkeitskarten wie Deckungsfeuer und Bergungsfenster. |
+| 3.15.2 | Kampf und Ausbildung | Einzelinitiative, größere Karte, Eingabeschutz, Ausbildung über Symbole und vier gemischte Einheiten. |
 | 3.16.0 | Missionen | Konvoi, Evakuierung, Sabotage und Transportlimits für unterschiedliche Mechklassen. Optional ausgeglichene Scharmützel mit Seitenwechsel testen. |
 | 3.17.0 | Bergung | Ausrüstungsqualität, seltene Beute und einzigartige Mechs mit Geschichte. |
 | 3.18.0 | Fraktionen | Ruf, politische Konsequenzen und besondere Verträge. |
 | 3.19.0 | Langzeitmotivation | Herkünfte mit Vor- und Nachteilen, Legenden und Herausforderungen. |
-| 4.0.0 | Akt III „Für die Zukunft“ | Heimatbasis, Langzeitverträge, Nachwuchs, Basisverteidigung, Ruhestand und Vermächtnis nach Abschnitt 46. Die Sternenkarte dient zunächst der Vertragsauswahl. |
+| 4.0.0 | Akt III „Für die Zukunft“ | Beginn der Clan-Invasion, Heimatbasis, Langzeitverträge, Nachwuchs, Basisverteidigung, Ruhestand und Vermächtnis nach Abschnitt 46. Die Sternenkarte dient zunächst der Vertragsauswahl. |
 
 ## 50. Version 3.15.0
 
@@ -3198,3 +3207,35 @@ Protokoll, Rückzug und der Hauptbefehl bleiben am unteren Bildschirmrand. Über
 Das Büro verwendet jetzt `assets/ui/menu_office.png`. Helm, Karte, Schreibtisch, Akten, Terminal, Vitrine und Hangar folgen dem Stil der Mech-Illustrationen. Die fünf bedienbaren Bereiche, das Truppenwappen und die Pokale bleiben erhalten.
 
 Die Tests mit temporärem Benutzerverzeichnis aus Abschnitt 50 um `godot --headless -s tests/release_3151.gd` ergänzen. 109 bisherige und 38 neue Prüfungen bestanden. Das Waffenmenü wurde im Format 576 × 1280 geprüft. Ein Testgefecht mit leerer Hand aus 3.15.0 ließ sich in 3.15.1 fortsetzen.
+
+## 52. Version 3.15.2
+
+### Bedienung auf dem Handy
+
+- In der [Truppe](truppe-3.15.2.png) stehen Symbole für Fertigkeiten, dauerhafte Spezialisierungen und persönliche Merkmale. Ein Tipp zeigt die Wirkung. Erst der Knopf im Detailfenster gibt XP aus. Gold markiert bezahlbare Verbesserungen. Nur die betroffene Zeile wird aktualisiert, die Liste behält ihre Position.
+- Die [Kampfkarte](kampf-3.15.2.png) belegt die volle Breite zwischen den Seitenrändern. Auf einem virtuellen Display mit 576 × 1280 Pixeln sind das rund 563 Pixel. Die Zugleiste ersetzt die Seitenliste. W20 zeigt die Rechnungen, das Wettersymbol öffnet die Geländeinfo, ein Einheitensymbol zeigt Details. Die Waffen stehen in zwei Spalten. Die Befehlszeile bleibt fest, die Aktionen lassen sich scrollen.
+- Ein Befehl gilt nur für die Einheit, Phase und Auswahl, bei der der Finger aufgesetzt hat. Während der Berechnung werden keine weiteren Befehle übernommen. Die Sperre von 320 ms beginnt nach dem Verarbeiten und Speichern. Direkt wiederholte Waffentipps werden für 160 ms abgefangen.
+- Bosskämpfe haben keinen Rückzug. Ein gefährdeter Pilot kann sich per Schleudersitz retten, solange eine weitere eigene Einheit im Gefecht ist. Der Kampf geht weiter. Eine spätere Niederlage bleibt eine Niederlage.
+
+### Initiative
+
+Jede anwesende Einheit würfelt zu Rundenbeginn einen W20. Hinzu kommen Klasse, Pilot, Blitzreflexe und gegebenenfalls gemeinsame Boni. Leicht bringt +3, Mittel +2, Schwer und Fahrzeuge +1, Überschwer und Infanterie +0. Eine niedrige Summe verpflichtet zum frühen Handeln. Bei Gleichstand entscheidet ein Los. Die Reihenfolge gilt für Bewegung, Waffen und Nahkampf. Ausfälle und Einheiten ohne gültige Aktion überspringen ihre jeweilige Phase. Schaden wird weiterhin nach den Erklärungen der Phase abgehandelt.
+
+„Lagebild“ verschiebt die gewählte Einheit ans Ende der Runde. Verstärkungen würfeln bei ihrem Eintreffen. Spielstände speichern Würfe und Reihenfolge. Eine vor 3.15.2 begonnene Runde endet nach den alten Regeln.
+
+### Vier Einheiten der Inneren Sphäre
+
+| Einheit | Einführung | Rolle im Gefecht |
+|---|---:|---|
+| Catapult CPLT-K2 | 2603 | 65 t, zwei PPK, keine Sprungdüsen |
+| Hunchback HBK-4J | 2856 | 50 t, zwei LSR-10 und fünf mittlere Laser |
+| Hunter Light Support Tank | 2937 | 35 t, Kettenfahrzeug mit LSR-20 vorn und Flammenwerfer hinten |
+| Foot Platoon (Laser) | 2405 | 28 Soldaten mit Lasergewehren, zu Fuß, ohne Sprungausrüstung |
+
+Die Daten stammen aus der von [MekBay](https://github.com/MegaMek/mekbay) verwendeten [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles). Verwendet wurden `meks/3039u/Catapult CPLT-K2.mtf`, `meks/3039u/Hunchback HBK-4J.mtf`, `vehicles/3039u/Hunter Light Support Tank.blk` und `infantry/TW/IS Platoons/Foot Platoon (Laser).blk`.
+
+MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Die Umsetzung verwendet die Zonen und Waffen des Spiels, fasst die Rumpfmunition des Hunter im Heck zusammen und setzt für den Laserzug den Spielwert 18 an. Die Mechvarianten nutzen die vorhandenen Chassisbilder und der Laserzug das Fußtruppenbild. Der Hunter hat ein neues Symbol.
+
+### Prüfung
+
+Mit separatem temporären HOME die drei Skripte `tests/release_315.gd`, `tests/release_3151.gd` und `tests/release_3152.gd` über `godot --headless -s` ausführen. Die Skripte schreiben Testspielstände. 109 + 38 + 109 Prüfungen bestanden. Zusätzlich wurden 540 × 960 und 576 × 1280 virtuell geprüft und ein tatsächlich mit 3.15.1 gespeichertes Gefecht bis zur ersten neuen Initiative in 3.15.2 fortgesetzt. Ein Praxistest auf Android steht aus.

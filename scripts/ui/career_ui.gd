@@ -940,36 +940,105 @@ func _armor_only_field(index: int) -> String:
 
 
 ## Pilotenübersicht: Werte, Verletzungen, Erfahrung, Steigern
-func _pilot_roles(body: VBoxContainer, i: int, back: Callable, locked: bool) -> void:
+func _pilot_traits(body: VBoxContainer, i: int) -> void:
 	var p: Dictionary = career.pilots[i]
-	var pairs: Array = []
-	for other in career.pilots:
-		var count := career.bond(p, other)
-		if count > 0:
-			pairs.append("%s · %s" % [Career.radio_name(other), "eingespielt" if count >= Career.BOND_WINS else "%d/%d" % [count, Career.BOND_WINS]])
-	body.add_child(_text("Nach drei gemeinsamen aktiven Siegen · +1 Initiative zusammen (einmal je Lanze)." +
-		("\n" + ", ".join(pairs) if not pairs.is_empty() else "")))
-	if p.has("role"):
-		var role: Array = Career.SPECIALTIES[p["role"]]
-		body.add_child(_text("%s · %s" % [role[0], role[1]]))
-		return
-	body.add_child(_text("Eine dauerhafte Spezialisierung · %d XP" % Career.SPECIALTY_COST))
-	for key in Career.SPECIALTIES:
-		var role: Array = Career.SPECIALTIES[key]
-		var desc := "%s · %s" % [role[0], role[1]]
-		var btn := _small(body, desc, func():
-			_confirm("SPEZIALISIERUNG", "%s · %s für %d XP dauerhaft wählen?" % [p["name"], desc, Career.SPECIALTY_COST], "Ausbilden", func():
-				_msg = career.specialize(i, key)
-				show_pilots(back)))
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.disabled = locked or p["xp"] < Career.SPECIALTY_COST
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	var mood := Career.morale_of(p)
+	var status := _text("Moral · %s (%s)" % [Career.morale_name(mood), Career.morale_effect(mood)])
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(status)
+	for key in career.traits_of(p):
+		var data: Array = Career.TRAITS[key]
+		var b := _small(row, "", func(): ui._show_tip(data[0], data[1]))
+		b.name = "Trait%d_%s" % [i, key]
+		b.icon = _icon("trait_" + key)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size = Vector2(62, 54)
+		ui._style_button(b, Color("222822"), COL_INFO if data[2] else COL_WARN, 2)
+	var blocked := career.pilot_block(i)
+	if blocked != "":
+		var warning := _text("⚠ " + blocked)
+		warning.add_theme_color_override("font_color", COL_WARN)
+		body.add_child(warning)
+
+
+func _skill_buttons(row: GridContainer, i: int, xp: Label) -> void:
+	ui._clear(row)
+	var p: Dictionary = career.pilots[i]
+	xp.text = "%d XP verfügbar" % p.xp
+	var skills := ["gunnery", "piloting", "initiative"]
+	if i == 0:
+		skills.insert(2, "tactics")
+	for key in skills + Career.SPECIALTIES.keys():
+		var specialty := Career.SPECIALTIES.has(key)
+		var taken: bool = p.get("role", "") == key
+		var text := ("✓" if taken else "") if specialty else str(p.get(key, 0))
+		var b := _small(row, text, func(): _skill_info(i, key, row, xp))
+		b.name = "Skill%d_%s" % [i, key]
+		b.icon = _icon("skill_" + key)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.custom_minimum_size = Vector2(0, 84)
+		var cost := Career.SPECIALTY_COST if specialty else Career.skill_cost(p, key)
+		var available: bool = not career.prologue_lock() and cost >= 0 and p.xp >= cost and not (specialty and p.has("role"))
+		ui._style_button(b, Color("203638") if specialty else Color("332e21"),
+			COL_INFO if taken else (COL_ACCENT if available else Color("665f48")), 2)
+		if specialty and p.has("role") and not taken:
+			b.modulate = Color(1, 1, 1, 0.5)
+
+
+func _skill_info(i: int, key: String, row: GridContainer, xp: Label) -> void:
+	var p: Dictionary = career.pilots[i]
+	var specialty := Career.SPECIALTIES.has(key)
+	var title: String = Career.SPECIALTIES[key][0] if specialty else Career.SKILL_NAMES[key]
+	var vb: VBoxContainer = ui._open_overlay()
+	vb.add_child(_label("%s · %s" % [Career.pilot_label(p), title], 23))
+	var desc := {
+		"gunnery": "Senkt den Zielwert für Schüsse um 1. Das erhöht die Trefferchance um bis zu 5 Prozentpunkte.",
+		"piloting": "Senkt den Zielwert für Pilotenproben um 1, etwa beim Aufstehen oder nach schweren Treffern.",
+		"tactics": "Verbessert die Karten der Lanze um 1 je Stufe, Prozentwerte um 10. Ab Stufe %d ziehst du drei Karten. Ab %d behältst du eine Karte." % [Cards.TACTICS_DRAW3, Cards.TACTICS_HOLD],
+		"initiative": "Gibt dieser Einheit +1 auf ihren W20 je Stufe. Höhere Werte handeln später und können reagieren. Maximum %d." % Career.INIT_MAX,
+	}
+	var cost := Career.SPECIALTY_COST if specialty else Career.skill_cost(p, key)
+	var info: String
+	var action: String
+	if specialty:
+		info = Career.SPECIALTIES[key][1] + "\nEine Spezialisierung pro Pilot. Die Wahl ist dauerhaft."
+		action = "Dauerhaft wählen"
+		if p.has("role"):
+			info += "\nGewählt · " + Career.SPECIALTIES[p.role][0]
+			cost = -1
+	else:
+		var val := int(p.get(key, 0))
+		info = "%s\nAktueller Wert %d" % [desc[key], val]
+		action = "Auf %d verbessern" % (val + (1 if key in ["tactics", "initiative"] else -1))
+		if cost < 0:
+			info += " · Bestwert"
+	var l := _text("%s\nVerfügbar · %d XP" % [info, p.xp])
+	l.custom_minimum_size.x = 622
+	vb.add_child(l)
+	if cost >= 0:
+		var b := _small(vb, "%s · %d XP" % [action, cost], func():
+			if specialty:
+				career.specialize(i, key)
+			else:
+				career.improve_skill(i, key)
+			_skill_buttons(row, i, xp)
+			ui._close_overlay())
+		b.name = "SpendXP"
+		b.disabled = career.prologue_lock() or p.xp < cost
+	ui._ok_button(vb, "Schließen")
 
 
 func show_pilots(back: Callable) -> void:
 	ui.tutorial.step("pilots")
 	var root: VBoxContainer = ui._menu_page(40)
 	_page_title(root, "TRUPPE")
-	root.add_child(_text("%d XP je besiegtem Gegner für den Piloten, der ihn ausgeschaltet hat, %d XP für aktiven Einsatz, dazu einmal +1 XP für Scannen, Datenrückkehr, Halten oder Zielabschuss. Die Werte kommen direkt in den Zielwert (kleiner ist besser, −1 = 5 %% bessere Chance). Jede Verbesserung kostet mehr als die vorige. Taktik (nur du als Kommandant, gilt für die Karten der ganzen Lanze): jede Stufe +1 auf jede Zahl der Karten (Prozentwerte +10), ab Taktik %d zieht die Lanze 3 Karten, ab Taktik %d hält sie eine Karte in die nächste Runde. Initiative (jeder Pilot, höchstens %d): +1 auf den Initiativewert seines Mechs; die Lanze würfelt mit dem Schnitt ihrer Einheiten." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"]), Cards.TACTICS_DRAW3, Cards.TACTICS_HOLD, Career.INIT_MAX]))
+	root.add_child(_text("Symbol antippen für Details und Ausbildung. Goldener Rahmen · genug XP."))
+	_small(root, "Erfahrung und Zusammenarbeit", func():
+		ui._show_info("Erfahrung", "%d XP pro Abschuss, %d XP für aktiven Einsatz, dazu einmal +1 XP für Scannen, Datenrückkehr, Halten oder Zielabschuss. Nach drei gemeinsamen aktiven Siegen erhält die Lanze mit diesem Paar +1 auf jeden Initiativewurf. Dieser Bonus zählt einmal pro Lanze." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"])]))
 	var locked := career.prologue_lock()
 	if locked:
 		var lk := _text(Career.PROLOGUE_MSG)
@@ -985,40 +1054,18 @@ func show_pilots(back: Callable) -> void:
 		var mech_name: String = Defs.MECHS[career.hangar[pm]["id"]]["name"] if pm >= 0 else "–"
 		body.add_child(_text("Mech: %s\nVerletzungen: %d/6%s\nBesiegte Mechs: %d · Erfahrung gesamt: %d XP · Siege: %d" %
 			[mech_name, p["injuries"], " (Albtraum ab 3)" if p["injuries"] >= 3 else "", p["kills"], p["xp_total"], career.wins]))
-		# Seit 3.10.0: Merkmale, Moral, Ausfall
-		var stl := _text(career.pilot_state_text(i))
-		if not career.pilot_ready(i):
-			stl.add_theme_color_override("font_color", COL_WARN)
-		body.add_child(stl)
-		_pilot_roles(body, i, back, locked)
-		# Taktik verstärkt die Aktionskarten der Lanze (nur der Kommandant); seit 3.12.0 Initiative für alle
-		for skill in (["gunnery", "piloting", "tactics", "initiative"] if i == 0 else ["gunnery", "piloting", "initiative"]):
-			var val: int = int(p.get(skill, 0))
-			var cost := Career.skill_cost(p, skill)
-			var what: String = Career.SKILL_NAMES[skill]
-			var effect := "Zielwert Treffer %+d" % val if skill == "gunnery" else "Zielwert Pilotenproben %+d" % val
-			if skill == "tactics":
-				effect = "Kartenwerte +%d%s%s" % [val, ", 3 Karten ziehen" if val >= Cards.TACTICS_DRAW3 else "",
-					", 1 Karte halten" if val >= Cards.TACTICS_HOLD else ""]
-			elif skill == "initiative":
-				effect = "Initiativewert des Mechs %+d" % val
-			var txt := "%s %d (%s)" % [what, val, effect]
-			if cost < 0:
-				txt += " · Bestwert"
-			elif skill == "initiative":
-				txt += "\nVerbessern auf %d: %d XP" % [val + 1, cost]
-			elif skill == "tactics":
-				var nxt := val + 1
-				txt += "\nVerbessern auf %d: %d XP%s" % [nxt, cost, " · dann 3 Karten" if nxt == Cards.TACTICS_DRAW3 else
-					(" · dann Karte halten" if nxt == Cards.TACTICS_HOLD else "")]
-			else:
-				txt += "\nVerbessern auf %d: %d XP" % [val - 1, cost]
-			var b := _small(body, txt, func():
-				_msg = career.improve_skill(i, skill)
-				show_pilots(back))
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 64)
-			b.disabled = cost < 0 or p["xp"] < cost or locked
+		_pilot_traits(body, i)
+		var pairs: Array = []
+		for other in career.pilots:
+			var count := career.bond(p, other)
+			if count > 0:
+				pairs.append("%s · %s" % [Career.radio_name(other), "eingespielt" if count >= Career.BOND_WINS else "%d/%d" % [count, Career.BOND_WINS]])
+		if not pairs.is_empty():
+			body.add_child(_text(", ".join(pairs)))
+		var row := GridContainer.new()
+		row.columns = 7 if i == 0 else 6
+		body.add_child(row)
+		_skill_buttons(row, i, sec["name"])
 		if i > 0:
 			var d := _small(body, "Entlassen (Lohn %s je Rate)" % Career.money(career.pilot_wage()), func():
 				_confirm("PILOT ENTLASSEN", "%s entlassen? Wer geht, kommt nicht wieder." % career.pilots[i]["name"], "Ja, entlassen", func():

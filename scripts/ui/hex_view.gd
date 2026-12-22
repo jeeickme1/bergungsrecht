@@ -7,8 +7,6 @@ extends Control
 ## im Standard so gezoomt, dass alle Kombattanten zu sehen sind.
 
 signal hex_tapped(pos: Vector2i)
-## Seit 1.0.1: Umgebungssymbol in der Ecke angetippt
-signal env_tapped(env: String)
 ## Seit 3.2.0: grafische Wiedergabe fertig (oder übersprungen)
 signal anim_done
 ## Seit 3.4.0: ein Ereignis der Wiedergabe beginnt
@@ -32,10 +30,6 @@ var env := "normal"
 var crest := ""
 const ENV_TINT := {"desert": Color("c8a464"), "ice": Color("e4eef4"), "swamp": Color("3d4a2c"), "volcano": Color("5c3a2e"),
 	"rain": Color("5d6f80"), "storm": Color("77786a"), "night": Color("10161f"), "mountains": Color("6b6458")}
-## Umgebungssymbol oben links (Größe in Pixeln)
-const ENV_ICON := 44.0
-var _env_tex: Texture2D
-var _env_tex_id := ""
 var selected := Vector2i(-1, -1)
 var selected_facing := -1
 var los_state := "clear"   # clear, partial, blocked
@@ -100,17 +94,8 @@ func _map_rect() -> Rect2:
 	return Rect2(Vector2(-1.0, -sqrt(3.0) * 0.5), Vector2(w, h)).grow(0.55)
 
 
-## Seit 2.0.2: oben ein Streifen für Umgebungssymbol und -beschreibung, die Karte beginnt darunter
-const ENV_STRIP := 66.0
-
-
-func _top() -> float:
-	return ENV_STRIP if env != "normal" and Defs.ENV.has(env) else 0.0
-
-
-## Kartenbereich ohne den Streifen oben
 func _view() -> Vector2:
-	return Vector2(size.x, maxf(1.0, size.y - _top()))
+	return Vector2(size.x, maxf(1.0, size.y))
 
 
 func _layout() -> void:
@@ -127,7 +112,7 @@ func _layout() -> void:
 	zoom = clampf(zoom, 1.0, max_zoom())
 	_s = _base_s * zoom
 	_clamp_center()
-	_origin = Vector2(0, _top()) + v * 0.5 - _center * _s
+	_origin = v * 0.5 - _center * _s
 
 
 func max_zoom() -> float:
@@ -169,7 +154,7 @@ func _clamp_center() -> void:
 
 
 func _unit_outside() -> bool:
-	var view := Rect2(Vector2(0, _top()), _view()).grow(-_s * 0.3)
+	var view := Rect2(Vector2.ZERO, _view()).grow(-_s * 0.3)
 	for u in units:
 		var m: Mech = u
 		if not m.is_out() and not view.has_point(hex_center(m.pos)):
@@ -209,7 +194,7 @@ func zoom_at(screen_pt: Vector2, factor: float) -> void:
 	var mp := (screen_pt - _origin) / _s
 	zoom = clampf(zoom * factor, 1.0, max_zoom())
 	_s = _base_s * zoom
-	_center = mp - (screen_pt - Vector2(0, _top()) - _view() * 0.5) / _s
+	_center = mp - (screen_pt - _view() * 0.5) / _s
 	_clamp_center()
 	user_zoomed = true
 	queue_redraw()
@@ -348,7 +333,6 @@ func _draw() -> void:
 	_draw_target_mark()
 	_draw_rival_marks()
 	_draw_weather()
-	_draw_env_icon()
 	if user_zoomed:
 		_draw_all_button(font)
 	if anim_playing:
@@ -542,60 +526,7 @@ func _draw_weather() -> void:
 			draw_rect(Rect2(area.x - w, w, w, area.y - 2 * w), c)
 
 
-## Umgebungssymbol oben links, antippbar
-func _draw_env_icon() -> void:
-	# Die Textur muss gehalten werden, bis gezeichnet ist (sonst wird sie freigegeben und erscheint weiß)
-	if _env_tex_id != env:
-		_env_tex_id = env
-		_env_tex = Rich.env_icon(env)
-	var tex := _env_tex
-	if tex == null:
-		return
-	if _top() > 0:
-		draw_rect(Rect2(0, 0, size.x, _top()), Color("11151a", 0.82))
-	var c := Vector2(8, 8) + Vector2(ENV_ICON, ENV_ICON) * 0.5
-	draw_circle(c, ENV_ICON * 0.62, Color(0, 0, 0, 0.6))
-	draw_arc(c, ENV_ICON * 0.62, 0, TAU, 32, Color("7fd1ff", 0.8), 2.0, true)
-	draw_texture_rect(tex, Rect2(Vector2(8, 8) + Vector2(ENV_ICON, ENV_ICON) * 0.1, Vector2(ENV_ICON, ENV_ICON) * 0.8), false)
-	_draw_env_text()
-
-
-## Seit 2.0.2: kurze Beschreibung der Umgebung neben dem Symbol (antippen zeigt sie groß)
-func _draw_env_text() -> void:
-	var e: Dictionary = Defs.ENV.get(env, {})
-	if e.is_empty() or env == "normal":
-		return
-	var font := get_theme_default_font()
-	var x0 := 8.0 + ENV_ICON * 1.25 + 6.0
-	var maxw := size.x - x0 - 8.0
-	if maxw < 80:
-		return
-	var pad := 6.0
-	var fs1 := 15
-	var fs2 := 13
-	var name: String = e["name"]
-	var text: String = e["text"]
-	var w1 := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1).x
-	var w2 := minf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x, maxw - 2 * pad)
-	var tw := maxf(w1, w2)
-	var h2 := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, tw + 1, fs2).y
-	var h1 := font.get_height(fs1)
-	var box := Rect2(Vector2(x0, 4), Vector2(tw + 2 * pad, h1 + h2 + 2 * pad))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.62)
-	sb.set_corner_radius_all(8)
-	draw_style_box(sb, box)
-	draw_string(font, box.position + Vector2(pad, pad + font.get_ascent(fs1)), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color("7fd1ff"))
-	draw_multiline_string(font, box.position + Vector2(pad, pad + h1 + font.get_ascent(fs2)), text, HORIZONTAL_ALIGNMENT_LEFT,
-		tw + 1, fs2, -1, Color(0.92, 0.92, 0.92))
-
-
-func _env_text_hit(p: Vector2) -> bool:
-	return _top() > 0 and p.y < _top()
-
-
 func _all_rect() -> Rect2:
-	# unten rechts, oben steht die Umgebung
 	return Rect2(size - ALL_BTN - Vector2(8, 8), ALL_BTN)
 
 
@@ -604,10 +535,6 @@ func _draw_all_button(font: Font) -> void:
 	draw_rect(r, Color(0, 0, 0, 0.68))
 	draw_rect(r, Color("7fd1ff", 0.85), false, 2.0)
 	draw_string(font, r.position + Vector2(0, r.size.y * 0.5 + 6), "Alle zeigen", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, Color.WHITE)
-
-
-func _env_icon_hit(p: Vector2) -> bool:
-	return env != "normal" and Rich.env_icon(env) != null and p.distance_to(Vector2(8, 8) + Vector2(ENV_ICON, ENV_ICON) * 0.5) <= ENV_ICON * 0.7
 
 
 ## Feuerbögen nach der Torso-Ausrichtung: durchgezogen der vordere Bogen (Torso, Kopf),
@@ -803,10 +730,6 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if event.pressed:
-			if _env_icon_hit(event.position) or _env_text_hit(event.position):
-				env_tapped.emit(env)
-				accept_event()
-				return
 			if user_zoomed and _all_rect().has_point(event.position):
 				show_all()
 				accept_event()

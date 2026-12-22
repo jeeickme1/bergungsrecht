@@ -51,7 +51,7 @@ const GLOSSARY := {
 	"Strukturteile": "Struktur aus der Bergung. Nötig, um unterwegs Struktur zu reparieren oder eine Zone neu aufzubauen.",
 	"Ersatzteile": "Ersetzen Bauteile (Aktuatoren, Wärmetauscher, Waffen, Sensoren …). Unterwegs nötig, in der Werkstatt spart jedes ₡2.500. Seit 3.12.0 bauen sie unterwegs auch zerstörte Zonen sofort neu auf (1 je 4 Strukturpunkte). Zu bekommen: Schrott aus der Bergung, erfüllte Bonusziele, Händler, Ereignisse.",
 	"Taktik": "Dritter Pilotenwert des Kommandanten: Jede Stufe verstärkt jede Zahl auf den Aktionskarten der Lanze um 1. Ab Taktik 2 ziehst du 3 Karten, ab Taktik 4 hältst du eine Karte für die nächste Runde.",
-	"Initiative": "Zu Beginn jeder Runde würfelt jede Seite W20 plus Initiativewert. Der Wert ist der Schnitt aller Einheiten: leichte Mechs 3, mittlere 2, schwere 1, überschwere 0, Fahrzeuge 1, dazu Pilotenwert Initiative und Ehrenhalle. Wer verliert, zieht zuerst; der Sieger sieht die Züge und zieht danach.",
+	"Initiative": "Jede Einheit würfelt W20 plus Pilot, Klasse und Boni. Leicht +3, mittel +2, schwer oder Fahrzeug +1, überschwer oder Infanterie +0. Kleine Summen handeln zuerst. Die Reihenfolge gilt für Bewegung, Feuer und Nahkampf.",
 	"Schütze": "Pilotenwert für Treffer, direkt im Zielwert (kleiner ist besser).",
 	"Steuern": "Pilotenwert für Pilotenproben (kleiner ist besser).",
 	"Fahrzeug": "Panzer nach Brettspielregeln: eine Stufe niedrig (leichter verdeckt, sieht schlechter über Hügel), steigt höchstens 1 Stufe je Feld, keine Hitze, Antriebsschaden kann es lahmlegen. Nahkampfschaden gegen Fahrzeuge zählt doppelt.",

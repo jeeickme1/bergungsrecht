@@ -147,6 +147,8 @@ func run() -> void:
 	var lead: Mech = c.team_units(0)[0]
 	var wing: Mech = c.team_units(0)[1]
 	lead.declared = true
+	for enemy in c.team_units(1):
+		enemy.declared = true
 	c.phase = Combat.Phase.WEAPONS
 	c.turn = 3
 	var deck := c.deck_of(wing)

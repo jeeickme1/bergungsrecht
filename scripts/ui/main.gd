@@ -2,7 +2,7 @@ extends Control
 ## Startbildschirm, Einstellungen, Aufstellung und Gefechtsbildschirm (Hochformat), komplett im Code aufgebaut.
 ## Start: Karriere (noch gesperrt), Scharmützel, Einstellungen.
 ## Aufstellung (Scharmützel): zwei Teams mit je 1–4 Mechs, jedes Team Spieler oder KI.
-## Gefecht: oben Phase und Initiative, darunter Hexkarte mit Einheitenliste, darunter die
+## Gefecht: oben Phase und Initiative, darunter die Hexkarte, darunter die
 ## Aktionen der gewählten Einheit (Bewegung, Waffen, Nahkampf), Protokoll und Hauptknopf.
 ## KI-Einheiten handeln automatisch; nach jeder Abhandlung erscheint ein Bericht.
 
@@ -38,7 +38,13 @@ var hex_view: HexView
 var touch_scroll: TouchScroll
 ## Runde, für die die Kartenansicht zuletzt eingepasst wurde
 var _view_turn := -1
-var roster_box: VBoxContainer
+var _order_busy := false
+var _order_until := 0
+var _pressed_order: Array = []
+var _reach_uid := -1
+var _last_choice := ""
+var _choice_until := 0
+var _choice_start := 0
 var actions: VBoxContainer
 var log_box: RichTextLabel
 var btn_main: Button
@@ -53,7 +59,7 @@ var tutorial: Tutorial
 var menu_layer: Control
 var card_bar: HBoxContainer
 var battle_scroll: ScrollContainer
-## Seit 3.12.0: Zugfolge der Bewegungsphase (wer nach der Initiative wann zieht)
+## Initiativeleiste für alle drei Phasen
 var init_strip: HBoxContainer
 ## Seit 3.12.0: Einheit, die die Aktionskarten spielt (uid, -1 = Kommandant)
 var card_uid := -1
@@ -756,22 +762,16 @@ func _build_ui() -> void:
 
 	var maprow := HBoxContainer.new()
 	maprow.add_theme_constant_override("separation", 6)
-	maprow.custom_minimum_size = Vector2(0, 530)
+	var resize_map := func():
+		maprow.custom_minimum_size.y = clampf(size.y * 0.54, 600, 960)
+	resized.connect(resize_map)
+	resize_map.call()
 	root.add_child(maprow)
 	hex_view = HexView.new()
 	hex_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hex_view.hex_tapped.connect(_on_hex)
 	hex_view.anim_event.connect(_on_anim_event)
-	hex_view.env_tapped.connect(func(e): _show_tip(Defs.ENV[e]["name"], Defs.env_text(e)))
 	maprow.add_child(hex_view)
-	var rs := ScrollContainer.new()
-	rs.custom_minimum_size = Vector2(212, 0)
-	rs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	maprow.add_child(rs)
-	roster_box = VBoxContainer.new()
-	roster_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	roster_box.add_theme_constant_override("separation", 4)
-	rs.add_child(roster_box)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -784,11 +784,11 @@ func _build_ui() -> void:
 	sc.add_child(actions)
 
 	var lp := PanelContainer.new()
-	lp.custom_minimum_size = Vector2(0, 78)
+	lp.custom_minimum_size = Vector2(0, 40)
 	lp.add_theme_stylebox_override("panel", _panel_style(Color("1b1b16"), Color("2a323c")))
 	root.add_child(lp)
 	log_box = RichTextLabel.new()
-	log_box.scroll_following = true
+	log_box.scroll_active = false
 	log_box.bbcode_enabled = true
 	log_box.meta_clicked.connect(_on_meta)
 	log_box.add_theme_font_size_override("normal_font_size", 14)
@@ -821,6 +821,7 @@ func _build_ui() -> void:
 	btn_main.custom_minimum_size = Vector2(0, 64)
 	btn_main.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn_main.add_theme_font_size_override("font_size", 23)
+	btn_main.button_down.connect(func(): _pressed_order = _order_context())
 	btn_main.pressed.connect(_on_main)
 	bottom.add_child(btn_main)
 
@@ -860,6 +861,7 @@ func _is_pending(m: Mech) -> bool:
 
 
 func _reset_selection() -> void:
+	_reach_uid = -1
 	assign = {}
 	phys_sel = []
 	move_mode = -1
@@ -1004,6 +1006,7 @@ func _after_anim(show_rep: bool, show_end: bool) -> void:
 		return
 	_present(show_rep, show_end)
 	_refresh()
+	_order_until = Time.get_ticks_msec() + 180
 	if combat.hold_for_report and not overlay.visible:
 		combat.release_hold()
 		_after_action()
@@ -1013,7 +1016,7 @@ func _after_anim(show_rep: bool, show_end: bool) -> void:
 ## nächste Runde kommt (Laufen und Springen), rot schraffiert auf der Karte.
 func _foe_reach() -> Dictionary:
 	var out := {}
-	var s := _sel()
+	var s := combat.unit(_reach_uid)
 	if s == null or s.is_out() or not move_opts.is_empty():
 		return out
 	if combat.phase == Combat.Phase.MOVEMENT and _is_pending(s):
@@ -1060,7 +1063,7 @@ func _default_target(m: Mech) -> int:
 # =====================================================================
 
 func _refresh() -> void:
-	if combat == null or lbl_phase == null:
+	if combat == null or lbl_phase == null or _order_busy:
 		return
 	_flush_combat_log()
 	if combat.turn != _view_turn:
@@ -1068,22 +1071,18 @@ func _refresh() -> void:
 		hex_view.new_round()
 		_init_banner()
 	lbl_phase.text = combat.phase_text()
-	btn_retreat.visible = combat.human[0] or combat.human[1]
+	var boss := combat.boss_uid >= 0
+	btn_retreat.text = "Notausstieg" if boss else "Rückzug"
+	btn_retreat.visible = (combat.human[0] or combat.human[1]) and (
+		not boss or (_sel() != null and combat.eject_check(_sel()) == ""))
 	btn_retreat.disabled = combat.is_over()
-	var sub := combat.initiative_text()
 	var pending := combat.pending_human_units()
-	if combat.mission != "" and not combat.is_over():
-		sub += "\n" + combat.mission_short()
-	if combat.is_over():
-		sub = combat.result_text
-	elif not pending.is_empty():
-		match combat.phase:
-			Combat.Phase.MOVEMENT: sub += "\nWähle eine gelb markierte Einheit und bewege sie."
-			Combat.Phase.WEAPONS: sub += "\nWaffen erklären: %d Einheit(en) offen. Ziel auf der Karte antippen." % pending.size()
-			Combat.Phase.PHYSICAL: sub += "\nNahkampf erklären: %d Einheit(en) offen." % pending.size()
-	lbl_sub.text = sub
+	var sub := combat.mission_short() if combat.mission != "" else ""
+	if combat.map.any_fire():
+		sub += "  ·  Wind " + HexMap.DIR_NAMES[combat.map.wind]
+	lbl_sub.text = combat.result_text if combat.is_over() else sub
+	lbl_sub.visible = not lbl_sub.text.is_empty()
 	_build_init_strip()
-	_build_roster(pending)
 	_build_actions()
 	_build_cards()
 	var pd := {}
@@ -1105,7 +1104,7 @@ func _refresh() -> void:
 		var los := combat.map.line_of_sight(s.pos, a.pos, Combat.uh(s), Combat.uh(a))
 		hex_view.los_state = "blocked" if los["blocked"] else ("partial" if los["partial"] or los["woods"] > 0 else "clear")
 	hex_view.queue_redraw()
-	log_box.text = Rich.fmt("\n".join(combat.log_lines.slice(maxi(0, combat.log_lines.size() - 30))), false)
+	log_box.text = Rich.fmt(combat.log_lines.back(), false) if not combat.log_lines.is_empty() else ""
 	_update_main_button()
 	_tutorial_combat()
 
@@ -1135,64 +1134,8 @@ func _tutorial_combat() -> void:
 				tutorial.step("heat", actions)
 		Combat.Phase.PHYSICAL:
 			tutorial.step("physical", actions)
-	if combat.turn >= 3:
+	if combat.turn >= 3 and combat.boss_uid < 0:
 		tutorial.step("retreat", btn_retreat)
-
-
-func _build_roster(pending: Array) -> void:
-	_clear(roster_box)
-	for u in combat.units:
-		var m: Mech = u
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(0, 64)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 15)
-		b.clip_text = true
-		var state := ""
-		if m.is_out():
-			state = "AUSGESCHALTET"
-		else:
-			var st: Array = []
-			st.append("H%d" % m.heat)
-			if m.injuries > 0:
-				st.append("P%d" % m.injuries)
-			if m.prone:
-				st.append("liegt")
-			if m.shutdown:
-				st.append("aus")
-			if m.unconscious:
-				st.append("bewusstlos")
-			if m.has_meta("withdrawing"):
-				st.append("zieht ab")
-			if m.has_meta("rival"):
-				st.push_front("☠ ERZFEIND")
-			if combat.phase == Combat.Phase.MOVEMENT and m.has_moved:
-				st.append(Defs.MOVE_DONE[m.move_mode])
-			elif combat.phase != Combat.Phase.MOVEMENT and m.declared:
-				st.append("erklärt")
-			state = " · ".join(st)
-		b.text = "%s\n%s" % [m.label, state]
-		var col: Color = Defs.TEAM_COLORS[m.team]
-		var selected := m.uid == sel_uid
-		var border := Color("ffffff") if selected else (COL_ACCENT if pending.has(m) else col.darkened(0.3))
-		_style_button(b, col.darkened(0.75) if not m.is_out() else Color("1a1a1a"), border, 4 if selected else 2)
-		(b.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_right = 56
-		b.pressed.connect(func():
-			_select_unit(m)
-			_refresh())
-		roster_box.add_child(b)
-		# Trefferzonen klein rechts im Eintrag
-		var mv := MechView.new()
-		mv.mini = true
-		mv.mech = m
-		mv.anchor_left = 1.0
-		mv.anchor_right = 1.0
-		mv.anchor_bottom = 1.0
-		mv.offset_left = -52
-		mv.offset_right = -6
-		mv.offset_top = 6
-		mv.offset_bottom = -6
-		b.add_child(mv)
 
 
 func _build_actions() -> void:
@@ -1210,7 +1153,7 @@ func _build_actions() -> void:
 		actions.add_child(ub)
 	var s := _sel()
 	if s == null:
-		actions.add_child(_caption("Einheit auf der Karte oder in der Liste antippen."))
+		actions.add_child(_caption("Einheit oben in der Zugleiste antippen."))
 		return
 	actions.add_child(_unit_header(s))
 	if combat.is_over():
@@ -1246,8 +1189,9 @@ func _unit_header(s: Mech) -> Control:
 	row.add_theme_constant_override("separation", 8)
 	var mv := MechView.new()
 	mv.mech = s
-	mv.custom_minimum_size = Vector2(160, 108)
-	mv.zone_tapped.connect(func(z): _show_info(s.label, s.zone_report(z)))
+	mv.mini = true
+	mv.visible = not s.infantry
+	mv.custom_minimum_size = Vector2(58, 60)
 	row.add_child(mv)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1255,7 +1199,7 @@ func _unit_header(s: Mech) -> Control:
 	row.add_child(vb)
 	var hrow := HBoxContainer.new()
 	vb.add_child(hrow)
-	var n := _label(("%s · Infanterie, %d Soldaten" % [s.label, s.troopers()]) if s.infantry else ("%s · %s %d t" % [s.label, s.mech_class, s.tonnage]), 19)
+	var n := _label(("%s · Infanterie" % s.label) if s.infantry else ("%s · %s %d t" % [s.label, s.mech_class, s.tonnage]), 19)
 	n.add_theme_color_override("font_color", Defs.TEAM_COLORS[s.team].lightened(0.35))
 	n.clip_text = true
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1267,44 +1211,18 @@ func _unit_header(s: Mech) -> Control:
 	_style_button(det, Color("403f30"), COL_INFO, 2)
 	det.pressed.connect(func(): _show_details(s))
 	hrow.add_child(det)
-	var jmp := s.jump_mp()
-	var lines: Array = []
+	var status := ""
 	if s.vehicle:
-		if s.infantry:
-			lines.append("Infanterie · %d Soldaten · Bewegung %d%s" % [s.troopers(), s.walk_mp(), (" · Sprung %d" % jmp) if jmp > 0 else ""])
-		else:
-			lines.append("%s · Bewegung %d/%d" % ["VTOL" if s.is_vtol() else "Fahrzeug", s.walk_mp(), s.run_mp()])
-		lines.append(s.vehicle_status())
+		status = "%d MP · %s" % [s.walk_mp(), s.vehicle_status()]
 	else:
-		lines.append("Bewegung %d/%d/%s · Pilot %d/6" % [s.walk_mp(), s.run_mp(), str(jmp) if jmp > 0 else "–", s.injuries])
-		var heat_txt := "Hitze %d · Kühlung %d" % [s.heat, s.cooling()]
-		if Defs.heat_to_hit(s.heat) > 0:
-			heat_txt += " · Schüsse +%d" % Defs.heat_to_hit(s.heat)
-		if s.heat_gen > 0:
-			heat_txt += " · dieser Zug +%d" % s.heat_gen
-		lines.append(heat_txt)
-		# Seit 3.0.2: Reaktorschaden sichtbar machen
-		var rt := combat.reactor_text(s)
-		if rt != "":
-			lines.append(rt)
-		# Seit 3.4.0: Notausstieg anbieten
-		if combat.human[s.team] and not s.is_out() and s.eject_reason() != "":
-			lines.append("Notausstieg möglich (%s): über „Rückzug“, in der Bewegungsphase" % s.eject_reason())
-	var ammo := _ammo_text(s)
-	if ammo != "":
-		lines.append(ammo)
-	var st: Array = []
-	if s.prone:
-		st.append("LIEGT")
-	if s.shutdown:
-		st.append("ABGESCHALTET")
-	if s.unconscious:
-		st.append("PILOT BEWUSSTLOS")
-	if s.move_mode != M.STAND or s.has_moved:
-		st.append("%s %d F (Gegner +%d)" % [Defs.MOVE_NAMES[s.move_mode], s.hexes_moved, Combat.target_tmm(s)])
-	if not st.is_empty():
-		lines.append(" · ".join(st))
-	vb.add_child(_rich("\n".join(lines), 15, false))
+		status = "%d/%d/%d MP · Pilot %d/6 · H%d +%d −%d" % [
+			s.walk_mp(), s.run_mp(), s.jump_mp(), s.injuries, s.heat, s.heat_gen, s.cooling()]
+		if s.prone:
+			status += " · liegt"
+		var reactor := combat.reactor_text(s)
+		if reactor != "":
+			status += " · " + reactor
+	vb.add_child(_rich(status, 15, false))
 	return row
 
 
@@ -1399,18 +1317,6 @@ static func details_bbcode(m: Mech, psr_base := Combat.PSR_BASE) -> String:
 		if not parts.is_empty():
 			L.append("   " + ", ".join(parts))
 	return "\n".join(L)
-
-
-func _ammo_text(m: Mech) -> String:
-	var parts: Array = []
-	var seen := {}
-	for w in m.weapons():
-		var wid: String = w["id"]
-		if not Defs.WEAPONS[wid].get("ammo", false) or seen.has(wid):
-			continue
-		seen[wid] = true
-		parts.append("%s %d" % [Defs.COMPONENTS[wid]["short"], m.ammo_left(wid)])
-	return "" if parts.is_empty() else "Munition: " + ", ".join(parts)
 
 
 # --- Bewegung ---
@@ -1528,6 +1434,7 @@ func _on_move_mode(mode: int) -> void:
 	var s := _sel()
 	if s == null or not combat.can_move_now(s):
 		return
+	_reach_uid = -1
 	move_mode = mode
 	sel_hex = Vector2i(-1, -1)
 	sel_facing = -1
@@ -1542,12 +1449,6 @@ func _on_move_mode(mode: int) -> void:
 
 func _build_weapon_controls(s: Mech) -> void:
 	var foes := combat.enemies_of(s)
-	if foes.size() > 1:
-		var hint := _label("Ziel antippen, dann Waffen wählen. Waffen dürfen auf verschiedene Ziele gehen. " +
-			"★ Hauptziel ohne Zuschlag, jedes weitere Ziel ist Nebenziel: +%d vorn, +%d seitlich/hinten." % [Defs.SECONDARY_MOD[0], Defs.SECONDARY_MOD[1]], 14)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint.add_theme_color_override("font_color", Color("b9b598"))
-		actions.add_child(hint)
 	# Seit 2.2.0: Rammen und Todessprung gehen nur ohne Waffenfeuer, darum schon hier darauf hinweisen
 	if not s.vehicle and not s.prone:
 		for e in foes:
@@ -1641,28 +1542,17 @@ func _build_weapon_controls(s: Mech) -> void:
 				_refresh())
 			ag.add_child(zb)
 	# Wohin zeigen die Waffen gerade? Und welche Rolle hat das angezielte Ziel?
-	var per := {}
-	for k in assign:
-		per[assign[k]] = int(per.get(assign[k], 0)) + 1
-	if not per.is_empty():
-		var parts: Array = []
-		for uid in per:
-			var tu := combat.unit(uid)
-			parts.append("%s%s · %d %s" % ["★ " if uid == _primary() else "", tu.label if tu else "?", per[uid], "Waffe" if per[uid] == 1 else "Waffen"])
-		var sl := _label("Erklärt: " + " / ".join(parts), 15)
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.add_theme_color_override("font_color", COL_ACCENT)
-		actions.add_child(sl)
 	var role := HBoxContainer.new()
 	role.add_theme_constant_override("separation", 6)
+	role.custom_minimum_size.y = 40
 	actions.add_child(role)
 	var prim := _primary_for_aim()
-	var rl := _label("Waffen auf %s · %s" % [a.label, "Hauptziel" if prim == a.uid else
+	var rl := _label("%s · %s" % [_unit_tag(a), "★ Hauptziel" if prim == a.uid else
 		"Nebenziel (+%d)" % Defs.SECONDARY_MOD[0 if HexMap.in_arc(s.pos, s.torso_facing(), a.pos, "front") else 1]], 16)
 	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	role.add_child(rl)
-	if prim != a.uid and per.has(a.uid):
+	if prim != a.uid and assign.values().has(a.uid):
 		var mk := Button.new()
 		mk.text = "★ zum Hauptziel"
 		mk.custom_minimum_size = Vector2(170, 40)
@@ -1679,6 +1569,9 @@ func _build_weapon_controls(s: Mech) -> void:
 		var w := s.weapon_by_key(k)
 		if not w.is_empty():
 			heat_sel += Defs.WEAPONS[w["id"]]["heat"]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	actions.add_child(grid)
 	for o in opts:
 		var r: Dictionary = o["r"]
 		var key: String = o["key"]
@@ -1686,19 +1579,15 @@ func _build_weapon_controls(s: Mech) -> void:
 		var other: bool = assign.has(key) and assign[key] != aim_uid
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 46)
 		b.add_theme_font_size_override("font_size", 16)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var where: String = Defs.ZONE_NAMES[o["zone"]] + (" (Heck)" if o["rear"] else "")
-		var status := ""
+		var where: String = o["zone"] + ("↩" if o["rear"] else "")
+		var status: String = "W20 %s · %s" % [Defs.need_text(r["tn"]), Defs.chance_text(r["tn"])] if r["ok"] else r["why"]
 		if other:
 			var ot := combat.unit(assign[key])
-			status = "→ %s" % (ot.label if ot else "?")
-		elif r["ok"]:
-			status = "W20 %s · %s" % [Defs.need_text(r["tn"]), Defs.chance_text(r["tn"])]
-		else:
-			status = r["why"]
-		b.text = "%s %s · %s · %s Sch · %d H   %s" % ["☑" if on else "☐", o["short"], where, o["dmg_text"], o["heat"], status]
+			status = "→ %s" % (_unit_tag(ot) if ot else "?")
+		b.text = "%s %s · %s · %s Sch · %d H\n%s" % ["☑" if on else "☐", o["short"], where, o["dmg_text"], o["heat"], status]
+		b.custom_minimum_size.y = 54
 		b.icon = Rich.weapon_icon(o["id"]) if o.has("id") else null
 		b.expand_icon = false
 		b.add_theme_constant_override("icon_max_width", 26)
@@ -1707,8 +1596,8 @@ func _build_weapon_controls(s: Mech) -> void:
 		_style_button(b, Color("2f3320") if on else Color("35352a"), col, 3 if on else 2)
 		if not r["ok"] and not on and not other:
 			b.modulate = Color(1, 1, 1, 0.45)
-		b.pressed.connect(_on_weapon.bind(key, r["ok"]))
-		actions.add_child(b)
+		b.pressed.connect(_on_weapon.bind(key, r["ok"], _order_context()))
+		grid.add_child(b)
 	# Seit 3.0.2: gleiche Rechnung wie die Endphase (Reaktor, Umgebung, Wasser, Kühlmittel)
 	var hf := combat.heat_forecast(s, heat_sel)
 	var proj: int = hf["next"]
@@ -1716,6 +1605,7 @@ func _build_weapon_controls(s: Mech) -> void:
 		heat_sel, (", Reaktor +%d" % hf["reactor"]) if hf["reactor"] > 0 else "", hf["diss"], proj, Defs.heat_risk_text(proj, s.total_ammo() > 0)], 15)
 	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hl.add_theme_color_override("font_color", Color("ffb347") if proj >= 8 else Color("c8c8c8"))
+	hl.visible = not s.vehicle
 	actions.add_child(hl)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -1773,9 +1663,9 @@ func _primary_for_aim() -> int:
 	return aim_uid if p < 0 else p
 
 
-func _on_weapon(key: String, ok: bool) -> void:
+func _on_weapon(key: String, ok: bool, context: Array) -> void:
 	var s := _sel()
-	if s == null:
+	if s == null or not _accept_choice(key, context):
 		return
 	if assign.has(key) and assign[key] == aim_uid:
 		assign.erase(key)
@@ -1784,7 +1674,7 @@ func _on_weapon(key: String, ok: bool) -> void:
 	elif assign.has(key):
 		assign.erase(key)
 	_prune_assign(s)
-	_refresh()
+	_finish_choice()
 
 
 ## Zuweisungen entfernen, die nach Drehung oder Zielwechsel nicht mehr möglich sind
@@ -1818,7 +1708,7 @@ func _build_physical_controls(s: Mech) -> void:
 		b.text = "%s %s → %s%s · W20 %s · %s" % ["☑" if on else "☐", name, t.label, dmg, Defs.need_text(o["tn"]), Defs.chance_text(o["tn"])]
 		b.clip_text = true
 		_style_button(b, Color("2f3320") if on else Color("35352a"), COL_ACCENT if on else COL_INFO, 3 if on else 2)
-		b.pressed.connect(_on_phys.bind(o))
+		b.pressed.connect(_on_phys.bind(o, _order_context()))
 		actions.add_child(b)
 	var names := {"punch": "Faustschlag", "kick": "Tritt", "push": "Stoßen", "charge": "Rammen", "dfa": "Todessprung", "hatchet": "Beil", "all": "Nahkampf"}
 	var blocked := combat.physical_blocked(s)
@@ -1834,8 +1724,10 @@ func _build_physical_controls(s: Mech) -> void:
 		actions.add_child(l)
 
 
-func _on_phys(o: Dictionary) -> void:
+func _on_phys(o: Dictionary, context: Array) -> void:
 	var key: String = o["key"]
+	if not _accept_choice(key, context):
+		return
 	if phys_sel.has(key):
 		phys_sel.erase(key)
 	else:
@@ -1853,7 +1745,7 @@ func _on_phys(o: Dictionary) -> void:
 					keep.append(k)
 			keep.append(key)
 			phys_sel = keep
-	_refresh()
+	_finish_choice()
 
 
 # --- Hauptknopf ---
@@ -1898,12 +1790,62 @@ func _update_main_button() -> void:
 	_style_button(btn_main, col if enabled else Color("1c2228"), Color("52b788") if enabled else Color("756947"), 2)
 
 
-func _on_main() -> void:
+# Der Knopf bleibt beim Wechsel der Einheit bestehen. Ein Druck gehört immer
+# zum Zustand beim Aufsetzen des Fingers, auch wenn die Berechnung länger dauert.
+func _order_context() -> Array:
 	if combat == null:
+		return []
+	return [combat, combat.turn, combat.phase, sel_uid, aim_uid, combat.move_slot,
+		move_mode, sel_hex, sel_facing, assign.duplicate(), phys_sel.duplicate()]
+
+
+func _input(event: InputEvent) -> void:
+	if combat == null or menu_layer.visible or Time.get_ticks_msec() >= _order_until:
+		return
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+		get_viewport().set_input_as_handled()
+
+
+func _accept_choice(key: String, context: Array) -> bool:
+	var now := Time.get_ticks_msec()
+	if _order_busy or now < _order_until or context != _order_context() or not _is_pending(_sel()):
+		return false
+	if key == _last_choice and now < _choice_until:
+		return false
+	_last_choice = key
+	_choice_start = now
+	return true
+
+
+func _finish_choice() -> void:
+	_refresh()
+	var now := Time.get_ticks_msec()
+	_choice_until = now + 160
+	# Bei einer stockenden Anzeige können bereits weitere Berührungen in der
+	# Warteschlange liegen. Schnelle, verschiedene Waffentipps normal zulassen.
+	if now - _choice_start >= 100:
+		_order_until = now + 160
+
+
+func _on_main() -> void:
+	var start := _pressed_order
+	_pressed_order = []
+	if combat == null or btn_main.disabled or _order_busy or Time.get_ticks_msec() < _order_until:
+		return
+	if start != _order_context() or overlay.visible or tip_layer.visible:
 		return
 	if combat.is_over():
 		_show_end()
 		return
+	_order_busy = true
+	_perform_order()
+	_order_busy = false
+	_after_action()
+	# Erst nach KI, Neuzeichnen und Speichern beginnt die Sperrzeit.
+	_order_until = Time.get_ticks_msec() + 320
+
+
+func _perform_order() -> void:
 	var s := _sel()
 	if s == null or not _is_pending(s):
 		return
@@ -1927,7 +1869,6 @@ func _on_main() -> void:
 			if err != "":
 				_show_info("Nicht möglich", err)
 				return
-	_after_action()
 
 
 # =====================================================================
@@ -1948,10 +1889,16 @@ func _on_hex(p: Vector2i) -> void:
 	if u != null:
 		if combat.phase == Combat.Phase.WEAPONS and s != null and _is_pending(s) and u.team != s.team:
 			aim_uid = u.uid
-		else:
+		elif combat.phase == Combat.Phase.MOVEMENT and s != null and u.team != s.team and move_opts.is_empty():
+			_reach_uid = -1 if _reach_uid == u.uid else u.uid
+		elif u != s and _is_pending(u):
 			_select_unit(u)
+		else:
+			_show_details(u)
+			return
 		_refresh()
 		return
+	lbl_sub.visible = true
 	lbl_sub.text = "Feld %02d%02d: %s" % [p.x + 1, p.y + 1, combat.map.describe(p)]
 
 
@@ -2142,7 +2089,7 @@ func _on_retreat() -> void:
 		go.visible = false
 	if eject_err == "":
 		var el := _label("Notausstieg %s (%s): Der Schleudersitz rettet den Piloten (Pilotenprobe, sonst 1 Treffer). Der Mech scheidet aus und bleibt stehen. Gewinnt deine Seite, wird er geborgen, sonst plündern ihn die Gegner.%s" % [
-			em.label, em.eject_reason(), " Verlierst du danach, zählt es in der Karriere wie ein Rückzug." if career_mode else ""], 17)
+			em.label, em.eject_reason(), " Verlierst du danach, zählt es in der Karriere wie ein Rückzug." if career_mode and combat.boss_uid < 0 else ""], 17)
 		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		el.custom_minimum_size = Vector2(628, 0)
 		vb.add_child(el)
@@ -2253,17 +2200,12 @@ func _show_career_end() -> void:
 # Aktionskarten
 # =====================================================================
 
-## Seit 3.12.0: Banner zu Beginn jeder Runde: Initiative beider Seiten und wer zuerst zieht
 func _init_banner() -> void:
 	if combat == null or combat.is_over() or combat.turn < 1:
 		return
-	var me := 0 if combat.human[0] or not combat.human[1] else 1
-	var first: int = combat.init_loser
-	var lines: Array = ["RUNDE %d · %s zieht zuerst" % [combat.turn, combat.team_names[first]]]
-	for t in 2:
-		lines.append("Initiative %s %d (%s)" % [combat.team_names[t], combat.init_rolls[t], combat.init_calc(t)])
-	lines.append("Verlierer zieht zuerst, Sieger reagiert")
-	hex_view.show_banner(lines, COL_ACCENT if first != me else COL_INFO)
+	var order: Array = combat.turn_order.map(func(id): return _unit_tag(combat.unit(id)))
+	if not order.is_empty():
+		hex_view.show_banner(["RUNDE %d" % combat.turn, " → ".join(order)], COL_ACCENT)
 
 
 ## Kürzel einer Einheit („L1“) für Leisten
@@ -2271,41 +2213,84 @@ func _unit_tag(m: Mech) -> String:
 	return m.label.get_slice(" ", 0)
 
 
-## Seit 3.12.0: Zugfolge als Leiste: ein Kästchen je Zug, Farbe der Seite, gezogene Einheit, aktueller Zug hervorgehoben
+func _show_initiative() -> void:
+	var lines := ["✓ erledigt · H Hitze · ! Ausfall · × ausgeschaltet"]
+	if combat.turn_order.is_empty():
+		lines.append("Alte Runde mit Seiteninitiative. Ab der nächsten Runde würfelt jede Einheit einzeln.")
+		lines.append(combat.initiative_text())
+	else:
+		lines.append_array(["W20 + Bonus je Einheit. Niedrige Werte handeln zuerst.",
+			"Bei Gleichstand entscheidet das Los.", "Gilt für Bewegung, Waffen und Nahkampf."])
+		for uid in combat.turn_order:
+			lines.append(combat.initiative_line(combat.unit(uid)))
+	_show_text("Initiative", lines, false)
+
+
 func _build_init_strip() -> void:
 	_clear(init_strip)
-	if combat == null or combat.is_over() or combat.move_sequence.is_empty():
-		init_strip.visible = false
-		return
-	init_strip.visible = true
-	var head := _caption("Zugfolge")
-	head.autowrap_mode = TextServer.AUTOWRAP_OFF
-	init_strip.add_child(head)
-	var moving := combat.phase == Combat.Phase.MOVEMENT
-	for i in combat.move_sequence.size():
-		var team: int = combat.move_sequence[i]
-		var col: Color = Defs.TEAM_COLORS[team]
-		var txt := "·"
-		if i < combat.slot_uids.size() and int(combat.slot_uids[i]) >= 0:
-			var u := combat.unit(combat.slot_uids[i])
-			if u != null:
-				txt = _unit_tag(u)
-		elif i < combat.move_slot:
-			txt = "–"
-		var cur := moving and i == combat.move_slot
-		var pc := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = col.darkened(0.55 if i < combat.move_slot or not moving else 0.25)
-		sb.border_color = Color("ffffff") if cur else col.darkened(0.2)
-		sb.set_border_width_all(3 if cur else 1)
-		sb.set_corner_radius_all(5)
-		sb.content_margin_left = 5
-		sb.content_margin_right = 5
-		pc.add_theme_stylebox_override("panel", sb)
-		var l := _label(txt, 14)
-		l.add_theme_color_override("font_color", Color.WHITE)
-		pc.add_child(l)
-		init_strip.add_child(pc)
+	var dice := Button.new()
+	dice.text = "W20"
+	dice.custom_minimum_size = Vector2(68, 56)
+	dice.add_theme_font_size_override("font_size", 17)
+	_style_button(dice, Color("403f30"), COL_INFO, 2)
+	dice.pressed.connect(_show_initiative)
+	init_strip.add_child(dice)
+	if combat.env != "normal":
+		var weather := Button.new()
+		weather.icon = Rich.env_icon(combat.env)
+		weather.expand_icon = true
+		weather.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		weather.custom_minimum_size.x = 58
+		_style_button(weather, Color("20262a"), COL_INFO, 2)
+		weather.pressed.connect(func(): _show_tip(Defs.ENV[combat.env]["name"], Defs.env_text(combat.env)))
+		init_strip.add_child(weather)
+	var ids := combat.turn_order.duplicate()
+	for unit in combat.units:
+		if not ids.has(unit.uid) and (combat.turn_order.is_empty() or not unit.is_out()):
+			ids.append(unit.uid)
+	var pending := combat.pending_human_units()
+	for uid in ids:
+		var m := combat.unit(uid)
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 16)
+		var col: Color = Defs.TEAM_COLORS[m.team]
+		var active := pending.has(m)
+		var done := m.has_moved if combat.phase == Combat.Phase.MOVEMENT else m.declared
+		var mark := "› " if active else ("✓ " if done else "")
+		var value := str(combat.unit_rolls.get(uid, {}).get("total", "–"))
+		var state := "H%d" % m.heat if not m.vehicle else ("%d" % m.troopers() if m.infantry else "Fzg")
+		if m.is_out():
+			state = "×"
+		elif m.shutdown or m.unconscious:
+			state = "!"
+		elif m.prone:
+			state = "liegt"
+		b.text = "%s%s\n%s · %s" % [mark, _unit_tag(m), value, state]
+		if ids.size() > 7:
+			b.text = "%s%s\n%s" % [mark, _unit_tag(m), "×" if m.is_out() else value]
+		_style_button(b, col.darkened(0.7 if done or m.is_out() else 0.45), COL_ACCENT if active else col, 3 if active else 1)
+		b.pressed.connect(func():
+			if active and m != _sel():
+				_select_unit(m)
+				_refresh()
+			else:
+				_show_details(m))
+		init_strip.add_child(b)
+		if ids.size() <= 5 and not m.infantry:
+			(b.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_right = 40
+			var zones := MechView.new()
+			zones.mini = true
+			zones.mech = m
+			zones.anchor_left = 1.0
+			zones.anchor_right = 1.0
+			zones.anchor_bottom = 1.0
+			zones.offset_left = -40
+			zones.offset_right = -5
+			zones.offset_top = 9
+			zones.offset_bottom = -9
+			b.add_child(zones)
 
 
 ## Kartenleiste über dem Hauptknopf: die Handkarten der Lanze.

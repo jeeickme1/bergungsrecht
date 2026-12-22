@@ -2087,7 +2087,47 @@ const MECHS := {
 			"RB": {"armor": 21, "comps": ["hip", "upper_leg", "lower_leg", "foot", "w_srm6"]},
 		},
 	},
+	# 3.15.2 · Innere Sphäre, Quellen und Anpassungen in docs/KARRIERE.md
+	"catapultk2": {
+		"name": "Catapult CPLT-K2", "short": "Catapult K2", "class": "Schwer", "tonnage": 65, "walk": 4, "heat_sinks": 20,
+		"image": "res://assets/mechs/catapult.svg",
+		"zones": {
+			"KO": {"armor": 9, "comps": ["cockpit", "sensors", "life_support"]},
+			"MT": {"armor": 24, "rear": 11, "comps": ["gyro", "reactor", "heat_sink", "ammo_mg"]},
+			"LT": {"armor": 20, "rear": 8, "comps": ["heat_sink", "heat_sink", "w_ml", "w_mg"]},
+			"RT": {"armor": 20, "rear": 8, "comps": ["heat_sink", "heat_sink", "heat_sink", "w_ml", "w_mg"]},
+			"LA": {"armor": 18, "comps": ["shoulder", "upper_arm", "w_ppc"]},
+			"RA": {"armor": 18, "comps": ["shoulder", "upper_arm", "w_ppc"]},
+			"LB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
+	"hunchback4j": {
+		"name": "Hunchback HBK-4J", "short": "Hunchback 4J", "class": "Mittel", "tonnage": 50, "walk": 4, "heat_sinks": 14,
+		"image": "res://assets/mechs/hunchback.svg",
+		"zones": {
+			"KO": {"armor": 9, "comps": ["cockpit", "sensors", "life_support", "w_sl"]},
+			"MT": {"armor": 26, "rear": 5, "comps": ["gyro", "reactor"]},
+			"LT": {"armor": 20, "rear": 4, "comps": ["heat_sink", "heat_sink", "ammo_lrm10", "ammo_lrm10"]},
+			"RT": {"armor": 20, "rear": 4, "comps": ["w_lrm10", "w_lrm10", "w_ml", "w_ml", "w_ml"]},
+			"LA": {"armor": 16, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_ml"]},
+			"RA": {"armor": 16, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_ml"]},
+			"LB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
 	# --- Fahrzeuge (seit 1.3.0), Daten aus MegaMek (mm-data, vehicles/3039u) ---
+	"hunter": {
+		"name": "Hunter Leichter Unterstützungspanzer", "short": "Hunter", "class": "Fahrzeug", "tonnage": 35, "vehicle": true,
+		"motive": "tracked", "walk": 5, "heat_sinks": 10,
+		"image": "res://assets/vehicles/hunter.svg",
+		"zones": {
+			"VO": {"armor": 32, "comps": ["w_lrm20"]},
+			"LS": {"armor": 24, "comps": []},
+			"RS": {"armor": 24, "comps": []},
+			"HE": {"armor": 16, "comps": ["w_flamer", "ammo_lrm20", "ammo_lrm20"]},
+		},
+	},
 	"scorpion": {
 		"name": "Scorpion Leichter Panzer", "short": "Scorpion", "class": "Fahrzeug", "tonnage": 25, "vehicle": true,
 		"motive": "tracked", "walk": 4, "heat_sinks": 10,
@@ -2220,6 +2260,12 @@ const MECHS := {
 			"RO": {"armor": 2, "comps": []},
 		},
 	},
+	"inf_foot_laser": {
+		"name": "Fußzug (Lasergewehre)", "short": "Laserzug", "class": "Infanterie", "tonnage": 3, "vehicle": true,
+		"infantry": true, "motive": "foot", "walk": 1, "heat_sinks": 0, "power": 18,
+		"image": "res://assets/vehicles/inf_rifle.svg",
+		"zones": {"TR": {"armor": 0, "troopers": 28, "comps": ["w_inf_laser"]}},
+	},
 	"inf_rifle": {
 		"name": "Schützenzug (Gewehre)", "short": "Schützen", "class": "Infanterie", "tonnage": 3, "vehicle": true,
 		"infantry": true, "motive": "foot", "walk": 1, "heat_sinks": 0, "power": 16,
@@ -2265,7 +2311,7 @@ const MOTIVE_NAMES := {"tracked": "Kette", "wheeled": "Räder", "hover": "Luftki
 	"motorized": "motorisiert"}
 ## Seit 3.0.0: Infanterie und VTOL (eigene Listen, nicht unter den Fahrzeugen der Gegnerwahl)
 const VTOL_CHOICES := ["ferret", "warrior"]
-const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm"]
+const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser"]
 
 ## Seit 3.0.2: generisches Token für Einheiten ohne eigenes Bild (neue Mechs bekommen keins mehr)
 const GENERIC_IMAGE := "res://assets/mechs/_generic.svg"
@@ -2284,11 +2330,11 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher"]
+const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",
 	"hunchback", "hunchback4p", "hunchback4h", "enforcer", "trebuchet", "trebuchet5j", "griffin", "griffin1s", "wolverine", "wolverine6k", "wolverine6m", "shadowhawk", "shadowhawk2d", "shadowhawk2k", "kintaro", "dervish", "hoplite", "gladiator", "rifleman", "dragon", "dragon1c", "granddragon", "merlin", "ostsol",
 	"quickdraw", "ostroc", "catapult", "catapultc4", "thunderbolt", "thunderbolt5se", "crusader", "crusader3d", "jagermech", "archer", "archer2k", "cataphract", "warhammer", "warhammer6d", "warhammer6k", "grasshopper",
 	"marauder", "marauder3d", "orion", "orion1v", "hammerhands", "awesome", "awesome8t", "victor", "victor9a", "zeus", "charger", "charger1l", "strikermech", "battlemaster", "battlemaster1d", "stalker", "stalker3h", "cyclops", "longbow", "banshee", "banshee3q", "kingcrab", "annihilator", "imp", "atlas", "atlasrs",
-	"commando1d", "centurionah", "quickdraw5a", "crusader3k"]
+	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j"]

@@ -2558,7 +2558,7 @@ func _after_fight(c: Combat) -> Dictionary:
 		out["lines"].append("Pilot: " + pilot_text())
 		return out
 	# Seit 3.4.0: Ist der Hauptpilot ausgestiegen und der Kampf verloren, zählt das wie ein Rückzug
-	var bailed: bool = c.result != 0 and c.retreated != 0 and main_unit != null and main_unit.ejected
+	var bailed: bool = c.boss_uid < 0 and c.result != 0 and c.retreated != 0 and main_unit != null and main_unit.ejected
 	if bailed and not bool(cfg["retreat"]):
 		game_over = "Notausstieg: Du überlebst, aber ohne Sieg zahlt niemand. Deine Truppe löst sich auf."
 		return out

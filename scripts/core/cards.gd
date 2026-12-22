@@ -60,7 +60,7 @@ const CARDS := {
 	"hold": {"name": "Stellung halten", "phase": "move",
 		"pro": "Wenn du stehen bleibst: eigene Zielwerte −{n}.", "con": "Gegner −2 gegen dich."},
 	"situational": {"name": "Lagebild", "phase": "start",
-		"pro": "Müsste dein Team zuerst ziehen, zieht es diese Runde zuletzt.", "con": "Nächste Runde ziehst du nur 1 Karte."},
+		"pro": "Dieser Mech zieht und erklärt diese Runde zuletzt.", "con": "Nächste Runde ziehst du nur 1 Karte."},
 	"intercept": {"name": "Funk abhören", "phase": "weapons", "exhaust": true,
 		"pro": "Du siehst, worauf die Gegner in dieser Runde schießen.", "con": "Verbraucht bis Kampfende."},
 	# --- Nahkampf ---

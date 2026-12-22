@@ -30,7 +30,10 @@ var units: Array = []
 var human := [true, false]
 var turn := 0
 var phase := Phase.MOVEMENT
-## Initiative je Team: Summe aus Wurf und Bonus (seit 3.12.0); init_dice die reinen Würfe, init_mods die Boni
+## Feste UID-Reihenfolge je Runde. Die drei alten Arrays werden nur für laufende
+## Runden aus Spielständen bis 3.15.1 gelesen.
+var turn_order: Array = []
+var unit_rolls := {}
 var init_rolls := [0, 0]
 var init_dice := [0, 0]
 var init_mods := [0, 0]
@@ -40,7 +43,7 @@ var init_loser := 0
 ## Reihenfolge der Bewegung: Team je Bewegungsschritt
 var move_sequence: Array = []
 var move_slot := 0
-## Seit 3.12.0: welche Einheit in welchem Zug der Bewegungsphase gezogen hat (uid, -1 = noch nicht/ausgelassen)
+## Bewegliche Teilmenge von turn_order, vor 3.15.2 nur bereits ausgeführte Züge.
 var slot_uids: Array = []
 ## erklärte Angriffe der laufenden Phase
 var declarations: Array = []
@@ -123,6 +126,7 @@ var mission_failed := false
 var _cf_phase := PackedInt32Array()
 var _bld_pending := {}
 var prev_init_loser := 0
+var prev_turn_order: Array = []
 var _last_field := ""
 ## Seit 3.7.0: Zwangsrückzug nach Total Warfare je Team (nur KI-Teams), Einheiten, die schon zu Beginn
 ## kampfunfähig waren (vorbeschädigt), sind ausgenommen
@@ -482,7 +486,7 @@ func is_over() -> bool:
 	return result != -2
 
 
-## Team, das in der Bewegungsphase gerade eine Einheit ziehen muss (-1 = keines)
+## In älteren Spielständen steht die Einheit erst nach ihrem Zug fest.
 func _mark_slot(m: Mech) -> void:
 	while slot_uids.size() <= move_slot:
 		slot_uids.append(-1)
@@ -497,6 +501,7 @@ func mover_team() -> int:
 
 func can_move_now(m: Mech) -> bool:
 	return phase == Phase.MOVEMENT and not is_over() and mover_team() == m.team and _move_eligible(m) \
+		and (turn_order.is_empty() or slot_uids[move_slot] == m.uid) \
 		and not m.has_moved
 
 
@@ -504,6 +509,11 @@ func can_move_now(m: Mech) -> bool:
 func pending_human_units() -> Array:
 	var out: Array = []
 	if is_over():
+		return out
+	if phase in [Phase.WEAPONS, Phase.PHYSICAL] and not turn_order.is_empty():
+		var next := next_declarer()
+		if next != null and human[next.team]:
+			out.append(next)
 		return out
 	for u in units:
 		var m: Mech = u
@@ -553,21 +563,56 @@ static func unit_init(m: Mech) -> int:
 	return v
 
 
-## Bonus eines Teams: Durchschnitt der Initiativewerte seiner kampffähigen Einheiten (abgerundet) und der feste Bonus
-func team_init_mod(team: int) -> int:
-	var sum := 0
-	var n := 0
+## Kleine Summen legen zuerst fest. Ein unabhängiges Los entscheidet Gleichstände.
+func _roll_order() -> void:
+	turn_order = []
+	unit_rolls = {}
 	for u in units:
 		var m: Mech = u
-		if m.team != team or m.is_out() or m.has_meta("reserve_wait"):
+		if m.is_out():
 			continue
-		sum += unit_init(m)
-		n += 1
-	var avg := sum / n if n > 0 else 0
-	return avg + int(init_bonus[team]) if team < init_bonus.size() else avg
+		var die := _roll()
+		var bonus := unit_init(m) + (int(init_bonus[m.team]) if m.team < init_bonus.size() else 0)
+		unit_rolls[m.uid] = {"die": die, "bonus": bonus, "total": die + bonus, "tie": rng.randi()}
+		turn_order.append(m.uid)
+	turn_order.sort_custom(func(a, b):
+		var x: Dictionary = unit_rolls[a]
+		var y: Dictionary = unit_rolls[b]
+		return x.total < y.total if x.total != y.total else x.tie < y.tie)
+	_set_move_order()
 
 
-## Rechnung einer Seite für Banner und Bericht: „Wurf 11 + Bonus 3 = 14“
+func _set_move_order() -> void:
+	move_sequence = []
+	move_slot = 0
+	slot_uids = []
+	for uid in turn_order:
+		var m := unit(uid)
+		if _move_eligible(m):
+			slot_uids.append(uid)
+			move_sequence.append(m.team)
+	init_loser = move_sequence.front() if not move_sequence.is_empty() else 0
+
+
+func next_declarer() -> Mech:
+	for uid in turn_order:
+		var m := unit(uid)
+		if m.declared or not m.can_act():
+			continue
+		if phase == Phase.PHYSICAL and physical_options(m).is_empty():
+			continue
+		return m
+	return null
+
+
+func initiative_line(m: Mech) -> String:
+	var r: Dictionary = unit_rolls.get(m.uid, {})
+	if r.is_empty():
+		return m.label
+	return "%s · %d %+d = %d" % [m.label, r.die, r.bonus, r.total]
+
+
+## Nur für die laufende Runde eines älteren Spielstands.
 func init_calc(team: int) -> String:
 	if int(init_mods[team]) == 0:
 		return "Wurf %d" % init_dice[team]
@@ -575,8 +620,11 @@ func init_calc(team: int) -> String:
 
 
 func initiative_text() -> String:
-	var t := "Initiative: %s %d (%s), %s %d (%s) → %s zieht zuerst" % [team_names[0], init_rolls[0], init_calc(0),
-		team_names[1], init_rolls[1], init_calc(1), team_names[init_loser]]
+	var t := "Initiative · "
+	if not turn_order.is_empty():
+		t += " → ".join(turn_order.map(func(uid): return initiative_line(unit(uid))))
+	else:
+		t += "%s %s · %s %s" % [team_names[0], init_calc(0), team_names[1], init_calc(1)]
 	if env != "normal":
 		t += " · " + Defs.ENV[env]["name"]
 	if map != null and map.any_fire():
@@ -900,8 +948,8 @@ func move_check(m: Mech) -> String:
 		return "%s hat sich schon bewegt." % m.label
 	if not _move_eligible(m):
 		return "%s kann sich nicht bewegen." % m.label
-	if mover_team() != m.team:
-		return "%s ist gerade nicht am Zug." % team_names[m.team]
+	if not can_move_now(m):
+		return "%s ist gerade nicht am Zug." % m.label
 	return ""
 
 
@@ -909,6 +957,8 @@ func move_check(m: Mech) -> String:
 func eject_check(m: Mech) -> String:
 	if m == null or m.vehicle or m.infantry:
 		return "Nur aus einem BattleMech kann man aussteigen."
+	if boss_uid >= 0 and team_units(m.team, true).size() <= 1:
+		return "Im Bosskampf kann die letzte Einheit nicht aussteigen."
 	if not human[m.team]:
 		return ""
 	if not can_move_now(m):
@@ -1119,6 +1169,8 @@ func set_twist(m: Mech, t: int) -> String:
 
 ## Angriff erklären. assignments: Waffen-Key -> Ziel-uid. Leer = kein Angriff.
 func declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> String:
+	if phase == Phase.WEAPONS and not turn_order.is_empty() and m != next_declarer():
+		return "Diese Einheit ist nicht an der Reihe."
 	begin_input()
 	var err := _declare_attacks(m, primary_uid, assignments)
 	if err == "":
@@ -1815,6 +1867,8 @@ func _add_pilot_diff(parts: Array, m: Mech, t: Mech) -> void:
 ## Nahkampf erklären: keys aus physical_options. Tritt oder Stoßen schließen alles andere aus,
 ## zwei Faustschläge mit verschiedenen Armen sind erlaubt.
 func declare_physical(m: Mech, keys: Array) -> String:
+	if phase == Phase.PHYSICAL and not turn_order.is_empty() and m != next_declarer():
+		return "Diese Einheit ist nicht an der Reihe."
 	begin_input()
 	var err := _declare_physical(m, keys)
 	if err == "":
@@ -2074,6 +2128,7 @@ func _displace(u: Mech, dir: int, why: String) -> bool:
 # =====================================================================
 
 func _start_turn() -> void:
+	prev_turn_order = turn_order
 	prev_activation = activation
 	prev_init_loser = init_loser
 	activation = []
@@ -2102,39 +2157,18 @@ func _start_turn() -> void:
 			m.heat_gen += m.fx["extra_heat"]
 	_arrive_reserves()
 	_cf_phase = map.cf.duplicate()
-	# Seit 3.12.0: Wurf + Bonus (Gewichtsklasse und Pilot im Schnitt, dazu Ehre); Gleichstand wird neu gewürfelt
-	init_mods = [team_init_mod(0), team_init_mod(1)]
-	while true:
-		init_dice = [_roll(), _roll()]
-		init_rolls = [init_dice[0] + init_mods[0], init_dice[1] + init_mods[1]]
-		if init_rolls[0] != init_rolls[1]:
-			break
-	init_loser = 0 if init_rolls[0] < init_rolls[1] else 1
+	_roll_order()
 	_log("══ Zug %d ══ %s" % [turn, initiative_text()])
 	if turn == 1:
 		for t in rival_intro:
 			_log(t)
-	var counts := [0, 0]
 	for u in units:
 		var m: Mech = u
-		if _move_eligible(m):
-			counts[m.team] += 1
-		elif not m.is_out():
+		if not _move_eligible(m) and not m.is_out():
 			var why := "abgeschaltet" if m.shutdown else ("Pilot bewusstlos" if m.unconscious else "bewegungsunfähig")
 			_log("%s kann sich nicht bewegen (%s)." % [m.label, why])
-	move_sequence = build_move_sequence(init_loser, counts)
-	move_slot = 0
-	slot_uids = []
 	_draw_cards()
 	_boss_turn_start()
-
-
-func _move_counts() -> Array:
-	var counts := [0, 0]
-	for u in units:
-		if _move_eligible(u):
-			counts[(u as Mech).team] += 1
-	return counts
 
 
 # =====================================================================
@@ -2291,8 +2325,8 @@ func card_check(m: Mech, index: int) -> String:
 			if not salvage_allowed or salvage_window:
 				return "Kein weiteres Bergungsfenster in diesem Einsatz."
 		"situational":
-			if init_loser != m.team:
-				return "Dein Team zieht ohnehin zuletzt."
+			if not turn_order.has(m.uid) or not slot_uids.has(m.uid) or turn_order.back() == m.uid:
+				return "Diese Einheit kann ihren Zug nicht weiter aufschieben."
 		"headshot":
 			var any := false
 			for e in enemies_of(m):
@@ -2399,12 +2433,11 @@ func play_card(m: Mech, index: int) -> String:
 			m.fx["hold"] = true
 			m.fx["hold_v"] = cv(m, id)
 		"situational":
-			init_loser = 1 - m.team
-			move_sequence = build_move_sequence(init_loser, _move_counts())
-			move_slot = 0
-			slot_uids = []
+			turn_order.erase(m.uid)
+			turn_order.append(m.uid)
+			_set_move_order()
 			deck_holder(m).fx_next["draw_one"] = true
-			_log("  Lagebild: %s zieht zuerst." % team_names[init_loser])
+			_log("  Lagebild: %s zieht und erklärt zuletzt." % m.label)
 		"intercept":
 			var lines: Array = []
 			for dd in declarations:
@@ -2484,27 +2517,6 @@ func _boss_turn_start() -> void:
 	_boss_cond = cond
 
 
-## Bewegungsreihenfolge: abwechselnd, der Verlierer der Initiative zuerst. Hat ein Team
-## mehr Einheiten, zieht es pro Schritt so viele, wie es das Verhältnis (abgerundet) ergibt;
-## übrig gebliebene Einheiten ziehen am Ende.
-static func build_move_sequence(loser: int, counts: Array) -> Array:
-	var seq: Array = []
-	var big := 0 if counts[0] >= counts[1] else 1
-	var per := [1, 1]
-	if counts[1 - big] > 0:
-		per[big] = maxi(1, counts[big] / counts[1 - big])
-	var rem: Array = counts.duplicate()
-	var side := loser
-	while rem[0] + rem[1] > 0:
-		if rem[side] > 0:
-			var n: int = rem[side] if rem[1 - side] == 0 else mini(per[side], rem[side])
-			for i in n:
-				seq.append(side)
-			rem[side] -= n
-		side = 1 - side
-	return seq
-
-
 ## Lässt die KI handeln und schaltet Phasen weiter, bis eine Eingabe des Spielers nötig ist.
 ## Seit 3.0.2: anhalten, wenn im neuen Zug zuerst die KI zieht und ein Mensch mitspielt
 func _should_hold() -> bool:
@@ -2541,7 +2553,7 @@ func _advance_loop() -> void:
 				var team: int = move_sequence[move_slot]
 				var cands: Array = []
 				for u in team_units(team, true):
-					if _move_eligible(u) and not (u as Mech).has_moved:
+					if can_move_now(u):
 						cands.append(u)
 				if cands.is_empty():
 					move_slot += 1
@@ -2551,25 +2563,13 @@ func _advance_loop() -> void:
 				cands.sort_custom(func(x, y): return (x as Mech).walk_mp() < (y as Mech).walk_mp())
 				ai_move(cands[0])
 			Phase.WEAPONS:
-				for u in units:
-					var m: Mech = u
-					if not human[m.team] and m.can_act() and not m.declared:
-						ai_declare_weapons(m)
-				if not pending_human_units().is_empty():
+				if _advance_declarations():
 					return
 				_resolve_weapons()
 				_resolve_psrs()
 				_begin_physical()
 			Phase.PHYSICAL:
-				for u in units:
-					var m: Mech = u
-					if m.declared or not m.can_act():
-						continue
-					if physical_options(m).is_empty():
-						m.declared = true
-					elif not human[m.team]:
-						ai_declare_physical(m)
-				if not pending_human_units().is_empty():
+				if _advance_declarations():
 					return
 				_resolve_physical()
 				_resolve_psrs()
@@ -2588,6 +2588,29 @@ func _advance_loop() -> void:
 					return
 			Phase.OVER:
 				return
+
+
+## Erklärungen folgen der Initiative. Der Schaden bleibt je Phase gleichzeitig.
+## Alte Spielstände beenden ihre laufende Runde in der alten Reihenfolge.
+func _advance_declarations() -> bool:
+	var waiting := false
+	var order := turn_order if not turn_order.is_empty() else units.map(func(m): return m.uid)
+	for uid in order:
+		var m := unit(uid)
+		if m.declared or not m.can_act():
+			continue
+		if phase == Phase.PHYSICAL and physical_options(m).is_empty():
+			m.declared = true
+			continue
+		if human[m.team]:
+			if not turn_order.is_empty():
+				return true
+			waiting = true
+		elif phase == Phase.WEAPONS:
+			ai_declare_weapons(m)
+		else:
+			ai_declare_physical(m)
+	return waiting
 
 
 func _begin_weapons() -> void:
@@ -2637,7 +2660,7 @@ func reactor_text(m: Mech) -> String:
 	var t := "Reaktor %d/3: +%d Hitze je Runde · stehend ohne Feuer nächster Zug ≈ %d" % [m.reactor_hits(), f["reactor"], f["idle"]]
 	# Schon im Stehen steigt die Hitze, oder nächsten Zug steht auch ohne Feuer eine Abschaltprobe an
 	if f["reactor"] > f["diss"] or f["idle"] >= Defs.SHUTDOWN_CHECKS[-1][0]:
-		t += "\n⚠ Abschalten droht auch im Stehen. Rückzug erwägen."
+		t += "\n⚠ Abschalten droht auch im Stehen." + (" Rückzug erwägen." if boss_uid < 0 else "")
 	return t
 
 
@@ -3878,12 +3901,15 @@ func report_pages() -> Array:
 					l = "  ↳ " + l
 					break
 		by_unit[o].append(l)
-	var order: Array = (prev_activation if cut < lines.size() else activation).duplicate()
-	var loser := prev_init_loser if cut < lines.size() else init_loser
-	for team in [loser, 1 - loser]:
-		for u in team_units(team):
-			if not order.has((u as Mech).uid):
-				order.append((u as Mech).uid)
+	var order: Array = (prev_turn_order if cut < lines.size() else turn_order).duplicate()
+	if order.is_empty():
+		# Kompatibilität mit alten Aktivierungslisten ohne Einzelinitiative.
+		order = (prev_activation if cut < lines.size() else activation).duplicate()
+		var loser := prev_init_loser if cut < lines.size() else init_loser
+		for team in [loser, 1 - loser]:
+			for u in team_units(team):
+				if not order.has((u as Mech).uid):
+					order.append((u as Mech).uid)
 	var pages: Array = []
 	for uid in order:
 		if by_unit.has(uid):
@@ -3906,7 +3932,7 @@ func retreat_check(team: int) -> String:
 		return "Das Gefecht ist vorbei."
 	if not human[team]:
 		return "Dieses Team steuert die KI."
-	if boss_uid >= 0 and unit(boss_uid) != null and unit(boss_uid).team != team:
+	if boss_uid >= 0:
 		return "%s lässt dich nicht entkommen. Hier gibt es keinen Rückzug." % (boss_name if boss_name != "" else "Der Boss")
 	return ""
 
