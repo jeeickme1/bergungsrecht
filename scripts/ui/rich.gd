@@ -5,7 +5,7 @@ class_name Rich
 
 const ICON_DIR := "res://assets/icons/"
 const WEAPON_ICON := {
-	"w_sl": "w_laser1", "w_ml": "w_laser2", "w_ll": "w_laser3", "w_ppc": "w_ppc",
+	"w_cl_er": "w_laser1", "w_cl_pulse": "w_laser2", "w_sl": "w_laser1", "w_ml": "w_laser2", "w_ll": "w_laser3", "w_ppc": "w_ppc",
 	"w_ac2": "w_ac", "w_ac5": "w_ac", "w_ac10": "w_ac", "w_ac20": "w_ac", "w_mg": "w_mg",
 	"w_srm2": "w_srm", "w_srm4": "w_srm", "w_srm6": "w_srm",
 	"w_lrm5": "w_lrm", "w_lrm10": "w_lrm", "w_lrm15": "w_lrm", "w_lrm20": "w_lrm",

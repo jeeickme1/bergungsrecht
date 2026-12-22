@@ -117,6 +117,10 @@ var hold_by := -1
 var mission := ""
 var target_uid := -1
 var objectives: Array = []
+var rescue_uid := -1
+var convoy_leg := 0
+var convoy_hits := 0
+var occupied_rounds := 0
 var hold_area: Array = []
 var hold_turns := 0
 ## Gegner, die erst später kommen: [[Zug, Mech]]
@@ -204,6 +208,10 @@ func setup_custom(seed_value: int, mechs_a: Array, mechs_b: Array, human_flags :
 	mission = opts.get("mission", "")
 	target_uid = -1
 	objectives = []
+	rescue_uid = -1
+	convoy_leg = 0
+	convoy_hits = 0
+	occupied_rounds = 0
 	hold_area = []
 	hold_turns = 0
 	reserves = []
@@ -327,11 +335,13 @@ func building_absorb(p: Vector2i) -> int:
 	return ceili(base / 10.0)
 
 
-const MISSION_NAMES := {"assassinate": "Attentat", "recon": "Aufklärung", "hold": "Stellung halten"}
+const MISSION_NAMES := {"escort": "Geleit", "evac": "Evakuierung", "sabotage": "Sabotage", "defense": "Basisverteidigung", "assassinate": "Attentat", "recon": "Aufklärung", "hold": "Stellung halten"}
 
 
 ## Kurzer Stand des Auftrags für Kopfzeile und Protokoll ("" ohne Sonderauftrag)
 func mission_text() -> String:
+	if Act3.BRIEF.has(mission):
+		return Act3.BRIEF[mission]
 	match mission:
 		"assassinate":
 			var t := unit(target_uid)
@@ -357,6 +367,16 @@ func mission_text() -> String:
 ## Kurzfassung für die Kopfzeile
 func mission_short() -> String:
 	match mission:
+		"escort":
+			return "Geleit %d/4 · Abstand ≤ 2 · Schäden %d/2" % [convoy_leg, convoy_hits]
+		"evac":
+			if rescue_uid >= 0:
+				return "%s · Verletzte zum unteren Rand bringen" % unit(rescue_uid).label
+			return "Evakuierung · Verletzte am Kreuz abholen"
+		"sabotage":
+			return "Sender %d/2 · Auf oder neben den Zielen halten" % objectives.filter(func(o): return o.done).size()
+		"defense":
+			return "Voss · Besetzung %d/2 · Lehnert ausschalten" % occupied_rounds
 		"assassinate":
 			var t := unit(target_uid)
 			return "Attentat: Ziel %s (rotes Fadenkreuz)" % (t.label if t != null else "?")
@@ -375,6 +395,70 @@ func mission_short() -> String:
 					inside = true
 			return "Halten: Runde %d/%d, eigene Einheit im gelben Gebiet: %s" % [maxi(1, turn), hold_turns, "ja" if inside else "nein"]
 	return ""
+
+
+func _finish_objective(won: bool, text: String) -> void:
+	if result != -2:
+		return
+	result = 0 if won else 1
+	phase = Phase.OVER
+	mission_failed = not won
+	result_text = text
+	_log("═══ %s ═══" % text)
+
+
+func _field_action(m: Mech) -> void:
+	if m.team != 0 or m.is_out() or objectives.is_empty() or result != -2:
+		return
+	if mission == "sabotage":
+		for o in objectives:
+			if not o.done and HexMap.distance(m.pos, o.pos) <= 1:
+				o.done = true
+				mission_credit[m.uid] = true
+				_log("%s sprengt einen Sender." % m.label)
+		if objectives.all(func(o): return o.done):
+			_finish_objective(true, "Beide Sender zerstört. Die Lanze zieht ab.")
+	elif mission == "evac":
+		if rescue_uid < 0 and HexMap.distance(m.pos, objectives[0].pos) <= 1:
+			rescue_uid = m.uid
+			objectives[0].done = true
+			mission_credit[m.uid] = true
+			_log("%s nimmt die Verletzten auf." % m.label)
+		if rescue_uid == m.uid and m.pos.y == map.height - 1:
+			_finish_objective(true, "Die Verletzten sind in Sicherheit.")
+
+
+func _contract_round() -> void:
+	if result != -2 or mission not in ["defense", "escort"]:
+		return
+	var friends := team_units(0, true)
+	var foes := team_units(1, true)
+	if friends.is_empty() or foes.is_empty():
+		return
+	if mission == "defense":
+		var guarded := friends.any(func(u): return hold_area.has(u.pos))
+		var invaded := foes.any(func(u): return hold_area.has(u.pos))
+		occupied_rounds = occupied_rounds + 1 if invaded and not guarded else 0
+		if occupied_rounds == 1:
+			_log("Alarm! Die Werkstatt muss bis zum nächsten Rundenende befreit werden.")
+		if occupied_rounds >= 2:
+			_finish_objective(false, "Haus Kurita hat die Werkstatt besetzt.")
+	elif convoy_leg < objectives.size():
+		var marker: Dictionary = objectives[convoy_leg]
+		for guard in friends:
+			if HexMap.distance(guard.pos, marker.pos) <= 2:
+				mission_credit[guard.uid] = true
+				marker.done = true
+				convoy_leg += 1
+				_log("%s sichert den Konvoi · Etappe %d." % [guard.label, convoy_leg])
+				if convoy_leg == objectives.size():
+					_finish_objective(true, "Der Konvoi hat den Pass erreicht.")
+				return
+		if foes.any(func(u): return HexMap.distance(u.pos, marker.pos) <= 1):
+			convoy_hits += 1
+			_log("Der ungeschützte Transporter wurde getroffen.")
+			if convoy_hits >= 2:
+				_finish_objective(false, "Der Konvoi ist verloren.")
 
 
 func _recon_check(m: Mech) -> void:
@@ -693,6 +777,8 @@ func attack_tn(a: Mech, t: Mech, w: Dictionary, primary_uid := -1, los: Dictiona
 	if not submerged(a) and zone_underwater(a, w["zone"]):
 		return _no("unter Wasser", "Waffe im Bein unter Wasser")
 	var parts: Array = [["Schütze", a.gunnery_base()]]
+	if w["id"] == "w_cl_pulse":
+		parts.append(["Pulslaser", -2 * Defs.STEP])
 	var labels := ["Kurze Reichweite", "Mittlere Reichweite", "Weite Reichweite"]
 	parts.append(["%s (%d Felder)" % [labels[rb], d], Defs.RANGE_MOD[rb]])
 	if rb == 2 and a.has_trait("scharfschuetze"):
@@ -1079,6 +1165,7 @@ func _do_move(m: Mech, mode: int, pos: Vector2i, facing: int) -> bool:
 			m.pending_psr.append(["Geröll betreten", Defs.RUBBLE_PSR])
 	_resolve_psrs()
 	_recon_check(m)
+	_field_action(m)
 	return true
 
 
@@ -2787,7 +2874,9 @@ func _end_phase() -> void:
 	_nemesis_check()
 	_withdraw_check()
 	_hold_check()
-	_stalemate_check()
+	_contract_round()
+	if result == -2:
+		_stalemate_check()
 
 
 ## Seit 3.7.0: Zwangsrückzug (Total Warfare S. 258). Kampfunfähige Einheiten eines KI-Teams ziehen sich
@@ -3049,6 +3138,10 @@ func _check_end() -> bool:
 	if result != -2:
 		phase = Phase.OVER
 		return true
+	if mission == "evac" and rescue_uid >= 0 and unit(rescue_uid).is_out():
+		objectives[0] = {"pos": unit(rescue_uid).pos, "done": false}
+		rescue_uid = -1
+		_log("Träger ausgefallen · Verletzte erneut aufnehmen!")
 	var alive := [team_units(0, true).size(), team_units(1, true).size() + reserves.size()]
 	var tgt := unit(target_uid)
 	if mission == "assassinate" and tgt != null and tgt.is_out() and alive[0] > 0:
@@ -3464,11 +3557,15 @@ func ai_best_move(m: Mech, in_weight := 0.5, pull := 0.0) -> Dictionary:
 						best_out = maxf(best_out, melee_val)
 			var score := best_out - in_weight * incoming - (0.06 + 0.15 * mini(quiet_turns, 4) + pull) * near - psr_risk
 			# Seit 3.0.2: Stellung halten, die Gegner drängen ins gelbe Gebiet, je später, desto stärker
-			if mission == "hold" and m.team == 1 and not hold_area.is_empty():
+			if mission in ["hold", "defense"] and m.team == 1 and not hold_area.is_empty():
 				var dh := 999
 				for hp in hold_area:
 					dh = mini(dh, HexMap.distance(p, hp))
 				score -= (0.15 + 0.35 * clampf(float(turn) / maxf(1.0, hold_turns), 0.0, 1.0)) * maxi(0, dh - 1)
+				if mission == "defense":
+					score += 2.8 if dh == 0 else -0.5 * dh
+			if mission == "escort" and m.team == 1 and convoy_leg < objectives.size():
+				score -= 0.5 * HexMap.distance(p, objectives[convoy_leg].pos)
 			score -= 0.3 * maxi(0, m.heat + mh - m.cooling())
 			# Seit 3.9.0: brennende Felder meiden
 			if map.burning(p):
@@ -3563,7 +3660,7 @@ func _ai_declare_weapons(m: Mech) -> void:
 					if r["side"] == S.REAR:
 						ev *= 1.3
 					# Seit 3.0.2: Stellung halten, wer im gelben Gebiet steht, wird zuerst beschossen
-					if mission == "hold" and m.team == 1 and hold_area.has(t.pos):
+					if mission in ["hold", "defense"] and m.team == 1 and hold_area.has(t.pos):
 						ev *= 1.5
 					if bestw.is_empty() or ev > bestw["ev"]:
 						bestw = {"key": w["key"], "t": t.uid, "ev": ev, "heat": wd["heat"]}

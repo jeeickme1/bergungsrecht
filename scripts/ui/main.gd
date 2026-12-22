@@ -233,8 +233,17 @@ func _show_office() -> void:
 	var meta := Meta.load_meta()
 	ov.honor = meta.honor
 	ov.crest = meta.crest
-	ov.trophies = meta.hall.slice(0, OfficeView.TROPHY_SLOTS.size()).map(func(h):
-		return "gold" if String(h.get("end", "")) == "Karriere abgeschlossen" else ("silver" if int(h.get("act", 1)) >= 2 else "bronze"))
+	var saved := Career.new()
+	if saved.load_game() and saved.act == 3 and saved.game_over == "":
+		ov.base_levels = saved.home.levels
+	for h in meta.hall:
+		if ov.trophies.size() >= OfficeView.TROPHY_SLOTS.size():
+			break
+		var stage := int(h.get("act", 1))
+		if h.get("end", "") == "Karriere abgeschlossen":
+			ov.trophies.append("gold" if stage == 3 else "silver")
+		elif stage >= 2:
+			ov.trophies.append("silver" if stage == 3 else "bronze")
 	ov.version = str(ProjectSettings.get_setting("application/config/version", ""))
 	menu_layer.add_child(ov)
 	# Kasten unten: was das gewählte Teil tut
@@ -2070,7 +2079,11 @@ func _on_retreat() -> void:
 	vb.add_child(t)
 	var txt := "Das Gefecht gilt als verloren."
 	if career_mode:
-		txt = "Keine Belohnung, keine Bergung. Mech und Pilot behalten ihren Schaden. Die Begegnung zählt für die nächste Rate. Kein Game Over."
+		txt = "Keine Belohnung, keine Bergung. Mech und Pilot behalten ihren Schaden. Die Begegnung zählt für die nächste Rate."
+		if career_ui.career.act == 3:
+			txt = "Pflichtauftrag abgebrochen. Du verlierst den Sold und die Bergung dieses Einsatzes, Ruf und die Vertragsprämie."
+		if not career_ui.career.cfg["retreat"]:
+			txt += " Der Rückzug beendet diese Karriere."
 	var l := _label("%s bricht den Kampf ab. %s" % [combat.team_names[team], txt], 19)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(628, 0)

@@ -187,7 +187,7 @@ static func honor_for(k: Career) -> Array:
 	var lines: Array = []
 	var pts := 0.0
 	# Seit 3.12.0: weniger Ehre je Lauf (Stationen ½, Siege 1), mehr für geschaffte Akte
-	var rows := k.visited.size() if k.act == 1 else Career.ROWS + k.visited.size()
+	var rows := (k.act - 1) * Career.ROWS + k.visited.size()
 	pts += rows * STATION_HONOR
 	lines.append("Stationen: %d × ½" % rows)
 	pts += k.wins * WIN_HONOR
@@ -199,12 +199,15 @@ static func honor_for(k: Career) -> Array:
 	if el > 0:
 		pts += el * 2
 		lines.append("Elite-Siege: %d × 2" % el)
-	if k.act == 2 or (k.act == 1 and k.act_done):
+	if k.act >= 2 or (k.act == 1 and k.act_done):
 		pts += ACT1_HONOR
 		lines.append("Akt I geschafft: %d" % ACT1_HONOR)
-	if k.act == 2 and k.act_done:
+	if k.act > 2 or (k.act == 2 and k.act_done):
 		pts += ACT2_HONOR
 		lines.append("Akt II geschafft: %d" % ACT2_HONOR)
+	if k.act == 3 and k.act_done:
+		pts += 60
+		lines.append("Ruhestand · 60 Ehre")
 	var preset: String = k.flags.get("preset", "normal")
 	var f: float = PRESET_FACTOR.get(preset, 1.0)
 	var total := int(round(pts * f))

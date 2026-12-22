@@ -26,6 +26,7 @@ const TROPHY_SLOTS := [Vector2(591, 693), Vector2(662, 693), Vector2(591, 792), 
 var has_save := false
 ## Pokale: je Lauf der Ehrenhalle "gold", "silver" oder "bronze" (höchstens 8)
 var trophies: Array = []
+var base_levels := {}
 var honor := 0
 ## Seit 3.12.0: Wappen der Truppe auf der Brust des Mechs im Hangar
 var crest := ""
@@ -122,6 +123,16 @@ func _draw() -> void:
 			draw_circle(top, 7 * s, Color(1.0, 0.92, 0.65, 0.9))
 	if crest != "":
 		CrestDraw.paint(self, img_to_screen(Vector2(372, 330)), 36 * s, crest)
+	if not base_levels.is_empty():
+		var i := 0
+		for id in HomeBase.MODULES:
+			var p := img_to_screen(Vector2(155 + i * 102, 488))
+			draw_rect(Rect2(p - Vector2(49, 17) * s, Vector2(98, 42) * s), Color("101b21", 0.94))
+			_text_c(font, HomeBase.MODULES[id][0].left(9), p, maxi(10, int(13 * s)), Color("ffce79"))
+			for j in 3:
+				var col := Color("78dfb9") if j < int(base_levels.get(id, 0)) else Color("495563")
+				draw_rect(Rect2(p + Vector2(-33 + 23 * j, 9) * s, Vector2(19, 6) * s), col)
+			i += 1
 	# Pokale in der Vitrine und die Ehre auf dem Schild
 	for i in mini(trophies.size(), TROPHY_SLOTS.size()):
 		_draw_trophy(img_to_screen(TROPHY_SLOTS[i]), s, String(trophies[i]))

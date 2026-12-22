@@ -434,7 +434,10 @@ func _draw_mission_area(font: Font) -> void:
 		draw_colored_polygon(pts, Color(1.0, 0.85, 0.2, 0.22))
 		pts.append(pts[0])
 		draw_polyline(pts, Color(1.0, 0.85, 0.2, 0.85), 2.0)
-	for o in combat.objectives:
+	for index in combat.objectives.size():
+		var o: Dictionary = combat.objectives[index]
+		if combat.mission == "evac" and o.done:
+			continue
 		var c := hex_center(o["pos"])
 		var r := _s * 0.62
 		var dia := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)])
@@ -442,7 +445,17 @@ func _draw_mission_area(font: Font) -> void:
 		draw_polyline(dia, Color(0, 0, 0, 0.8), 5.0)
 		draw_polyline(dia, col, 3.0)
 		var fs := int(clampf(_s * 0.6, 10, 20))
-		draw_string(font, c + Vector2(-r, fs * 0.36), "✓" if o["done"] else "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, col)
+		var mark := "✓" if o.done else "?"
+		if not o.done:
+			match combat.mission:
+				"evac": mark = "+"
+				"sabotage": mark = "!"
+				"escort":
+					mark = str(index + 1)
+					if index == combat.convoy_leg:
+						draw_rect(Rect2(c - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), Color("ffb703"))
+						col = Color.BLACK
+		draw_string(font, c + Vector2(-r, fs * 0.36), mark, HORIZONTAL_ALIGNMENT_CENTER, r * 2, fs, col)
 
 
 ## Seit 2.5.0: Attentat, das Ziel trägt ein rotes Fadenkreuz

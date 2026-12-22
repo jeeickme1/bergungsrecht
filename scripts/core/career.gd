@@ -85,6 +85,7 @@ const WORKSHOP_ONLY := ["reactor", "gyro", "cockpit", "sensors", "life_support"]
 
 ## Komponenten: [Gewicht in t, Verkaufswert am Schwarzmarkt, Reparatur/Ersatz in der Werkstatt]
 const PARTS := {
+	"w_cl_er": [0.5, 8000, 6500], "w_cl_pulse": [2.0, 18000, 14000],
 	"w_sl": [0.5, 2000, 1500], "w_ml": [1.0, 5000, 4000], "w_ll": [5.0, 12000, 10000],
 	"w_ppc": [7.0, 20000, 16000], "w_ac5": [8.0, 12000, 10000], "w_ac2": [6.0, 10000, 8000], "w_ac10": [12.0, 18000, 15000],
 	"w_ac20": [14.0, 25000, 20000], "w_mg": [0.5, 1000, 800], "w_srm2": [1.0, 2000, 1500],
@@ -328,6 +329,8 @@ var act_done := false
 ## Seit 3.0.0: Akt (1 oder 2) und der gewählte Weg in Akt II ("creditor" oder "rebel")
 var act := 1
 var act2_path := ""
+var home: Dictionary = {}
+const LEGACY := "user://vermaechtnis.save"
 ## Laufendes Gefecht: Station und Gegner
 var pending_fight: Dictionary = {}
 ## Seit 3.1.0: Stand des laufenden Gefechts (Snapshot), damit es nach einem Neustart weiterläuft
@@ -381,6 +384,7 @@ func new_game(seed_value := -1, config: Dictionary = {}) -> void:
 	game_over = ""
 	act_done = false
 	act = 1
+	home = {}
 	act2_path = ""
 	pending_fight = {}
 	combat_snap = {}
@@ -799,7 +803,7 @@ func lance_strength(potential := false) -> float:
 	var v := 0.0
 	for e in lance():
 		var m := Mech.from_state(hangar[e[1]])
-		v += unit_strength(m.tonnage, 1.0 if potential else m.condition(), int(pilots[e[0]]["gunnery"]))
+		v += unit_strength(Defs.MECHS[m.id].get("power", m.tonnage), 1.0 if potential else m.condition(), int(pilots[e[0]]["gunnery"]))
 	return maxf(v, 20.0)
 
 
@@ -838,6 +842,10 @@ func wages() -> int:
 	return int(round(w * float(cfg["wages"]) / 500.0)) * 500
 
 
+func pay_period() -> String:
+	return "Vertrag" if act == 3 else "Rate"
+
+
 ## Lohn eines Piloten je Rate nach den Einstellungen
 func pilot_wage() -> int:
 	return int(round(PILOT_WAGE * float(cfg["wages"]) / 500.0)) * 500
@@ -856,10 +864,13 @@ func job_len(base: int) -> int:
 
 ## Preisfaktor für Reparaturen: Einstellung, seit 3.12.0 mit Ehrenbaum „Werkstattrabatt“ (−10 %)
 func repair_factor() -> float:
-	return float(cfg["repair"]) * (0.9 if int(meta_bon.get("rabatt", 0)) > 0 else 1.0)
+	var discount := 0.15 * mini(2, HomeBase.level(self, "shop"))
+	return (1.0 - discount) * float(cfg["repair"]) * (0.9 if int(meta_bon.get("rabatt", 0)) > 0 else 1.0)
 
 
 func hangar_upgrade_price() -> int:
+	if act == 3:
+		return -1
 	var step := (hangar_slots - HANGAR_BASE) / HANGAR_STEP
 	return HANGAR_PRICES[step] if step < HANGAR_PRICES.size() else -1
 
@@ -885,7 +896,7 @@ func hire_staff(kind: String) -> String:
 	_book(-int(d["hire"]), "Personal")
 	staff[kind] = int(staff.get(kind, 0)) + 1
 	save()
-	return "%s angeworben für %s. Lohn %s je Rate." % [d["name"], money(d["hire"]), money(d["wage"])]
+	return "%s angeworben für %s. Lohn %s je %s." % [d["name"], money(d["hire"]), money(d["wage"]), pay_period()]
 
 
 func dismiss_staff(kind: String) -> String:
@@ -916,6 +927,8 @@ func pilot_offers(n: Dictionary) -> Array:
 
 ## Nachwuchs aus der eigenen Truppe. Keine Ablöse, regulärer Sold ab der nächsten Rate.
 func can_recruit(hi: int) -> bool:
+	if act == 3 and pilots.size() >= HomeBase.capacity(self):
+		return false
 	if hi < 0 or hi >= hangar.size() or hi == active or not pending_fight.is_empty():
 		return false
 	var pi := pilot_of(hi)
@@ -927,7 +940,9 @@ func recruit(hi: int) -> String:
 		return "Dieser Platz ist nicht frei."
 	var number := int(flags.get("recruits", 0)) + 1
 	flags["recruits"] = number
-	var p := new_pilot("Rekrut-%02d" % number, PILOT["green"][1], PILOT["green"][2])
+	var p := new_pilot("Rekrut-%02d" % number, 6 if act == 3 else PILOT["green"][1], 7 if act == 3 else PILOT["green"][2])
+	if act == 3:
+		p.cadet = true
 	# Feste Anfangswerte, kein Neuwürfeln von Merkmalen durch Entlassen und Einsetzen.
 	p["traits"] = []
 	_meta_morale(p)
@@ -938,10 +953,12 @@ func recruit(hi: int) -> String:
 	pilots.append(p)
 	rescale_path()
 	save()
-	return "%s übernimmt den %s. Sold je Rate %s." % [p["name"], Defs.MECHS[hangar[hi]["id"]]["short"], money(pilot_wage())]
+	return "%s übernimmt den %s. Sold je %s %s." % [p["name"], Defs.MECHS[hangar[hi]["id"]]["short"], pay_period(), money(pilot_wage())]
 
 
 func hire_pilot(n: Dictionary, index: int) -> String:
+	if act == 3 and pilots.size() >= HomeBase.capacity(self):
+		return "Kaserne voll. In der Basis ausbauen."
 	var offers := pilot_offers(n)
 	if index < 0 or index >= offers.size():
 		return ""
@@ -960,7 +977,7 @@ func hire_pilot(n: Dictionary, index: int) -> String:
 	offers.remove_at(index)
 	rescale_path()
 	save()
-	return "%s heuert an (%s, Lohn %s je Rate)%s." % [o["name"], PILOT[o["level"]][0], money(pilot_wage()),
+	return "%s heuert an (%s, Lohn %s je %s)%s." % [o["name"], PILOT[o["level"]][0], money(pilot_wage()), pay_period(),
 		", fährt %s" % Defs.MECHS[hangar[p["mech"]]["id"]]["short"] if p["mech"] >= 0 else ", noch ohne Mech"]
 
 
@@ -968,6 +985,8 @@ func dismiss_pilot(pi: int) -> String:
 	if pi <= 0 or pi >= pilots.size():
 		return ""
 	var name: String = pilots[pi]["name"]
+	if home.has("successor_id") and _crew_id(pilots[pi]) == home.successor_id:
+		return "Zuerst eine andere Nachfolge bestimmen."
 	pilots.remove_at(pi)
 	rescale_path()
 	save()
@@ -999,11 +1018,13 @@ func node(id: String) -> Dictionary:
 
 
 func current() -> Dictionary:
-	return node(position)
+	return home.service if at_base() else node(position)
 
 
 ## Stationen, die von der aktuellen Position aus gewählt werden können
 func reachable() -> Array:
+	if rows.is_empty() or at_base() or act_done:
+		return []
 	if position == "":
 		return [rows[0][0]]
 	var out: Array = []
@@ -1014,7 +1035,8 @@ func reachable() -> Array:
 
 ## Seit 1.4.3: Details einer Station sind sichtbar, wenn sie direkt erreichbar oder schon besucht ist
 func revealed(n: Dictionary) -> bool:
-	return bool(cfg["full_path"]) or visited.has(n["id"]) or can_enter(n["id"])
+	var comm := HomeBase.level(self, "command")
+	return bool(cfg["full_path"]) or visited.has(n["id"]) or can_enter(n["id"]) or comm >= 3 or (comm > 0 and n.row <= encounters + 1)
 
 
 func can_enter(id: String) -> bool:
@@ -1280,11 +1302,17 @@ func _fill_node(n: Dictionary) -> void:
 		n["risk"] = risk(n["enemies"])
 
 
-func _enemies_for(row: int, elite: bool, env := "normal", leader := {}) -> Array:
+func _enemies_for(row: int, elite: bool, env := "normal", leader := {}, transport := 0) -> Array:
 	var own := maxi(1, lance().size())
 	var budget: float = lance_strength(true) * ROW_BUDGET[row] * (1.3 if elite else 1.0) * float(cfg["enemy"])
 	if act == 2:
 		budget *= Act2.budget(row, ROWS)
+	elif act == 3:
+		budget *= 1.27 if row < BOSS_ROW else 1.12
+		if transport > 0 and lance_tons() > transport:
+			var ratio := float(transport) / lance_tons()
+			budget *= ratio
+			own = maxi(1, floori(own * ratio))
 	var escort_budget := budget
 	if not leader.is_empty():
 		escort_budget -= enemy_strength([leader])
@@ -1311,21 +1339,23 @@ func _enemies_for(row: int, elite: bool, env := "normal", leader := {}) -> Array
 	for k in kinds:
 		share += VEHICLE_COUNT if k else 1.0
 	var out: Array = []
-	var max_t: int = max_tons(row) + (10 if elite else 0) + (Act2.EXTRA_TONS if act == 2 else 0)
+	var max_t: int = max_tons(row) + (10 if elite else 0) + (35 if act == 3 else (Act2.EXTRA_TONS if act == 2 else 0))
 	# Seit 3.12.0: in Akt II höchstens 20 t (Elite 30 t) schwerer als dein schwerster einsatzbereiter Mech
 	if act == 2:
 		max_t = mini(max_t, heaviest_ready() + (Act2.CAP_TONS_ELITE if elite else Act2.CAP_TONS))
 	var skilled := float(cfg["skilled"]) + (Act2.SKILLED_BONUS if act == 2 else 0.0)
 	# Seit 3.0.0: Fahrzeugplätze können VTOL (Akt II) oder Infanterie (Akt II, in Akt I nur in der Stadt) sein
-	var p_vtol := Act2.VTOL_SHARE if act == 2 else 0.0
+	var p_vtol := Act2.VTOL_SHARE if act >= 2 else 0.0
 	var p_inf := 0.0
-	if act == 2:
+	if act >= 2:
 		p_inf = Act2.INFANTRY_SHARE_CITY if env == "city" else Act2.INFANTRY_SHARE
 	elif env == "city":
 		p_inf = Act2.INFANTRY_SHARE_ACT1_CITY
 	for i in n:
 		var lvl := "green"
-		if elite:
+		if act == 3:
+			lvl = "veteran" if rng.randf() < (0.15 + row * 0.02) else "regular"
+		elif elite:
 			lvl = "veteran" if rng.randf() < skilled * 0.6 else "regular"
 		elif row >= 3 and rng.randf() < skilled:
 			lvl = "regular"
@@ -1405,7 +1435,8 @@ func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Di
 	var best := ""
 	var best_d := 9999.0
 	for id in (Defs.VEHICLE_CHOICES if vehicle else Defs.MECH_CHOICES):
-		if id in ENEMY_EXCLUDE:
+		# Clan-Aufgebote werden beim Erstkontakt separat gesetzt. Hauslanzen bleiben bei ihrer Technik.
+		if id in ENEMY_EXCLUDE or not era_available(id) or Defs.MECHS[id].get("clan", false):
 			continue
 		var t: int = Defs.MECHS[id]["tonnage"]
 		if t > max_t:
@@ -1419,7 +1450,7 @@ func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Di
 	# leichte Fahrzeuge: lieber verschiedene, dafür angeschlagen
 	if vehicle and cands.size() < 2 and want < 30.0:
 		for id2 in Defs.VEHICLE_CHOICES:
-			if Defs.MECHS[id2]["tonnage"] <= mini(35, max_t) and not cands.has(id2):
+			if era_available(id2) and Defs.MECHS[id2]["tonnage"] <= mini(35, max_t) and not cands.has(id2):
 				cands.append(id2)
 	var id: String = cands[rng.randi_range(0, cands.size() - 1)] if not cands.is_empty() else best
 	var tons: float = Defs.MECHS[id]["tonnage"]
@@ -1446,6 +1477,8 @@ func _fill_enemies(n: Dictionary) -> void:
 	rng = RandomNumberGenerator.new()
 	rng.seed = int(n["eseed"])
 	match n["type"]:
+		_ when act == 3:
+			n["enemies"] = Act3.opposition(self, n)
 		"contract":
 			n["enemies"] = _enemies_for(r, false, n.get("env", "normal"))
 			# Seit 3.0.0: Auf dem Rebellenweg lauert Brakk auch in Kontrakten
@@ -1502,7 +1535,7 @@ func _fill_enemies(n: Dictionary) -> void:
 		n["trade"] = trade
 		var top := 4 if n["type"] == "contract" else 5
 		var risk_bonus := (7500 if n["type"] == "contract" else 10000) * maxi(0, int(n["risk"]) - 2)
-		n["reward"] = int(n["base_reward"]) + risk_bonus + trade * (top - int(n["salvage"]))
+		n["reward"] = int(n["base_reward"]) + risk_bonus + (0 if act == 3 else trade * (top - int(n["salvage"])))
 	if n.has("map_seed"):
 		n["terrain"] = terrain_text(n["map_seed"], n["enemies"].size(), n.get("env", "normal"))
 
@@ -1643,6 +1676,8 @@ func enemy_text(e: Dictionary) -> String:
 	if not rv.is_empty():
 		return "☠ ERZFEIND %s „%s“ in einem %s (%s) · Siege gegen ihn %d/%d" % [rv["name"], rv["callsign"], d["name"],
 			PILOT[e["pilot"]][0], int(rv["wins"]), RIVAL_WINS]
+	if e.get("boss", false) and act == 3:
+		return "%s · %s (Veteran)" % [Act3.BOSS, d.name]
 	if e.get("boss", false) and act == 2:
 		return "%s in einem %s (Veteran)" % [Act2.NEMESIS, d["name"]]
 	return "%s%s (%s), %s" % [kind, d["name"], PILOT[e["pilot"]][0], state]
@@ -1703,7 +1738,10 @@ func preview(n: Dictionary) -> String:
 			lines.append("⚙ MECHMARKT")
 			lines.append("Gebrauchte BattleMechs kaufen, eigene verkaufen. %s." % rep_text(market_party()))
 	if encounters + 1 == rate_due_at and n["row"] == visited.size():
-		lines.append("Danach Rate fällig: %s" % money(rate() + wages()))
+		if act == 3:
+			lines.append("Danach fällig · Unterhalt und Löhne %s" % money(HomeBase.upkeep(self) + wages()))
+		else:
+			lines.append("Danach Rate fällig: %s" % money(rate() + wages()))
 	return "\n".join(lines)
 
 
@@ -1808,7 +1846,7 @@ func briefing_text(n: Dictionary) -> String:
 		if act == 2 and flags.get("route", false):
 			lines.append("Piratenfunk · VTOL zwei Runden später." if _has_vtol(n) else "Piratenfunk · Brakk verliert Scharfschütze.")
 		for c in boss_cards(n):
-			lines.append("Boss-Karte %s: %s" % [BOSS_CARDS[c][0], String(BOSS_CARDS[c][1]).replace("Ruk", Act2.NEMESIS) if act == 2 else BOSS_CARDS[c][1]])
+			lines.append("Boss-Karte %s: %s" % [BOSS_CARDS[c][0], String(BOSS_CARDS[c][1]).replace("Ruk", boss_title())])
 	if n.get("campaign", false):
 		lines.append("Feldzug: Etappe %d von %d. Zwischen den Etappen keine Werkstatt; das Geld gibt es nach der letzten." %
 			[int(n.get("stage", 0)) + 1, Act2.CAMPAIGN_STAGES])
@@ -1829,7 +1867,11 @@ func briefing_text(n: Dictionary) -> String:
 		" · Übermacht %d gegen %d (Fz zählen halb)" % [n["enemies"].size(), own] if enemy_count(n["enemies"]) > maxi(1, own) else ""])
 	if r == 5:
 		lines.append("Kampfkraft inkl. Reserven · Gegner zu eigener Lanze ca. %.2f zu 1" % ratio)
+	if n.has("transport"):
+		lines.append("Transportlimit · %d t für die gesamte Lanze" % n.transport)
 	match mis:
+		_ when Act3.BRIEF.has(mis):
+			lines.append(Act3.BRIEF[mis])
 		"assassinate":
 			lines.append("Sieg: Attentat. Sobald das Ziel ausgeschaltet ist, ist der Kampf gewonnen. Die übrigen Gegner ziehen dann ab und lassen nur ihre Wracks zurück.")
 		"recon":
@@ -2011,6 +2053,8 @@ func reserve_turns(n: Dictionary) -> Dictionary:
 
 
 func boss_cards(n := {}) -> Array:
+	if act == 3:
+		return ["sharpshooter"]
 	# Seit 3.0.0: Brakk kennt deinen Mech (Scharfschütze) und flieht im Finale nicht mehr
 	if act == 2:
 		return [] if flags.get("route", false) and not _has_vtol(n) else ["sharpshooter"]
@@ -2027,6 +2071,8 @@ func boss_cards(n := {}) -> Array:
 ## Station wählen. Gibt zurück, was die Oberfläche zeigen soll:
 ## {"kind": "fight"|"event"|"workshop"|"market"|"trader", ...}
 func enter(id: String) -> Dictionary:
+	if act == 3 and (not can_enter(id) or encounters != visited.size() or (encounters == BOSS_ROW and home.successor == "")):
+		return {}
 	var n := node(id)
 	if n["type"] in FIGHTS and lance().is_empty():
 		return {"kind": "no_lance"}
@@ -2078,7 +2124,7 @@ func enter(id: String) -> Dictionary:
 ## Vor jedem Kampf (seit 1.4.2): Einsatzbesprechung. Dort wählt man Mechs und Piloten,
 ## danach startet prepare_fight das Gefecht.
 func briefing(n: Dictionary) -> Dictionary:
-	if act == 2 and n["type"] == "boss" and not n.has("final_roster"):
+	if act >= 2 and n["type"] == "boss" and not n.has("final_roster"):
 		_fill_enemies(n)
 		n["final_roster"] = available_count()
 	return {"kind": "briefing", "node": n}
@@ -2246,6 +2292,8 @@ func use_loan(n: Dictionary) -> bool:
 
 ## Gefecht vorbereiten: Mechs und Optionen für Combat.setup_custom
 func prepare_fight(n: Dictionary) -> Dictionary:
+	if act == 3 and (lance_tons() > int(n.get("transport", 999)) or (n.type == "boss" and home.successor == "")):
+		return {"kind": "blocked"}
 	sync_burdens()
 	var prep: String = n.get("prep", "") if n["type"] == "boss" else ""
 	# Die Lanze: jeder einsatzbereite Pilot mit seinem Mech, Aktionskarten nur für den Hauptpiloten
@@ -2312,6 +2360,8 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 				m.zones["MT"]["armor"] = maxi(0, int(m.zones["MT"]["armor"]) - (12 if flags.get("sapper") == act else 6))
 		if e.get("nemesis", false) or (e.get("boss", false) and act == 2):
 			m.short_name = Act2.NEMESIS
+		if e.get("boss", false) and act == 3:
+			m.short_name = Act3.BOSS
 		# Seit 3.9.0: Erzfeind unter seinem Rufnamen
 		var rv := rival(str(e.get("rival", "")))
 		if not rv.is_empty():
@@ -2347,7 +2397,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 		opts["env"] = n.get("env", "normal")
 	if boss_index >= 0:
 		opts["boss"] = boss_index
-		opts["boss_name"] = "Kapitän Ruk" if act == 1 else Act2.NEMESIS
+		opts["boss_name"] = boss_title()
 		opts["boss_cards"] = boss_cards(n)
 	# Seit 3.0.0: Brakk flieht unter halber Stärke; Verstärkung im Finale; Vorschuss aus der Verhandlung
 	var wave := reserve_turns(n)
@@ -2369,6 +2419,14 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 	if mis != "":
 		opts["mission"] = mis
 		match mis:
+			"escort":
+				opts.objectives = [Vector2i(7, 13), Vector2i(6, 11), Vector2i(7, 9), Vector2i(8, 7)]
+			"evac":
+				opts.objectives = [Vector2i(7, 7)]
+			"sabotage":
+				opts.objectives = [Vector2i(4, 6), Vector2i(10, 7)]
+			"defense":
+				opts.hold = {"center": Vector2i(7, 11), "turns": 0}
 			"assassinate":
 				for i in n["enemies"].size():
 					if n["enemies"][i].get("target", false):
@@ -2404,6 +2462,8 @@ func after_fight(c: Combat) -> Dictionary:
 		if i < lmap.size():
 			fought.append([String(pilots[int(lmap[i][0])]["name"]), own[i]])
 	var out := _after_fight(c)
+	if act == 3 and game_over == "":
+		Act3.record_result(self, n, c.result == 0, out)
 	if game_over == "":
 		_rival_after(c, n, out)
 		_pilots_after(c, out, fought, inj_before, names_before)
@@ -2548,6 +2608,9 @@ func _after_fight(c: Combat) -> Dictionary:
 			add_rep(party, dr)
 			if rep_of(party) != before:
 				out["lines"].append("Ruf bei %s: %+d (jetzt %+d)." % [PARTIES[party], rep_of(party) - before, rep_of(party)])
+	if act == 3 and c.mission == "defense" and c.mission_failed:
+		game_over = "Die Werkstatt Voss ist gefallen. Haus Kurita besetzt Hesper IV."
+		return out
 	if c.mission_failed:
 		# Seit 2.5.0: Auftrag gescheitert (Stellung verloren): wie ein Rückzug, aber nie Game Over
 		if kills > 0:
@@ -2964,6 +3027,8 @@ func _put_rival(n: Dictionary) -> void:
 ## Stationen, die von der aktuellen Position aus noch erreichbar sind
 func _ahead() -> Dictionary:
 	var out := {}
+	if rows.is_empty():
+		return out
 	var todo: Array = [rows[0][0]["id"]] if position == "" else (current().get("next", []) as Array).duplicate()
 	while not todo.is_empty():
 		var id: String = todo.pop_back()
@@ -2975,6 +3040,8 @@ func _ahead() -> Dictionary:
 
 
 func _rival_spot_ok(n: Dictionary, ahead: Dictionary, min_row: int, rid: String) -> bool:
+	if n.get("clan", false):
+		return false
 	return not n.is_empty() and ahead.has(n["id"]) and int(n["row"]) >= min_row and n["type"] in ["contract", "elite"] \
 		and not visited.has(n["id"]) and not n.get("campaign", false) and n.get("mission", "") != "assassinate" \
 		and not n.get("nemesis", false) and str(n.get("rival", rid)) == rid
@@ -3049,6 +3116,8 @@ func _rival_upgrade(rv: Dictionary, better_pilot := true) -> void:
 	var t: int = Defs.MECHS[rv["mech"]]["tonnage"]
 	var cands: Array = []
 	for id in Defs.MECH_CHOICES:
+		if not era_available(id):
+			continue
 		var d: Dictionary = Defs.MECHS[id]
 		if d.get("vehicle", false) or d.get("infantry", false) or d.get("motive", "") == "vtol":
 			continue
@@ -3250,7 +3319,7 @@ func late_deeds(lines: Array = []) -> void:
 		add_deed("rich", lines)
 	if debt <= 0:
 		add_deed("debt_free", lines)
-	if flags.get("preset", "") == "hart" and (act == 2 or act_done):
+	if flags.get("preset", "") == "hart" and (act >= 2 or act_done):
 		add_deed("hard_act", lines)
 
 
@@ -3775,7 +3844,7 @@ static func item_value(item: Dictionary) -> int:
 	var cd: Dictionary = Defs.COMPONENTS[item["id"]]
 	if cd.get("ammo", false):
 		return int(AMMO_PART[1] * float(item["shots"]) / cd["shots"]) + 200
-	return PARTS[item["id"]][1]
+	return roundi(PARTS[item["id"]][1] * (1.5 if item.get("quality", "") == "Meisterstück" else 1.0))
 
 
 ## Seit 2.1.0: Bestand in Kurzform (Bergung): Schrott und Ersatzteile, Munition, Teile im Lager gruppiert
@@ -3806,7 +3875,7 @@ static func item_text(item: Dictionary) -> String:
 	var cd: Dictionary = Defs.COMPONENTS[item["id"]]
 	if cd.get("ammo", false):
 		return "%s (%d Schuss)" % [cd["name"], item["shots"]]
-	return cd["name"]
+	return cd["name"] + (" · " + item.quality if item.has("quality") else "")
 
 
 # =====================================================================
@@ -3858,6 +3927,8 @@ func rate_due_in() -> int:
 
 ## Station abgeschlossen. Gibt {"rate": Betrag oder 0, "paid": bool, "lines": []} zurück.
 func finish_encounter() -> Dictionary:
+	if act == 3 and (encounters >= visited.size() or game_over != "" or (current().type in FIGHTS and not current().get("fought", false))):
+		return {"rate": 0, "paid": false, "lines": []}
 	encounters += 1
 	var out := {"rate": 0, "paid": true, "lines": advance_jobs()}
 	_pilots_tick(out["lines"])
@@ -3871,6 +3942,10 @@ func finish_encounter() -> Dictionary:
 		if healed:
 			sync_burdens()
 			out["lines"].append("Die Sanitäterin versorgt die Piloten: je 1 Verletzung weniger.")
+	if act == 3:
+		Act3.settle(self, out)
+		save()
+		return out
 	if encounters >= rate_due_at and game_over == "":
 		var r := rate()
 		var w := wages()
@@ -4010,7 +4085,54 @@ func _act2_reinforcement() -> void:
 
 
 ## Name der Welt zur aktuellen Reihe (Akt II), sonst Hesper IV
+func at_base() -> bool:
+	return act == 3 and not act_done and game_over == "" and home.contract.is_empty()
+
+
+func boss_title() -> String:
+	return ["", "Kapitän Ruk", Act2.NEMESIS, Act3.BOSS][act]
+
+
+func era_available(id: String) -> bool:
+	if Defs.MECHS[id].get("clan", false):
+		return act == 3 and home.invasion
+	return act >= int(Defs.MECHS[id].get("first_act", 1))
+
+
+func lance_tons() -> int:
+	var total := 0
+	for pair in lance():
+		total += int(Defs.MECHS[hangar[pair[1]].id].tonnage)
+	return total
+
+
+func start_act3() -> bool:
+	if act != 2 or not act_done or game_over != "":
+		return false
+	time_jump()
+	for p in pilots:
+		p.down = 0
+	act = 3
+	act_done = false
+	position = ""
+	rows = []
+	visited = []
+	encounters = 0
+	rate_due_at = 4
+	debt = 0
+	interest = 0.0
+	deck.erase("burden_creditor")
+	sync_burdens()
+	pending_fight = {}
+	combat_snap = {}
+	HomeBase.open(self)
+	save()
+	return true
+
+
 func world_name() -> String:
+	if act == 3:
+		return "HESPER IV" if at_base() or act_done or encounters >= BOSS_ROW else String(home.contract.world).to_upper()
 	if act == 1:
 		return "HESPER IV"
 	var row := 0
@@ -4468,7 +4590,7 @@ func _material_entry(kind: String, z: String, points: int, field: bool, pool: Di
 	var factor := field_factor() if field else 1.0
 	if field and kind == "zone":
 		# Auftrag unterwegs: die ganze Struktur aus Strukturteilen, dauert JOB_ZONE Begegnungen, normaler Lohn
-		e["job"] = job_len(int(cfg["job_zone"]))
+		e["job"] = 0 if HomeBase.level(self, "shop") == 3 else job_len(int(cfg["job_zone"]))
 		factor = 1.0
 		buy = 0
 		if use < points:
@@ -4921,6 +5043,8 @@ func rep_factor(party: String) -> float:
 
 ## Partei der Mechhändler: in Akt I Hesper, in Akt II die Seite des gewählten Wegs
 func market_party() -> String:
+	if act == 3:
+		return str(home.contract.get("party", "hesper"))
 	if act == 2:
 		return "varga" if act2_path == "creditor" else "rebel"
 	return "hesper"
@@ -4939,10 +5063,10 @@ func mech_offers(n: Dictionary) -> Array:
 		return n["mechs"]
 	var mr := RandomNumberGenerator.new()
 	mr.seed = hash("%d/%s/mechs" % [rng.seed, n["id"]])
-	var max_t := max_tons(int(n.get("row", 0))) + 10 + (Act2.EXTRA_TONS if act == 2 else 0)
+	var max_t := max_tons(int(n.get("row", 0))) + 10 + (35 if act == 3 else (Act2.EXTRA_TONS if act == 2 else 0))
 	var pool: Array = []
 	for id in Defs.MECH_CHOICES:
-		if int(Defs.MECHS[id]["tonnage"]) <= max_t:
+		if era_available(id) and int(Defs.MECHS[id]["tonnage"]) <= max_t:
 			pool.append(id)
 	var out: Array = []
 	for i in MECH_OFFERS:
@@ -5395,7 +5519,7 @@ func mech_line(index: int) -> String:
 # =====================================================================
 
 func to_dict() -> Dictionary:
-	return {"v": 7, "seed": rng.seed, "state": rng.state, "credits": credits, "debt": debt, "interest": interest,
+	return {"v": 8, "home": home, "seed": rng.seed, "state": rng.state, "credits": credits, "debt": debt, "interest": interest,
 		"encounters": encounters, "rate_due_at": rate_due_at, "rows": rows, "position": position, "visited": visited,
 		"hangar": hangar, "active": active, "hangar_slots": hangar_slots, "staff": staff, "storage": storage, "spares": spares,
 		"deck": deck, "pilots": pilots, "armor_scrap": armor_scrap, "structure_scrap": structure_scrap,
@@ -5446,6 +5570,7 @@ func from_dict(d: Dictionary) -> void:
 	game_over = d["game_over"]
 	act_done = d["act_done"]
 	act = int(d.get("act", 1))
+	home = d.get("home", {})
 	act2_path = str(d.get("act2_path", ""))
 	pending_fight = d.get("pending_fight", {})
 	combat_snap = d.get("combat", {})
@@ -5503,7 +5628,7 @@ static func has_save(path := SAVE_PATH) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var c := Career.new()
-	return c.load_game(path) and c.game_over == "" and not c.act_done
+	return c.load_game(path) and c.game_over == "" and (not c.act_done or not c.flags.get("meta_paid", false))
 
 
 func load_game(path := SAVE_PATH) -> bool:
@@ -5513,7 +5638,7 @@ func load_game(path := SAVE_PATH) -> bool:
 	if f == null:
 		return false
 	var d = str_to_var(f.get_as_text())
-	if typeof(d) != TYPE_DICTIONARY or not d.get("v", 0) in [1, 2, 3, 4, 5, 6, 7]:
+	if typeof(d) != TYPE_DICTIONARY or not d.get("v", 0) in [1, 2, 3, 4, 5, 6, 7, 8]:
 		return false
 	from_dict(d)
 	return true

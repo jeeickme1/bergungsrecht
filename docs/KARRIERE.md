@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 3.15.2 · Nächster Meilenstein 3.16.0 – Missionen.** [Umsetzung und Testergebnisse](#52-version-3152)
+**Stand 4.0.0 · Akt III ist spielbar.** [Umsetzung und Testergebnisse](#53-version-400)
 
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
@@ -3136,7 +3136,7 @@ Die Zielwerte nach den ersten Testreihen überprüfen. Neue und erfahrene Spiele
 
 ### 49.4 Weitere Planung bis Akt III
 
-Die Inhalte für 3.13.0 bis 3.15.0 wurden gemeinsam als 3.15.0 veröffentlicht. Die späteren Zwischenversionen sind Vorschläge.
+Die Inhalte für 3.13.0 bis 3.15.0 wurden gemeinsam als 3.15.0 veröffentlicht. Die Zwischenversionen 3.16 bis 3.19 waren Vorschläge. 4.0.0 übernimmt die neuen Missionsziele, Transportlimits, seltene Beute und rufabhängige Verträge. Offen bleiben unter anderem Scharmützel mit Seitenwechsel, einzigartige Mechs mit Geschichte, weitere politische Folgen, Herkünfte und Herausforderungen.
 
 **Einheiten ab 3.15.2** · Jede Version bekommt vier Einheiten aus der Datenbasis von MekBay. Als Standard sind zwei Mechvarianten, ein Fahrzeug und ein Infanteriezug vorgesehen. Vor Aufnahme Einführungsjahr, Technikbasis, Bewaffnung, Panzerung und Mobilität prüfen und die Quelle festhalten. Die Einheiten müssen im Scharmützel und im passenden Karriereangebot spielbar sein.
 
@@ -3239,3 +3239,45 @@ MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten steh
 ### Prüfung
 
 Mit separatem temporären HOME die drei Skripte `tests/release_315.gd`, `tests/release_3151.gd` und `tests/release_3152.gd` über `godot --headless -s` ausführen. Die Skripte schreiben Testspielstände. 109 + 38 + 109 Prüfungen bestanden. Zusätzlich wurden 540 × 960 und 576 × 1280 virtuell geprüft und ein tatsächlich mit 3.15.1 gespeichertes Gefecht bis zur ersten neuen Initiative in 3.15.2 fortgesetzt. Ein Praxistest auf Android steht aus.
+
+## 53. Version 4.0.0
+
+### Akt III „Für die Zukunft“
+
+Nach Brakks Fall geht die laufende Karriere zwei Jahre später in der [Werkstatt Voss](basis-4.0.0.png) weiter. Hangar, Truppe, Lager und Deck bleiben erhalten. Die Schulden sind getilgt. Die Zeit vergeht ohne altersbedingten Werteverlust. Der interne Einstieg mit einer Veteranentruppe steht nur in den Tests zur Verfügung.
+
+| Jahr | Abschnitt | Was sich ändert |
+|---|---|---|
+| 3030 | Rückkehr | Auf Hesper IV stehen fünf Basismodule mit je drei Stufen bereit. |
+| 3042 | Zweiter Vertrag | Der Ruf bei den Auftraggebern beeinflusst die Abschlussprämie. Die Akademie bildet den Nachwuchs zwischen den Verträgen weiter aus. |
+| 3050 | Invasion | Beim Erstkontakt begegnet die Truppe einem Locust IIC. Haus Kurita nutzt die Unruhe für einen Angriff auf die Werkstatt. |
+
+Die [Sternenkarte](sternenkarte-4.0.0.png) dient der Vertragsauswahl. Reisezeit und Reisekosten bleiben offen. Garnison, Schutzvertrag und Überfall unterscheiden sich bei Sold, Bergungsrechten und Aufgaben. Der Kommandostand erweitert die Vorschau, schaltet einen vierten Vertrag frei und erhöht auf Stufe drei die Abschlussprämie um 20 %.
+
+Jede Periode umfasst zwei Einsätze, einen Halt in Feldwerkstatt oder Mechmarkt und ein Abschlussgefecht. Beim zweiten Einsatz begrenzt die Transportkapazität die Tonnage. Geleit erfordert vier gesicherte Etappen, bei der Evakuierung müssen Verletzte bis zum unteren Kartenrand gelangen und bei Sabotage müssen beide Sender fallen. Auch die Ausschaltung aller Gegner zählt als Sieg.
+
+Der Unterhalt beginnt bei 12.000 ₡ je Vertrag. Jede Ausbaustufe kostet zusätzlich 3.000 ₡ pro Abrechnung. Die Löhne kommen dazu. Nach einem Vertragsbruch entfallen der Sold und die Bergung des gescheiterten Einsatzes sowie die Abschlussprämie. Der Ruf sinkt. Wer den Vertrag erfüllt, erhält ein Meisterstück mit 50 % höherem Verkaufswert. Bei vollem Lager wird der Erlös direkt gutgeschrieben. Zahlungsunfähigkeit beendet die Karriere.
+
+Vor dem [Finale](finale-4.0.0.png) bestimmst du die Nachfolge. Wer allein unterwegs ist, kann Voss’ Lehrling ernennen. Fällt die gewählte Person, übernimmt ein weiterer Pilot oder Voss. Zwei ununterbrochene Runden feindlicher Besetzung ohne eigene Einheit im Zielgebiet kosten die Basis. Oberst Lehnert auszuschalten beendet den Angriff. Es gibt keinen Rückzug.
+
+Im Ruhestand erhältst du den Goldpokal und 60 zusätzliche Ehrenpunkte vor Anwendung des Schwierigkeitsfaktors. Die Ehrenhalle zeigt das jüngste Vermächtnis aus `user://vermaechtnis.save`. Zusätzlich gibt es eine Kopie je Karriere-Seed. Das Speicherformat v8 liest die älteren Versionen v1 bis v7. Ein bereits gelöschter alter Abschluss lässt sich nicht rekonstruieren.
+
+### Einheiten
+
+| Modell | Einführung | Umsetzung im Spiel |
+|---|---:|---|
+| Awesome AWS-8V | 2980 | 80 t mit PPK, schwerem Laser und LSR-15 |
+| Rommel Tank | 3027 | 65 t, Kettenfahrzeug mit AK/20, in der Karriere ab Akt II |
+| Foot Platoon (SRM) | 2370 | 24 Soldaten zu Fuß mit Kurzstreckenraketen |
+| Locust IIC | 2832 | 25 t, acht ER-Kleinlaser und ein mittlerer Pulslaser, in der Karriere ab dem Erstkontakt 3050 |
+
+Alle vier Einheiten sind im Scharmützel frei wählbar. Quelle ist die von [MekBay](https://github.com/MegaMek/mekbay) verwendete [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles). Verwendet wurden `meks/3039u/Awesome AWS-8V.mtf`, `vehicles/3039u/Rommel Tank.blk`, `infantry/TW/IS Platoons/Foot Platoon (SRM).blk` und `meks/Rec Guides ilClan/Vol 16/Locust IIC.mtf`.
+
+MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Die Umsetzung vereinfacht kritische Treffer und Einbauplätze. Die zehn doppelten Wärmetauscher des Locust IIC führen 20 Hitze ab. Der Pulslaser erhält −4 auf den W20-Zielwert. Für die Balance zählt der Locust IIC mit Kampfwert 55. Die Mechs und der Fußzug nutzen vorhandene Modellgrafiken. Der Rommel hat eine neue Grafik.
+
+### Prüfung
+
+- Godot 4.7.2, Import und Spielstart. Die vier Tests aus der [README](../README.md#befehle) bestanden mit 109 + 38 + 109 + 170 = 426 Prüfungen. Die Karriereprüfung setzt Kampfausgänge gezielt, prüft die Missionsregeln separat und lädt vor jeder der zwölf Stationen neu.
+- Ein mit 3.15.2 erzeugter Spielstand aus Akt II wurde in 4.0.0 geladen. Nach simuliertem Aktabschluss blieb sein Phoenix Hawk erhalten. Die neuen Ansichten wurden virtuell mit 540 × 960 und 576 × 1280 Pixeln geprüft.
+- [Zwölf simulierte Endkämpfe](basisverteidigung-4.0.0.csv) mit je einer bis vier Einheiten pro Spielerlanze und KI auf beiden Seiten ergaben sechs erfolgreiche Verteidigungen und sechs Niederlagen. Zweimal besetzte der Gegner die Werkstatt. Die kleine Stichprobe dient als erster Balancetest.
+- Android-Code 44, ARM64 und ARMv7, ab Android 7. Die Debug-Signatur stimmt mit 3.15.2 überein. Das APK-Archiv und der erneute GitHub-Download wurden geprüft. Ein Test auf einem Android-Gerät steht aus.

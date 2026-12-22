@@ -73,7 +73,10 @@ func open_from_title() -> void:
 		_title(vb, "KARRIERE")
 		var c := Career.new()
 		c.load_game()
-		vb.add_child(_text("Gespeicherte Karriere: %d von %d Reihen, %s, Schulden %s.\nEinstellungen: %s" % [c.visited.size(), c.rows.size(), Career.money(c.credits), Career.money(c.debt), CareerConfig.summary(c.cfg)]))
+		var progress := "%d von %d Reihen · Schulden %s" % [c.visited.size(), c.rows.size(), Career.money(c.debt)]
+		if c.act == 3:
+			progress = "%d von 12 Stationen · %d · %s" % [c.encounters, c.home.year, c.world_name()]
+		vb.add_child(_text("Akt %d · %s · %s\n%s" % [c.act, progress, Career.money(c.credits), CareerConfig.summary(c.cfg)]))
 		_button(vb, "Fortsetzen", true, func(): continue_game())
 		_button(vb, "Neue Karriere (der Speicherstand wird überschrieben)", false, func(): new_game())
 		ui._ok_button(vb, "Abbrechen")
@@ -337,13 +340,20 @@ func show_prologue(page: int) -> void:
 # =====================================================================
 
 func show_path() -> void:
-	ui.tutorial.step("path")
 	if career.game_over != "":
 		show_game_over()
 		return
 	if career.act_done:
 		show_act_end()
 		return
+	if career.act == 3:
+		if career.at_base():
+			_show_base()
+		else:
+			career.rescale_path()
+			_show_orders()
+		return
+	ui.tutorial.step("path")
 	var root: VBoxContainer = ui._menu_page(28)
 	root.add_theme_constant_override("separation", 6)
 	career.rescale_path()
@@ -405,7 +415,7 @@ func show_path() -> void:
 
 
 func _header() -> Control:
-	var sec: Dictionary = ui._section(null, "AKT %d · %s" % [career.act, career.world_name()] + (" · " + career.unit_name.to_upper() if career.unit_name != "" else ""), COL_ACCENT)
+	var sec: Dictionary = ui._section(null, "AKT %d · %s" % [career.act, career.world_name()] + (" · " + career.unit_name.to_upper() if career.unit_name != "" and career.act != 3 else ""), COL_ACCENT)
 	sec["name"].text = Career.money(career.credits)
 	var body: VBoxContainer = sec["body"]
 	var r := career.rate() + career.wages()
@@ -417,10 +427,13 @@ func _header() -> Control:
 		if career.act2_path == "rebel":
 			debt_l.text = "%s · Schulden %s (Raten ruhen) · Löhne %s in %d %s" % [Act2.PATHS["rebel"]["short"], Career.money(career.debt),
 				Career.money(career.wages()), due, "Begegnung" if due == 1 else "Begegnungen"]
+	if career.act == 3:
+		r = HomeBase.upkeep(career) + career.wages()
+		debt_l.text = "Unterhalt %s · Löhne %s · fällig in %d %s" % [Career.money(HomeBase.upkeep(career)), Career.money(career.wages()), due, "Station" if due == 1 else "Stationen"]
 	debt_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if career.credits < r:
 		debt_l.add_theme_color_override("font_color", COL_WARN)
-		debt_l.text += "\n⚠ Dein Geld reicht nicht für die nächste Rate!"
+		debt_l.text += "\n⚠ Für die nächste Abrechnung fehlen noch %s." % Career.money(r - career.credits)
 	body.add_child(debt_l)
 	var m := career.active_mech()
 	var ml := _label("%s · %d %% heil · %s" % [m.name, int(m.condition() * 100), career.pilot_text()], 16)
@@ -451,7 +464,14 @@ func _header() -> Control:
 		hb.custom_minimum_size = Vector2(0, 64)
 	_small(grid, "Lager %s/%s t" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons)], func(): show_storage())
 	_small(grid, "Deck %d" % career.deck.size(), func(): show_deck(false))
-	_small(grid, "Sondertilgung", func(): show_payment())
+	if career.act == 3:
+		_small(grid, "Ruf", func():
+			var lines := []
+			for id in Career.PARTIES:
+				lines.append(career.rep_text(id))
+			ui._show_text("Ruf", lines, false))
+	else:
+		_small(grid, "Sondertilgung", func(): show_payment())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	body.add_child(row)
@@ -610,6 +630,12 @@ func show_briefing(n: Dictionary) -> void:
 			_msg = "Kein einsatzbereiter Mech mit Pilot."
 			show_briefing(n))
 	start.disabled = lance.is_empty()
+	if n.has("transport"):
+		var weight := career.lance_tons()
+		start.text = "Einsatz starten · %d / %d t" % [weight, n.transport]
+		if weight > n.transport:
+			start.disabled = true
+			start.text = "Lanze verkleinern · %d / %d t" % [weight, n.transport]
 	if n["type"] == "boss" and not n.has("prep"):
 		start.text = "Zuerst Vorbereitung wählen"
 		start.disabled = true
@@ -645,6 +671,10 @@ func start_fight(res: Dictionary) -> void:
 	var intro := ""
 	if n["type"] == "start":
 		intro = "Der beschädigte UrbanMech steht zwischen den Silos. Seine Autokanone ist gefährlich, dein Kopf hat keine Panzerung mehr. Deine Werte: " + career.pilot_text().split(" · ")[0] + ".\n\n• Wähle eine Bewegungsart und tippe ein Zielfeld an.\n• In der Waffenphase siehst du für jede Waffe den Zielwert (W20 ≥ Zielwert trifft).\n• Unten liegen deine 2 Aktionskarten. Eine davon darfst du pro Runde spielen (später mit jedem Mech deiner Lanze).\n\nWer schnell in die Flanke läuft, gewinnt."
+	elif n["type"] == "boss" and career.act == 3:
+		intro = "Haus Kurita greift an. " + Act3.BRIEF.defense
+	elif Act3.BRIEF.has(n.get("mission", "")):
+		intro = Act3.BRIEF[n.mission]
 	elif n["type"] == "boss" and career.act == 2:
 		intro = Act2.FINAL[career.act2_path]["intro"] + "\n\nSchalte Brakk aus, dann flieht seine Lanze."
 	elif n["type"] == "boss":
@@ -724,7 +754,7 @@ func show_workshop() -> void:
 			ui.tutorial.step("market")
 			_market_body(sc, false, func(): show_workshop(), true)
 	_msg_line(root)
-	_button(root, "Zum Pfad" if career.encounters >= career.visited.size() else "Werkstatt verlassen", true, func(): finish())
+	_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Werkstatt verlassen", true, func(): finish())
 
 
 func _repair_panel(parent: VBoxContainer, i: int) -> void:
@@ -1067,7 +1097,7 @@ func show_pilots(back: Callable) -> void:
 		body.add_child(row)
 		_skill_buttons(row, i, sec["name"])
 		if i > 0:
-			var d := _small(body, "Entlassen (Lohn %s je Rate)" % Career.money(career.pilot_wage()), func():
+			var d := _small(body, "Entlassen (Lohn %s je %s)" % [Career.money(career.pilot_wage()), career.pay_period()], func():
 				_confirm("PILOT ENTLASSEN", "%s entlassen? Wer geht, kommt nicht wieder." % career.pilots[i]["name"], "Ja, entlassen", func():
 					_msg = career.dismiss_pilot(i)
 					show_pilots(back)))
@@ -1076,8 +1106,8 @@ func show_pilots(back: Callable) -> void:
 	for k in Career.STAFF:
 		if int(career.staff.get(k, 0)) > 0:
 			st.append("%s %d" % [Career.STAFF[k]["name"], career.staff[k]])
-	sc.add_child(_text("Personal: %s · Löhne %s je Rate (alle %d Begegnungen). Anwerben am Schwarzmarkt und in Werkstätten." %
-		[", ".join(st) if not st.is_empty() else "keins", Career.money(career.wages()), int(career.cfg["rate_every"])]))
+	sc.add_child(_text("Personal: %s · Löhne %s je %s (alle %d Begegnungen). Anwerben am Schwarzmarkt und in Werkstätten." %
+		[", ".join(st) if not st.is_empty() else "keins", Career.money(career.wages()), career.pay_period(), 4 if career.act == 3 else int(career.cfg["rate_every"])]))
 	# Seit 3.9.0: Erzfeinde
 	if not career.rivals.is_empty():
 		var rs: Dictionary = ui._section(sc, "☠ ERZFEINDE", COL_WARN)
@@ -1130,7 +1160,7 @@ func _pilot_panel(parent: VBoxContainer) -> void:
 ## Personal anwerben (Schwarzmarkt und Werkstätten): Piloten, Techniker, Sanitäterin
 func _staff_panel(parent: VBoxContainer, again: Callable) -> void:
 	var sec: Dictionary = ui._section(parent, "PERSONAL ANWERBEN", COL_INFO)
-	sec["name"].text = "Löhne %s je Rate" % Career.money(career.wages())
+	sec["name"].text = "Löhne %s je %s" % [Career.money(career.wages()), career.pay_period()]
 	var body: VBoxContainer = sec["body"]
 	var n := career.current()
 	var offers := career.pilot_offers(n)
@@ -1141,7 +1171,7 @@ func _staff_panel(parent: VBoxContainer, again: Callable) -> void:
 		var ots := career.roll_traits(o["name"], false)
 		_act(body, "ui_pilot", "%s · %s S %d St %d · %s · %s" % [o["name"], Career.PILOT[o["level"]][0], o["gunnery"], o["piloting"], Career.traits_text(ots, false), Career.money(o["price"])], func():
 			_msg = career.hire_pilot(n, i)
-			again.call(), "%s, %s.\nSchütze %d, Steuern %d (kleiner ist besser).\nMerkmale: %s\nAnwerben %s, Lohn %s je Rate.\nEr oder sie steuert einen Mech deiner Lanze. In der Einsatzbesprechung legst du fest, wer welchen Mech fährt." % [
+			again.call(), "%s, %s.\nSchütze %d, Steuern %d (kleiner ist besser).\nMerkmale: %s\nAnwerben %s, Lohn %s je {periode}.\nEr oder sie steuert einen Mech deiner Lanze. In der Einsatzbesprechung legst du fest, wer welchen Mech fährt.".replace("{periode}", career.pay_period()) % [
 			o["name"], Career.PILOT[o["level"]][0], o["gunnery"], o["piloting"], Career.traits_text(ots), Career.money(o["price"]),
 			Career.money(int(round(career.pilot_wage() * (0.5 if ots.has("genuegsam") else (1.5 if ots.has("teuer") else 1.0)))))],
 			"Pilot " + o["name"], career.credits < int(o["price"]))
@@ -1153,7 +1183,7 @@ func _staff_panel(parent: VBoxContainer, again: Callable) -> void:
 		body.add_child(row)
 		var b := _act(row, STAFF_ICON.get(k, "ui_pilot"), "%s %d/%d · %s" % [d["name"], have, d["max"], Career.money(d["hire"])], func():
 			_msg = career.hire_staff(k)
-			again.call(), "%s\nAnwerben %s, Lohn %s je Rate, höchstens %d." % [d["text"], Career.money(d["hire"]), Career.money(d["wage"]), d["max"]],
+			again.call(), "%s\nAnwerben %s, Lohn %s je {periode}, höchstens %d.".replace("{periode}", career.pay_period()) % [d["text"], Career.money(d["hire"]), Career.money(d["wage"]), d["max"]],
 			d["name"], have >= int(d["max"]) or career.credits < int(d["hire"]))
 		b.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if have > 0:
@@ -1173,7 +1203,7 @@ func show_market(trader: bool) -> void:
 	_msg_line(root)
 	if _market_back.is_valid():
 		_button(root, "‹ Zurück zur Werkstatt", false, _market_back)
-	_button(root, "Zum Pfad" if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
+	_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
 
 
 ## Seit 3.3.0: Mechmarkt. Gebrauchte BattleMechs kaufen (Ruf bei der Partei gibt Rabatt), eigene verkaufen.
@@ -1230,7 +1260,7 @@ func show_mechmarket() -> void:
 				_msg = career.sell_mech(i)
 				show_mechmarket()))
 	_msg_line(root)
-	_button(root, "Zum Pfad" if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
+	_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
 
 
 func _weapon_short(m: Mech) -> String:
@@ -1461,7 +1491,7 @@ func finish() -> void:
 				show_act_end()
 			else:
 				show_path()
-		_info_page("RATE FÄLLIG" if r["rate"] > 0 else "UNTERWEGS", r["lines"], after)
+		_info_page("RATE FÄLLIG" if r["rate"] > 0 else ("ABRECHNUNG" if career.act == 3 and career.encounters % 4 == 0 else "UNTERWEGS"), r["lines"], after)
 		return
 	if career.act_done:
 		show_act_end()
@@ -1507,6 +1537,12 @@ func show_hall() -> void:
 	root.add_child(_text("Ehre: %d · insgesamt verdient %d · %d %s%s" % [meta.honor, meta.honor_total, meta.runs, "Lauf" if meta.runs == 1 else "Läufe",
 		" · nächste Karriere +%d XP (Legenden)" % meta.legend_xp if meta.legend_xp > 0 else ""]))
 	var sc := _scroll(root)
+	if FileAccess.file_exists(Career.LEGACY):
+		_small(sc, "Vermächtnis · Ruhestand auf Hesper IV", func():
+			var archived := Career.new()
+			if archived.load_game(Career.LEGACY) and archived.act == 3 and archived.act_done:
+				career = archived
+				_retirement(true))
 	# Seit 3.12.0: Freischaltungen als Baum mit drei Zweigen; ein Knoten braucht den Knoten davor
 	var us: Dictionary = ui._section(sc, "FREISCHALTUNGEN · %d/%d EHRE AUSGEGEBEN" % [_honor_spent(meta), Meta.tree_total()], COL_ACCENT)
 	_sec_info(us, "Ehre", "Ehre gibt es am Ende jeder Karriere, auch nach Game Over: je Station ½, je Sieg 1, je besiegtem Gegner 1, je Elite-Sieg 2 dazu, %d für Akt I, %d für Akt II, dazu die Ehrentaten. Leicht × 0,5, Hart × 1,5, Eigene × 0,75. Freischaltungen gelten für jede neue Karriere. Ein Knoten im Baum lässt sich erst kaufen, wenn der Knoten davor (Linie) freigeschaltet ist." % [Meta.ACT1_HONOR, Meta.ACT2_HONOR])
@@ -1699,13 +1735,183 @@ func _chronicle(root: VBoxContainer) -> void:
 	RunLog.line("Chronik: " + " | ".join(career.chronicle_lines()))
 
 
+func _show_base() -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "WERKSTATT VOSS  ·  %d" % career.home.year)
+	root.add_child(_header())
+	var sc := _scroll(root)
+	var cost := HomeBase.upkeep(career) + career.wages()
+	var sec: Dictionary = ui._section(sc, "HEIMATBASIS", COL_ACCENT)
+	sec["name"].text = "Periode %d / 3" % (career.home.period + 1)
+	if career.home.invasion:
+		sec.body.add_child(_text("Die Clans sind durchgebrochen. Haus Kurita zieht Truppen an der Grenze zu Hesper IV zusammen."))
+	sec.body.add_child(_text("Nach vier Stationen sind %s für Unterhalt und Löhne fällig. Jede Ausbaustufe erhöht den Unterhalt um %s." % [Career.money(cost), Career.money(HomeBase.UPKEEP)]))
+	var tools := GridContainer.new()
+	tools.columns = 2
+	sec.body.add_child(tools)
+	_small(tools, "Werkstatt & Personal", show_workshop)
+	_small(tools, "Mechmarkt", show_mechmarket)
+	var hire := _small(sec.body, "Kadett anwerben · 6/7 · %s · Kaserne %d/%d" % [
+		Career.money(HomeBase.CADET_PRICE), career.pilots.size(), HomeBase.capacity(career)], func():
+			_msg = HomeBase.train(career)
+			_show_base())
+	hire.disabled = career.credits < HomeBase.CADET_PRICE or career.pilots.size() >= HomeBase.capacity(career)
+	for key in HomeBase.MODULES:
+		var data: Array = HomeBase.MODULES[key]
+		var lv := HomeBase.level(career, key)
+		var bar := "◆".repeat(lv) + "◇".repeat(3 - lv)
+		var row := HBoxContainer.new()
+		sc.add_child(row)
+		var next: String = data[2][mini(lv, 2)]
+		var detail := _text("%s  %s\n%s%s" % [data[0], bar, "→ " if lv < 3 else "", next])
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(detail)
+		var cost_next: int = data[1][mini(lv, 2)]
+		var b := _small(row, Career.money(cost_next) if lv < 3 else "Ausgebaut", func():
+			_confirm("AUSBAU", "%s · %s\nEinmalig %s, künftig je Vertrag %s mehr." % [
+				data[0], next, Career.money(cost_next), Career.money(HomeBase.UPKEEP)], "Ausbauen", func():
+					_msg = HomeBase.upgrade(career, key)
+					_show_base()))
+		b.name = "Upgrade_" + key
+		b.custom_minimum_size = Vector2(174, 62)
+		b.disabled = lv >= 3 or career.credits < cost_next
+	_msg_line(root)
+	_button(root, "Sternenkarte · Verträge", true, func(): _show_contracts(0))
+
+
+func _show_contracts(index: int) -> void:
+	var root: VBoxContainer = ui._menu_page(32)
+	_page_title(root, "VERTRÄGE  ·  %d / 3" % (career.home.period + 1))
+	var options := Act3.offers(career)
+	var d: Dictionary = options[index]
+	var chart := ContractMap.new()
+	chart.current = d.world
+	chart.name = "ContractMap"
+	chart.selected.connect(func(world):
+		for step in range(1, options.size() + 1):
+			var target := (index + step) % options.size()
+			if options[target].world == world:
+				_show_contracts(target)
+				return)
+	root.add_child(chart)
+	var sc := _scroll(root)
+	for i in options.size():
+		var offer: Dictionary = options[i]
+		var b := _small(sc, "%s%s    ·    %s    ·    %s je Sieg" % ["›  " if index == i else "", offer.world, offer.name, Career.money(offer.pay)],
+			func(): _show_contracts(i))
+		b.custom_minimum_size.y = 58
+		if i == index:
+			ui._style_button(b, Color("453721"), COL_ACCENT, 3)
+	var sec: Dictionary = ui._section(sc, d.name.to_upper(), COL_INFO)
+	sec["name"].text = d.world + " · " + Defs.ENV[d.env].name
+	var stages := [Combat.MISSION_NAMES[d.missions[0]], Combat.MISSION_NAMES[d.missions[1]], "Werkstatt oder Markt",
+		"Verteidigung von Voss" if career.home.period == 2 else Combat.MISSION_NAMES[d.missions[2]]]
+	sec.body.add_child(_text("%s · Ruf %+d\n%s\n\nGrundsold %s je Sieg · %d ◆ je Einsatz\nAbschlussprämie %s · Kosten %s" % [
+		d.client, d.reputation, " → ".join(stages), Career.money(d.pay), d.rights, Career.money(d.bonus),
+		Career.money(HomeBase.upkeep(career) + career.wages())]))
+	if career.home.period == 2:
+		sec.body.add_child(_text("Das Finale findet auf Hesper IV statt. Für die Verteidigung zahlt der Rat 90.000 ₡."))
+	var penalty := "Bei Rückzug oder verfehltem Pflichtziel entfallen Sold und Bergung dieses Einsatzes sowie die Abschlussprämie. Der Ruf sinkt. Zahlungsunfähigkeit beendet die Karriere."
+	if not career.cfg.retreat:
+		penalty += " In diesem Schwierigkeitsgrad beendet auch Rückzug die Karriere."
+	sec.body.add_child(_text(penalty))
+	_button(root, "Vertrag auf %s annehmen" % d.world, true, func():
+		if Act3.sign_contract(career, index):
+			show_path())
+	_small(root, "‹ Heimatbasis", _show_base)
+
+
+func _show_orders() -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "EINSATZPLAN  ·  %d" % career.home.year)
+	root.add_child(_header())
+	var sc := _scroll(root)
+	var d: Dictionary = career.home.contract
+	var panel: Dictionary = ui._section(sc, d.name.to_upper(), COL_INFO)
+	panel["name"].text = "Station %d / 4" % (career.encounters % 4 + 1)
+	panel.body.add_child(_text("%s · %s" % [d.client, "Prämie verfallen" if d.broken else "Prämie " + Career.money(d.bonus)]))
+	for row in range(career.home.period * 4, career.rows.size()):
+		var options: Array = career.rows[row]
+		var labels := []
+		for item in options:
+			labels.append(item.title if career.revealed(item) else Career.TYPE_NAMES[item.type])
+		var line := _label("%s   %02d   %s" % ["✓" if row < career.encounters else ("›" if row == career.encounters else "·"), row + 1, " / ".join(labels)], 18)
+		line.add_theme_color_override("font_color", COL_ACCENT if row == career.encounters else COL_DIM)
+		panel.body.add_child(line)
+	if career.can_return():
+		_small(sc, "‹ Letzte Station erneut öffnen", _reopen)
+	if career.encounters == Career.BOSS_ROW:
+		var command: Dictionary = ui._section(sc, "NACHFOLGE", COL_ACCENT)
+		command.body.add_child(_text("Wer soll die Truppe nach der Verteidigung von Voss übernehmen?"))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		command.body.add_child(grid)
+		for pi in range(1, career.pilots.size()):
+			var name: String = career.pilots[pi].name
+			var b := _small(grid, ("✓ " if career.pilots[pi].get("crew_id", -1) == career.home.get("successor_id", -2) else "") + name, func():
+				if Act3.choose_successor(career, pi):
+					show_path())
+			b.clip_text = true
+		if career.pilots.size() == 1:
+			_small(command.body, "Nachwuchs aus Voss’ Werkstatt ernennen", func():
+				Act3.choose_successor(career, -1)
+				show_path())
+	for n in career.reachable():
+		var info: Dictionary = ui._section(sc, n.title.to_upper(), COL_WARN if n.type == "boss" else COL_INFO)
+		info.body.add_child(_text(career.preview(n)))
+		if n.has("transport"):
+			info.body.add_child(_text("Transportlimit · %d t" % n.transport))
+		var go := _button(root, "Zur Einsatzbesprechung" if n.type in Career.FIGHTS else n.title, true, func():
+			var state := career.enter(n.id)
+			career.save()
+			_handle(state))
+		go.disabled = n.type == "boss" and career.home.successor == ""
+		if go.disabled:
+			go.text = "Zuerst Nachfolge bestimmen"
+	_msg_line(root)
+
+
+func _retirement(archive := false) -> void:
+	var root: VBoxContainer = ui._menu_page(40)
+	_page_title(root, "VERMÄCHTNIS" if archive else "RUHESTAND")
+	var sc := _scroll(root)
+	var k := career
+	var sec: Dictionary = ui._section(sc, "HESPER IV  ·  3050", COL_ACCENT)
+	sec.body.add_child(_text("Im Hof der Werkstatt steht wieder Maras altes Schild. Du legst die Schlüssel auf den Tisch. %s übernimmt das Kommando über %s." % [
+		k.home.successor, k.unit_name if k.unit_name != "" else "deine Truppe"]))
+	sec.body.add_child(_text("%s · %d Mechs · %d Piloten\n%s" % [Career.money(k.credits), k.hangar.size(), k.pilots.size(),
+		", ".join(k.pilots.map(func(p): return Career.pilot_label(p)))]))
+	var modules := []
+	for id in HomeBase.MODULES:
+		modules.append("%s %d" % [HomeBase.MODULES[id][0], HomeBase.level(k, id)])
+	sec.body.add_child(_text(" · ".join(modules)))
+	for id in Career.PARTIES:
+		sec.body.add_child(_text(k.rep_text(id)))
+	for record in k.home.history:
+		sec.body.add_child(_text("%s · %s · %s" % [record.world, record.name,
+			"gebrochen" if record.broken else Career.money(record.bonus) + " Prämie"]))
+	_chronicle(sc)
+	if not archive:
+		_honor_line(sc)
+		k.save(Career.LEGACY)
+		k.save("user://vermaechtnis_%d.save" % k.rng.seed)
+		_log_button(root)
+	_button(root, "Ehrenhalle" if archive else "Hauptmenü", true, func():
+		if archive:
+			show_hall()
+		else:
+			ui._show_title())
+
+
 func show_act_end() -> void:
 	if career.act == 1:
 		show_logbook(0)
 		return
-	# Seit 3.0.0: Ende von Akt II, die Karriere ist abgeschlossen
+	if career.act == 3:
+		_retirement()
+		return
 	var root: VBoxContainer = ui._menu_page(80)
-	_page_title(root, "KARRIERE ABGESCHLOSSEN")
+	_page_title(root, "BRAKKS FALL")
 	var l := _label(Act2.FINAL.get(career.act2_path, Act2.FINAL["rebel"])["end"], 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", COL_TEXT)
@@ -1713,11 +1919,15 @@ func show_act_end() -> void:
 	root.add_child(_text("%d Kämpfe gewonnen · %s · Restschuld %s · %d Mechs im Hangar · Brakk %d-mal begegnet" % [career.wins,
 		Career.money(career.credits), Career.money(career.debt), career.hangar.size(), int(career.flags.get("brakk", 0)) + 1]))
 	_chronicle(root)
-	_honor_line(root)
 	_spacer(root)
-	Career.delete_save()
-	_log_button(root)
-	_button(root, "Hauptmenü", true, func(): ui._show_title())
+	_button(root, "Akt III · Für die Zukunft", true, func():
+		_info_page("ZWEI JAHRE SPÄTER  ·  3030", [
+			"Die Hafenbank hat Maras Schuldschein entwertet. Im Staub von Hesper IV wartet Voss mit einem Angebot. „Der alte Hangar steht leer. Was hältst du davon, wenn ihr diesmal bleibt?“",
+			"Du übernimmst die Werkstatt. Deine Truppe, der Hangar, das Lager und die Karten bleiben erhalten. Alle Piloten erholen sich und erhalten 1 XP.",
+			"Drei Langzeitverträge sichern die Zukunft der Basis. Nach jedem Vertrag werden Löhne und Unterhalt fällig."
+		], func():
+			if career.start_act3():
+				show_path()))
 
 
 ## Seit 3.0.0: Übergang nach Akt I. Ruks Logbuch (mit Folgen aus Akt I), danach die Wahl des Wegs.
@@ -2009,12 +2219,12 @@ func _confirm_disposal(i: int, dismantle: bool) -> void:
 
 
 func _recruit_button(parent: Control, hi: int, back: Callable) -> void:
-	var green: Array = Career.PILOT["green"]
-	var recruit_btn := _small(parent, "Grünschnabel einsetzen · S %d / St %d · %s je Rate" %
-			[green[1], green[2], Career.money(career.pilot_wage())], func():
+	var green: Array = ["Grünschnabel", 6, 7] if career.act == 3 else Career.PILOT["green"]
+	var recruit_btn := _small(parent, "Grünschnabel einsetzen · S %d / St %d · %s je %s" %
+			[green[1], green[2], Career.money(career.pilot_wage()), career.pay_period()], func():
 		var name: String = Defs.MECHS[career.hangar[hi]["id"]]["name"]
-		var note := "Ein Rekrut aus deiner Truppe übernimmt den %s ohne Anwerbegebühr. Schütze %d, Steuern %d. Sold ab der nächsten Rate %s." % [
-			name, green[1], green[2], Career.money(career.pilot_wage())]
+		var note := "Ein Rekrut aus deiner Truppe übernimmt den %s ohne Anwerbegebühr. Schütze %d, Steuern %d. Sold je %s %s." % [
+			name, green[1], green[2], career.pay_period(), Career.money(career.pilot_wage())]
 		if career.pilot_of(hi) > 0:
 			note += " Der bisherige Pilot bleibt in der Kaserne."
 		if career.lance().size() >= Career.MAX_LANCE:
@@ -2240,6 +2450,8 @@ func _title(vb: Control, text: String) -> void:
 func _money_line() -> Label:
 	var l := _label("%s · Schulden %s · Rate in %d\nSchrott: Panzerung %d, Struktur %d · Ersatzteile %d" % [Career.money(career.credits),
 		Career.money(career.debt), career.rate_due_in(), career.armor_scrap_total(), career.structure_scrap, career.spares], 17)
+	if career.act == 3:
+		l.text = "%s · Vertragskosten %s · %d Ersatzteile" % [Career.money(career.credits), Career.money(HomeBase.upkeep(career) + career.wages()), career.spares]
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", COL_DIM)
 	return l

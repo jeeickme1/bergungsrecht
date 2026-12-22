@@ -1,0 +1,13 @@
+seed,units,opponents,strength_ratio,win,round,outcome
+0,1,1,0.874,1,8,combat
+1,2,2,0.949,0,13,combat
+2,3,3,1.124,1,4,combat
+3,4,4,1.294,0,13,capture
+4,1,2,1.307,0,14,combat
+5,2,2,1.014,1,8,combat
+6,3,3,0.985,1,7,combat
+7,4,4,0.718,1,14,combat
+8,1,2,1.307,0,3,capture
+9,2,2,0.949,0,17,combat
+10,3,3,1.144,0,20,combat
+11,4,4,0.866,1,19,combat
