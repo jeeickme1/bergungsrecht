@@ -888,6 +888,19 @@ func _sum(parts: Array) -> int:
 
 
 ## Alle Waffen von a gegen t, für die Anzeige: [{key, id, zone, name, short, heat, dmg_text, r (attack_tn)}]
+## Auch bei Alpha-Schlag wird jede Waffe einzeln aufgerundet.
+static func shot_heat(m: Mech, wid: String, card: String) -> int:
+	var heat: float = Defs.WEAPONS[wid].heat
+	if card == "overload":
+		heat *= 2.0
+	return ceili(heat * float(m.fx.get("heat_mult", 1.0)))
+
+
+static func planned_heat(m: Mech, w: Dictionary) -> int:
+	var shot: Dictionary = m.fx.get("shot", {})
+	return shot_heat(m, w.id, shot.card if shot.get("key", "") == w.key else "")
+
+
 func weapon_options(a: Mech, t: Mech, primary_uid := -1) -> Array:
 	var out: Array = []
 	var los := map.line_of_sight(a.pos, t.pos, uh(a), uh(t))
@@ -899,7 +912,7 @@ func weapon_options(a: Mech, t: Mech, primary_uid := -1) -> Array:
 			dmg = "%d Soldaten" % a.troopers()
 		out.append({"key": w["key"], "id": w["id"], "zone": w["zone"], "rear": w["rear"],
 			"name": Defs.COMPONENTS[w["id"]]["name"], "short": Defs.COMPONENTS[w["id"]]["short"],
-			"heat": wd["heat"], "dmg_text": dmg, "r": r})
+			"heat": planned_heat(a, w), "dmg_text": dmg, "r": r})
 	return out
 
 
@@ -1361,11 +1374,7 @@ func _resolve_weapons() -> void:
 		var wd: Dictionary = Defs.WEAPONS[wid]
 		var short: String = Defs.COMPONENTS[wid]["short"]
 		var card: String = d.get("card", "")
-		var heat: float = wd["heat"]
-		if card == "overload":
-			heat *= 2.0
-		heat *= a.fx.get("heat_mult", 1.0)
-		a.heat_gen += ceili(heat)
+		a.heat_gen += shot_heat(a, wid, card)
 		var roll := _roll()
 		var hit := Defs.success(roll, d["tn"])
 		_log("%s → %s: %s, Zielwert %d, Wurf %s – %s" % [a.label, t.label, short, d["tn"], Defs.roll_text(roll),
@@ -2722,7 +2731,7 @@ func _begin_physical() -> void:
 
 ## Seit 3.0.2: Hitzevorschau für die Endphase (wie _heat_phase). extra = zusätzliche Hitze,
 ## etwa gewählte Waffen. Gibt {gen, diss, next, reactor, idle} zurück; idle = Stand bei Stehen ohne Feuer.
-func heat_forecast(m: Mech, extra := 0) -> Dictionary:
+func heat_forecast(m: Mech, extra := 0, destination := Vector2i(-1, -1)) -> Dictionary:
 	if m.vehicle:
 		return {"gen": 0, "diss": 0, "next": 0, "reactor": 0, "idle": 0}
 	var base := Defs.ENGINE_HIT_HEAT * m.reactor_hits()
@@ -2732,8 +2741,14 @@ func heat_forecast(m: Mech, extra := 0) -> Dictionary:
 		base += eh
 	elif eh < 0:
 		diss -= eh
-	if water_depth(m) > 0:
-		diss += m.water_cooling(submerged(m))
+	# Für ein geplantes Ziel gehen wir von einer erfolgreichen Bewegung aus.
+	var moving := destination.x >= 0
+	var pos := destination if moving else m.pos
+	var depth := map.depth_at(pos)
+	if depth > 0:
+		diss += m.water_cooling(depth >= 2 or (m.prone and not moving))
+	if map.burning(pos):
+		base += FIRE_HEAT
 	var gen := base + m.heat_gen + extra
 	return {"gen": gen, "diss": diss, "next": maxi(0, m.heat + gen - diss),
 		"reactor": Defs.ENGINE_HIT_HEAT * m.reactor_hits(), "idle": maxi(0, m.heat + base - diss)}
@@ -2761,23 +2776,15 @@ func _heat_phase() -> void:
 		if m.vehicle:
 			m.heat_gen = 0
 			continue
-		var gen := m.heat_gen + Defs.ENGINE_HIT_HEAT * m.reactor_hits()
-		var diss: int = m.cooling() + m.fx.get("cool", 0)
-		var eh: int = Defs.ENV[env].get("heat", 0)
-		if eh > 0:
-			gen += eh
-		elif eh < 0:
-			diss -= eh
+		var forecast := heat_forecast(m)
+		var gen: int = forecast.gen
+		var diss: int = forecast.diss
 		if m.fx.has("cool"):
 			_log("%s: Kühlmittel geflutet (−%d)." % [m.label, m.fx["cool"]])
-		if water_depth(m) > 0:
-			diss += m.water_cooling(submerged(m))
-		# Seit 3.9.0: im brennenden Feld
 		if map.burning(m.pos):
-			gen += FIRE_HEAT
 			_log("%s steht im Feuer: +%d Hitze." % [m.label, FIRE_HEAT])
 		var old := m.heat
-		m.heat = maxi(0, m.heat + gen - diss)
+		m.heat = forecast.next
 		if gen > 0 or old > 0:
 			_log("%s: Hitze %d + %d − %d Kühlung = %d." % [m.label, old, gen, diss, m.heat])
 		m.heat_gen = 0

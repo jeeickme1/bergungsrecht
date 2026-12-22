@@ -367,6 +367,7 @@ func show_path() -> void:
 	root.add_child(psc)
 	var pv := PathView.new()
 	pv.career = career
+	pv.scroll = psc
 	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pv.custom_minimum_size = Vector2(0, PathView.ROW_H * career.rows.size() + 40)
 	psc.add_child(pv)
@@ -687,7 +688,7 @@ func show_event(ev: String) -> void:
 	var root: VBoxContainer = ui._menu_page(50)
 	_page_title(root, d["title"].to_upper())
 	if not career.hangar.is_empty():
-		root.add_child(FieldPanel.new(load(Defs.mech_image(career.active_mech().id)), true))
+		root.add_child(FieldPanel.new(load(Defs.mech_image(career.active_mech().id)), true, career.act))
 	var l := _label(d["text"], 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", COL_TEXT)
@@ -1010,11 +1011,27 @@ func _skill_buttons(row: GridContainer, i: int, xp: Label) -> void:
 		b.icon = _icon("skill_" + key)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.custom_minimum_size = Vector2(0, 84)
+		b.custom_minimum_size = Vector2(0, 110)
 		var cost := Career.SPECIALTY_COST if specialty else Career.skill_cost(p, key)
 		var available: bool = not career.prologue_lock() and cost >= 0 and p.xp >= cost and not (specialty and p.has("role"))
 		ui._style_button(b, Color("203638") if specialty else Color("332e21"),
 			COL_INFO if taken else (COL_ACCENT if available else Color("665f48")), 2)
+		# Der Preis gehört zur selben Schaltfläche. Die Klickfläche bleibt durchgehend.
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var plate := b.get_theme_stylebox(state) as StyleBoxFlat
+			plate.content_margin_bottom = 30
+		var price := _label("", 16)
+		price.name = "Cost"
+		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		price.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		price.offset_top = -28
+		price.offset_bottom = -4
+		price.text = "Max." if cost < 0 else "%d XP" % cost
+		if specialty and p.has("role"):
+			price.text = "Aktiv" if taken else "–"
+		price.add_theme_color_override("font_color", COL_ACCENT if available else (COL_INFO if taken else Color("c2c3bd")))
+		b.add_child(price)
 		if specialty and p.has("role") and not taken:
 			b.modulate = Color(1, 1, 1, 0.5)
 
@@ -1046,7 +1063,11 @@ func _skill_info(i: int, key: String, row: GridContainer, xp: Label) -> void:
 		action = "Auf %d verbessern" % (val + (1 if key in ["tactics", "initiative"] else -1))
 		if cost < 0:
 			info += " · Bestwert"
-	var l := _text("%s\nVerfügbar · %d XP" % [info, p.xp])
+	var balance := "Verfügbar · %d XP" % p.xp
+	if cost >= 0:
+		balance += " · Kosten %d XP" % cost
+		balance += " · Danach %d XP" % (p.xp - cost) if p.xp >= cost else " · Es fehlen %d XP" % (cost - p.xp)
+	var l := _text("%s\n%s" % [info, balance])
 	l.custom_minimum_size.x = 622
 	vb.add_child(l)
 	if cost >= 0:
@@ -1066,7 +1087,7 @@ func show_pilots(back: Callable) -> void:
 	ui.tutorial.step("pilots")
 	var root: VBoxContainer = ui._menu_page(40)
 	_page_title(root, "TRUPPE")
-	root.add_child(_text("Symbol antippen für Details und Ausbildung. Goldener Rahmen · genug XP."))
+	root.add_child(_text("Unter jedem Symbol steht der Preis für die nächste Stufe. Goldener Rahmen · genug XP. Antippen für Details."))
 	_small(root, "Erfahrung und Zusammenarbeit", func():
 		ui._show_info("Erfahrung", "%d XP pro Abschuss, %d XP für aktiven Einsatz, dazu einmal +1 XP für Scannen, Datenrückkehr, Halten oder Zielabschuss. Nach drei gemeinsamen aktiven Siegen erhält die Lanze mit diesem Paar +1 auf jeden Initiativewurf. Dieser Bonus zählt einmal pro Lanze." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"])]))
 	var locked := career.prologue_lock()
@@ -1780,7 +1801,7 @@ func _show_base() -> void:
 
 
 func _show_contracts(index: int) -> void:
-	var root: VBoxContainer = ui._menu_page(32)
+	var root: VBoxContainer = ui._menu_page(32, 3)
 	_page_title(root, "VERTRÄGE  ·  %d / 3" % (career.home.period + 1))
 	var options := Act3.offers(career)
 	var d: Dictionary = options[index]
@@ -1822,7 +1843,7 @@ func _show_contracts(index: int) -> void:
 
 
 func _show_orders() -> void:
-	var root: VBoxContainer = ui._menu_page(28)
+	var root: VBoxContainer = ui._menu_page(28, 3)
 	_page_title(root, "EINSATZPLAN  ·  %d" % career.home.year)
 	root.add_child(_header())
 	var sc := _scroll(root)
@@ -1995,7 +2016,7 @@ func show_time_jump(name: String) -> void:
 
 
 func show_path_choice() -> void:
-	var root: VBoxContainer = ui._menu_page(40)
+	var root: VBoxContainer = ui._menu_page(40, 2)
 	_page_title(root, "AKT 2: DEIN WEG")
 	root.add_child(_text("Vargas Spur führt nach Ostara und Valdris. Euer Landungsschiff wartet am Raumhafen. Hangar, Truppe, Lager und Deck kommen mit. Die Wahl gilt für den ganzen Akt."))
 	for k in Act2.PATH_ORDER:

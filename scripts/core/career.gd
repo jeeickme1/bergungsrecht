@@ -1302,6 +1302,27 @@ func _fill_node(n: Dictionary) -> void:
 		n["risk"] = risk(n["enemies"])
 
 
+## Ein Wurf pro Gegner, damit das Aufgebot bei gleicher Station und Lanze stabil bleibt.
+## Höhere Pilotenwerte werden bereits bei der Auswahl der Einheit ins Budget eingerechnet.
+func _enemy_pilot(row: int, elite: bool) -> String:
+	var setting := float(cfg["skilled"])
+	if act == 3:
+		# Reguläre Piloten als Basis, über die Perioden mehr Veteranen.
+		var chance := (0.15 + 0.025 * row) * (setting / 0.5)
+		return "veteran" if rng.randf() < chance else "regular"
+	var skilled := minf(1.0, setting + (Act2.SKILLED_BONUS if act == 2 else 0.0))
+	if elite:
+		return "veteran" if rng.randf() < skilled * 0.6 else "regular"
+	if row < 3:
+		return "green"
+	# Erst in der zweiten Hälfte anziehen. Der Veteran ersetzt einen regulären Piloten.
+	var late := clampf((row - 5) / 5.0, 0, 1)
+	var roll := rng.randf()
+	if act == 2 and roll < setting * 0.2 * late:
+		return "veteran"
+	return "regular" if roll < skilled + 0.2 * setting * late else "green"
+
+
 func _enemies_for(row: int, elite: bool, env := "normal", leader := {}, transport := 0) -> Array:
 	var own := maxi(1, lance().size())
 	var budget: float = lance_strength(true) * ROW_BUDGET[row] * (1.3 if elite else 1.0) * float(cfg["enemy"])
@@ -1343,7 +1364,6 @@ func _enemies_for(row: int, elite: bool, env := "normal", leader := {}, transpor
 	# Seit 3.12.0: in Akt II höchstens 20 t (Elite 30 t) schwerer als dein schwerster einsatzbereiter Mech
 	if act == 2:
 		max_t = mini(max_t, heaviest_ready() + (Act2.CAP_TONS_ELITE if elite else Act2.CAP_TONS))
-	var skilled := float(cfg["skilled"]) + (Act2.SKILLED_BONUS if act == 2 else 0.0)
 	# Seit 3.0.0: Fahrzeugplätze können VTOL (Akt II) oder Infanterie (Akt II, in Akt I nur in der Stadt) sein
 	var p_vtol := Act2.VTOL_SHARE if act >= 2 else 0.0
 	var p_inf := 0.0
@@ -1352,13 +1372,7 @@ func _enemies_for(row: int, elite: bool, env := "normal", leader := {}, transpor
 	elif env == "city":
 		p_inf = Act2.INFANTRY_SHARE_ACT1_CITY
 	for i in n:
-		var lvl := "green"
-		if act == 3:
-			lvl = "veteran" if rng.randf() < (0.15 + row * 0.02) else "regular"
-		elif elite:
-			lvl = "veteran" if rng.randf() < skilled * 0.6 else "regular"
-		elif row >= 3 and rng.randf() < skilled:
-			lvl = "regular"
+		var lvl := _enemy_pilot(row, elite)
 		var part: float = escort_budget * ((VEHICLE_COUNT if kinds[i] else 1.0) / share)
 		if kinds[i] and (p_vtol > 0.0 or p_inf > 0.0):
 			var x := rng.randf()

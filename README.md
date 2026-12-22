@@ -2,6 +2,8 @@
 
 [Android-APK 4.0.0 herunterladen](https://raw.githubusercontent.com/jeeickme1/bergungsrecht/ea387a7a8ee3b1e8f754a6cbe0aa0dedf6b68052/bergungsrecht-4.0.0.apk) · [GitHub-Release](https://github.com/jeeickme1/bergungsrecht/releases/tag/v4.0.0) · [Änderungen und Tests](docs/KARRIERE.md#53-version-400) · [Roadmap](docs/KARRIERE.md#494-weitere-planung-bis-akt-iii)
 
+**Entwicklungsstand nach 4.0.0** · [Hitzebalken und Ausrichtung](docs/hitze.png), [XP-Kosten](docs/ausbildung.png), eigene Kartenmotive je Akt und [angepasste Gegnerpiloten](docs/KARRIERE.md#54-änderungen-nach-400). Diese Änderungen sind im oben verlinkten Release noch nicht enthalten.
+
 **Neu in 4.0.0 · Akt III „Für die Zukunft“**
 
 Kehre nach Brakks Fall nach Hesper IV zurück. Baue die [Werkstatt Voss](docs/basis-4.0.0.png) aus, wähle auf der [Sternenkarte](docs/sternenkarte-4.0.0.png) deine Auftraggeber und bilde Nachwuchs aus. 3050 erreicht die Clan-Invasion deine Truppe. Wer die [Basis verteidigt](docs/finale-4.0.0.png), übergibt das Kommando und hinterlässt ein Vermächtnis.
@@ -90,7 +92,7 @@ G=godot
 $G --headless --import
 
 # Die Prüfungen schreiben Spielstände. Je Test ein eigenes temporäres HOME verwenden.
-for test in release_315 release_3151 release_3152 release_400 balance_400
+for test in release_315 release_3151 release_3152 release_400 campaign_ui balance_400
 do
     HOME="$(mktemp -d)" "$G" --headless -s "tests/$test.gd" || exit 1
 done

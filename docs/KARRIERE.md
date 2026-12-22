@@ -3281,3 +3281,32 @@ MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten steh
 - Ein mit 3.15.2 erzeugter Spielstand aus Akt II wurde in 4.0.0 geladen. Nach simuliertem Aktabschluss blieb sein Phoenix Hawk erhalten. Die neuen Ansichten wurden virtuell mit 540 × 960 und 576 × 1280 Pixeln geprüft.
 - [Zwölf simulierte Endkämpfe](basisverteidigung-4.0.0.csv) mit je einer bis vier Einheiten pro Spielerlanze und KI auf beiden Seiten ergaben sechs erfolgreiche Verteidigungen und sechs Niederlagen. Zweimal besetzte der Gegner die Werkstatt. Die kleine Stichprobe dient als erster Balancetest.
 - Android-Code 44, ARM64 und ARMv7, ab Android 7. Die Debug-Signatur stimmt mit 3.15.2 überein. Das APK-Archiv und der erneute GitHub-Download wurden geprüft. Ein Test auf einem Android-Gerät steht aus.
+
+## 54. Änderungen nach 4.0.0
+
+### Kampf und Ausbildung
+
+- Der [Hitzebalken](hitze.png) zeigt links die Kennung und die aktuelle Hitze des ausgewählten Mechs. Der weiße Strich bleibt am aktuellen Wert. Der Pfeil zeigt die Prognose nach Kühlung an. Orange steht für Erwärmung, Blau für Abkühlung. Die Zahl mit Vorzeichen gibt die Nettoänderung an. Ein Tipp auf den Balken öffnet die Rechnung mit Risiken. Die Skala endet bei 30, der Zahlenwert kann höher liegen.
+- Bei Bewegung geht die Vorschau von einem erfolgreichen Zug auf das gewählte Feld aus. Bei Sprüngen steht die Distanz erst mit der Zielwahl fest. Die Rechnung berücksichtigt auch Wasser, brennende Felder, Reaktorschäden, Wetter, Kühlmittel, Alpha-Schlag und Überladung. Noch ausstehende Kampfschäden können das Ergebnis ändern.
+- Ein weißer Winkel mit schwarzer Kontur zeigt die Front jeder aktiven Einheit. Ein kleinerer orangefarbener Winkel markiert den verdrehten Torso. Abzeichen und Nummer weichen aus.
+- In der [Pilotenausbildung](ausbildung.png) steht der Preis für die nächste Stufe direkt unter dem Symbol. Das Detailfenster zeigt den verbleibenden oder fehlenden Betrag. „Max.“ kennzeichnet den Bestwert, „Aktiv“ die gewählte Spezialisierung. Die Kosten selbst bleiben unverändert.
+
+### Kampagnenkarten
+
+| Akt | Hintergrund |
+|---|---|
+| I | [Bergungsplatz auf Hesper IV](hesper.png) |
+| II | [Landungsschiff über dem Gebirge](landung.png) |
+| III | [Sternenkarte und Werkstatt Voss](vertragskarte.png) |
+
+Die drei Motive liegen gemeinsam in `assets/ui/campaign.png`. Beim Scrollen bleibt die Route interaktiv. Die Darstellung ändert weder Position noch Auswahlbereich der Stationen.
+
+### Gegnerpiloten
+
+In den ersten beiden Akten steigt ab Station sieben die Wahrscheinlichkeit für erfahrene Piloten in normalen Aufträgen. Auf Normal wächst sie in Akt I von 50 auf 60 Prozent und in Akt II von 70 auf 80 Prozent. Am Ende von Akt II sind davon zehn Prozentpunkte Veteranen. Die Werte einzelner Ausbildungsstufen, das Gegnerbudget und die fest gesetzten Boss-Piloten bleiben bestehen.
+
+In Akt III sind zufällig ausgewählte Gegnerpiloten mindestens regulär. Die Einstellung „Anteil erfahrener Gegner“ steuert hier die Chance auf Veteranen. Beim normalen Schwierigkeitsgrad steigt sie von 15 auf 42,5 Prozent. Für die Eskorte im Finale sind es auf Leicht 25,5 und auf Hart 59,5 Prozent.
+
+### Tests
+
+`tests/campaign_ui.gd` prüft die Anzeige der Preise vor und nach dem Kauf, die drei Bildausschnitte, alle sechs Blickrichtungen, die Hitze bei Bewegung und Waffenwahl, den Zoom und die Erfahrungsverteilung. Für Screenshots mit virtuellem Display `-- --capture` anhängen. Alle Tests mit eigenem temporärem HOME starten.

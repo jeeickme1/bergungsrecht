@@ -6,8 +6,10 @@ const GOLD = Color("ffb63f")
 var mech: Texture2D
 var art_rect: Rect2
 var encounter := false
+var act := 1
 
-func _init(art: Texture2D, is_event: bool):
+func _init(art: Texture2D, is_event: bool, campaign_act := 1):
+	act = campaign_act
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 	custom_minimum_size = Vector2(0, 360) if is_event else Vector2(166, 136)
@@ -26,14 +28,7 @@ func _draw():
 	rng.seed = 312
 	draw_rect(Rect2(0,160,720,430),Color("373b33"))
 	if encounter:
-		draw_rect(Rect2(0,160,720,430),Color("b37442"))
-		draw_circle(Vector2(536,287),79,Color("ffdb83"))
-		for j in 3:
-			var ridge := PackedVector2Array([Vector2(0,590)])
-			for x in range(0,721,36):
-				ridge.append(Vector2(x,310+j*79+rng.randi_range(-53,46)))
-			ridge.append(Vector2(720,590))
-			draw_colored_polygon(ridge,[Color("8b5638"),Color("623f2b"),Color("342e24")][j])
+		CampaignArt.paint(self, Rect2(0, 160, 720, 430), act, 0.42 if act == 1 else 0.32, 0.9)
 	else:
 		for x in range(0,720,90):
 			draw_line(Vector2(x,160),Vector2(x,550),INK,8)

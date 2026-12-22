@@ -14,18 +14,15 @@ func _ready() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("0d191f"))
+	CampaignArt.paint(self, Rect2(Vector2.ZERO, size), 3, 0.24, 0.8)
 	for i in 16:
 		var x := i * size.x / 16.0
-		draw_line(Vector2(x, 0), Vector2(x, size.y), Color("1d3038"))
+		draw_line(Vector2(x, 0), Vector2(x, size.y), Color("93bcc8", 0.18))
 	for i in 7:
 		var y := i * size.y / 7.0
-		draw_line(Vector2(0, y), Vector2(size.x, y), Color("1d3038"))
-	var stars := RandomNumberGenerator.new()
-	stars.seed = 3049
-	for i in 130:
-		draw_circle(Vector2(stars.randf(), stars.randf()) * size, stars.randf_range(0.5, 1.65), Color("718a8d"))
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color("93bcc8", 0.18))
 	for i in 3:
-		draw_dashed_line(CENTERS[i] * size, CENTERS[(i + 1) % 3] * size, Color("53727c"), 2, 6)
+		draw_dashed_line(CENTERS[i] * size, CENTERS[(i + 1) % 3] * size, Color("a7cdd5"), 2, 6)
 	var font := get_theme_default_font()
 	for i in 3:
 		var p: Vector2 = CENTERS[i] * size

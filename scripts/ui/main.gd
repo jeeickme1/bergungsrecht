@@ -35,6 +35,7 @@ var _end_shown := false
 var lbl_phase: Label
 var lbl_sub: Label
 var hex_view: HexView
+var _heat_preview := {}
 var touch_scroll: TouchScroll
 ## Runde, für die die Kartenansicht zuletzt eingepasst wurde
 var _view_turn := -1
@@ -123,7 +124,7 @@ func _compute_top_extra() -> int:
 
 
 ## Leerer Menübildschirm, gibt die Spalte für den Inhalt zurück
-func _menu_page(top := 34) -> VBoxContainer:
+func _menu_page(top := 34, campaign_act := 0) -> VBoxContainer:
 	_close_overlay()
 	_clear(menu_layer)
 	menu_layer.visible = true
@@ -131,6 +132,10 @@ func _menu_page(top := 34) -> VBoxContainer:
 	bg.color = Color("12130f")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(bg)
+	if campaign_act > 0:
+		bg.draw.connect(func():
+			CampaignArt.paint(bg, Rect2(Vector2.ZERO, bg.size), campaign_act, 0.5, 0.56))
+		bg.resized.connect(bg.queue_redraw)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -779,6 +784,7 @@ func _build_ui() -> void:
 	hex_view = HexView.new()
 	hex_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hex_view.hex_tapped.connect(_on_hex)
+	hex_view.heat_gauge.pressed.connect(_heat_details)
 	hex_view.anim_event.connect(_on_anim_event)
 	maprow.add_child(hex_view)
 
@@ -1092,6 +1098,7 @@ func _refresh() -> void:
 	lbl_sub.text = combat.result_text if combat.is_over() else sub
 	lbl_sub.visible = not lbl_sub.text.is_empty()
 	_build_init_strip()
+	_update_heat_gauge()
 	_build_actions()
 	_build_cards()
 	var pd := {}
@@ -1140,7 +1147,7 @@ func _tutorial_combat() -> void:
 		Combat.Phase.WEAPONS:
 			tutorial.step("weapons", actions)
 			if not s.vehicle and s.heat >= 5:
-				tutorial.step("heat", actions)
+				tutorial.step("heat", hex_view.heat_gauge)
 		Combat.Phase.PHYSICAL:
 			tutorial.step("physical", actions)
 	if combat.turn >= 3 and combat.boss_uid < 0:
@@ -1224,8 +1231,10 @@ func _unit_header(s: Mech) -> Control:
 	if s.vehicle:
 		status = "%d MP · %s" % [s.walk_mp(), s.vehicle_status()]
 	else:
-		status = "%d/%d/%d MP · Pilot %d/6 · H%d +%d −%d" % [
-			s.walk_mp(), s.run_mp(), s.jump_mp(), s.injuries, s.heat, s.heat_gen, s.cooling()]
+		status = "%d/%d/%d MP · Pilot %d/6 · H%d" % [
+			s.walk_mp(), s.run_mp(), s.jump_mp(), s.injuries, s.heat]
+		if not _heat_preview.is_empty():
+			status += " → %d" % _heat_preview.next
 		if s.prone:
 			status += " · liegt"
 		var reactor := combat.reactor_text(s)
@@ -1456,6 +1465,50 @@ func _on_move_mode(mode: int) -> void:
 
 # --- Waffen ---
 
+func _weapon_heat(s: Mech) -> int:
+	var total := 0
+	for key in assign:
+		var w := s.weapon_by_key(key)
+		if not w.is_empty():
+			total += Combat.planned_heat(s, w)
+	return total
+
+
+func _update_heat_gauge() -> void:
+	_heat_preview = {}
+	var m := _sel()
+	if m == null or m.vehicle or m.is_out() or combat.is_over():
+		hex_view.heat_gauge.hide()
+		return
+	var extra := 0
+	var target := Vector2i(-1, -1)
+	if combat.phase == Combat.Phase.MOVEMENT and move_mode > M.STAND and not m.has_moved:
+		var key := Vector3i(sel_hex.x, sel_hex.y, sel_facing)
+		if move_opts.has(key):
+			target = sel_hex
+			extra = Combat.move_heat(move_mode, move_opts[key].steps)
+		elif move_mode != M.JUMP:
+			extra = Combat.move_heat(move_mode, 0)
+	elif combat.phase == Combat.Phase.WEAPONS and not m.declared:
+		extra = _weapon_heat(m)
+	_heat_preview = combat.heat_forecast(m, extra, target)
+	_heat_preview.planned = extra
+	hex_view.heat_gauge.update_values(_unit_tag(m), m.heat, _heat_preview.next)
+
+
+func _heat_details() -> void:
+	var m := _sel()
+	if m == null or _heat_preview.is_empty() or hex_view.anim_playing or _order_busy:
+		return
+	var f := _heat_preview
+	var lines := ["Aktuell %d · Erzeugung +%d · Kühlung −%d" % [m.heat, f.gen, f.diss],
+		"Nächster Zug ≈ %d (%+d)%s" % [f.next, f.next - m.heat, Defs.heat_risk_text(f.next, m.total_ammo() > 0)],
+		"", "Weißer Strich · aktuelle Hitze", "Orange · Erwärmung   Blau · Abkühlung",
+		"Ab 14 droht Abschaltung, ab 19 eine Munitionsexplosion.",
+		"Ab 30 schaltet der Mech automatisch ab."]
+	_show_text("Hitze · " + m.label, lines, false)
+
+
 func _build_weapon_controls(s: Mech) -> void:
 	var foes := combat.enemies_of(s)
 	# Seit 2.2.0: Rammen und Todessprung gehen nur ohne Waffenfeuer, darum schon hier darauf hinweisen
@@ -1573,11 +1626,6 @@ func _build_weapon_controls(s: Mech) -> void:
 			_refresh())
 		role.add_child(mk)
 	var opts := combat.weapon_options(s, a, _primary_for_aim())
-	var heat_sel := 0
-	for k in assign:
-		var w := s.weapon_by_key(k)
-		if not w.is_empty():
-			heat_sel += Defs.WEAPONS[w["id"]]["heat"]
 	var grid := GridContainer.new()
 	grid.columns = 2
 	actions.add_child(grid)
@@ -1607,15 +1655,13 @@ func _build_weapon_controls(s: Mech) -> void:
 			b.modulate = Color(1, 1, 1, 0.45)
 		b.pressed.connect(_on_weapon.bind(key, r["ok"], _order_context()))
 		grid.add_child(b)
-	# Seit 3.0.2: gleiche Rechnung wie die Endphase (Reaktor, Umgebung, Wasser, Kühlmittel)
-	var hf := combat.heat_forecast(s, heat_sel)
-	var proj: int = hf["next"]
-	var hl := _label("Hitze: jetzt %d, Bewegung +%d, Waffen +%d%s, Kühlung −%d → nächster Zug ≈ %d%s" % [s.heat, s.heat_gen,
-		heat_sel, (", Reaktor +%d" % hf["reactor"]) if hf["reactor"] > 0 else "", hf["diss"], proj, Defs.heat_risk_text(proj, s.total_ammo() > 0)], 15)
-	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hl.add_theme_color_override("font_color", Color("ffb347") if proj >= 8 else Color("c8c8c8"))
-	hl.visible = not s.vehicle
-	actions.add_child(hl)
+	if not _heat_preview.is_empty():
+		var f := _heat_preview
+		var hl := _label("Hitze %d · Erzeugung +%d (davon Waffen +%d) · Kühlung −%d → ≈ %d%s" % [
+			s.heat, f.gen, f.planned, f.diss, f.next, Defs.heat_risk_text(f.next, s.total_ammo() > 0)], 15)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.add_theme_color_override("font_color", Color("ffb347") if f.next >= 8 else Color("c8c8c8"))
+		actions.add_child(hl)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	actions.add_child(row)

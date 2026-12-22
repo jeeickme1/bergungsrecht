@@ -16,6 +16,7 @@ var map: HexMap
 var units: Array = []
 ## Seit 2.5.0: für Auftragsmarken (Ziel, Aufklärungsfelder, Gebiet)
 var combat: Combat
+var heat_gauge := HeatGauge.new()
 var selected_uid := -1
 var aim_uid := -1
 ## Einheiten, die noch eine Eingabe brauchen (gelber Ring)
@@ -80,6 +81,11 @@ var anim_playing := false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	add_child(heat_gauge)
+	heat_gauge.visibility_changed.connect(func():
+		if not user_zoomed:
+			_need_fit = true
+		queue_redraw())
 	resized.connect(func():
 		if not user_zoomed:
 			_need_fit = true
@@ -94,8 +100,17 @@ func _map_rect() -> Rect2:
 	return Rect2(Vector2(-1.0, -sqrt(3.0) * 0.5), Vector2(w, h)).grow(0.55)
 
 
+## Der linke Rand bleibt beim Einpassen und Zoomen für die Hitze frei.
+func _inset() -> float:
+	return HeatGauge.WIDTH + 4.0 if heat_gauge.visible else 0.0
+
+
 func _view() -> Vector2:
-	return Vector2(size.x, maxf(1.0, size.y))
+	return Vector2(maxf(1.0, size.x - _inset()), maxf(1.0, size.y))
+
+
+func _view_center() -> Vector2:
+	return Vector2(_inset(), 0) + _view() * 0.5
 
 
 func _layout() -> void:
@@ -112,11 +127,11 @@ func _layout() -> void:
 	zoom = clampf(zoom, 1.0, max_zoom())
 	_s = _base_s * zoom
 	_clamp_center()
-	_origin = v * 0.5 - _center * _s
+	_origin = _view_center() - _center * _s
 
 
 func max_zoom() -> float:
-	return maxf(1.0, size.x / MIN_VIEW_W / _base_s)
+	return maxf(1.0, _view().x / MIN_VIEW_W / _base_s)
 
 
 ## Ansicht so einpassen, dass alle aktiven Einheiten mit etwas Rand zu sehen sind
@@ -154,7 +169,7 @@ func _clamp_center() -> void:
 
 
 func _unit_outside() -> bool:
-	var view := Rect2(Vector2.ZERO, _view()).grow(-_s * 0.3)
+	var view := Rect2(Vector2(_inset(), 0), _view()).grow(-_s * 0.3)
 	for u in units:
 		var m: Mech = u
 		if not m.is_out() and not view.has_point(hex_center(m.pos)):
@@ -194,7 +209,7 @@ func zoom_at(screen_pt: Vector2, factor: float) -> void:
 	var mp := (screen_pt - _origin) / _s
 	zoom = clampf(zoom * factor, 1.0, max_zoom())
 	_s = _base_s * zoom
-	_center = mp - (screen_pt - _view() * 0.5) / _s
+	_center = mp - (screen_pt - _view_center()) / _s
 	_clamp_center()
 	user_zoomed = true
 	queue_redraw()
@@ -333,6 +348,13 @@ func _draw() -> void:
 	_draw_target_mark()
 	_draw_rival_marks()
 	_draw_weather()
+	# Fronten über Zielkreuzen und Wetter, auch wenn benachbarte Einheiten dicht stehen.
+	for m: Mech in units:
+		if not m.is_out():
+			var center := hex_center(m.pos)
+			_draw_front(center, m.facing, Color.WHITE)
+			if m.twist != 0:
+				_draw_front(center, m.torso_facing(), Color("ff9c26"), 0.76)
 	if user_zoomed:
 		_draw_all_button(font)
 	if anim_playing:
@@ -489,7 +511,7 @@ func _draw_rival_marks() -> void:
 		draw_arc(c, r, 0, TAU, 36, Color("ff2d2d"), 3.0, true)
 		draw_arc(c, r * 1.12, 0, TAU, 36, Color("ff2d2d", 0.6), 1.5, true)
 		# Abzeichen oben links (wie auf dem Pfad): dunkelrot mit weißem Totenkopf
-		var bp := c + Vector2(-r * 0.7, -r * 0.7)
+		var bp := c + _badge_offset(m, true) * _s * 0.74
 		var br := clampf(_s * 0.3, 7.0, 13.0)
 		draw_circle(bp, br, Color("8b1a1a"))
 		draw_arc(bp, br, 0, TAU, 20, Color("ff4d4d"), 1.5, true)
@@ -651,18 +673,9 @@ func _draw_mech(m: Mech, font: Font) -> void:
 		var iw := ih * tex.get_width() / maxf(1.0, tex.get_height())
 		var mod := Color(0.45, 0.45, 0.45) if dim else Color.WHITE
 		draw_texture_rect(tex, Rect2(c - Vector2(iw, ih) * 0.5 + Vector2(0, r * 0.02), Vector2(iw, ih)), false, mod)
-	# Ausrichtung: weißer Pfeil am Rand
-	var v := _dir_vec(m.facing)
-	_draw_arrow(c + v * (r + _s * 0.08), m.facing, Color(0, 0, 0, 0.9), _s * 0.34)
-	_draw_arrow(c + v * (r + _s * 0.08), m.facing, Color(1, 1, 1, 0.95), _s * 0.26)
-	if m.twist != 0:
-		# Torsodrehung: orangefarbener Pfeil am Rand in Torsorichtung
-		var vt := _dir_vec(m.torso_facing())
-		draw_line(c + vt * r * 0.55, c + vt * (r + _s * 0.12), Color("ff9f1c"), maxf(2.0, _s * 0.1))
-		_draw_arrow(c + vt * (r + _s * 0.14), m.torso_facing(), Color("ff9f1c"), _s * 0.24)
 	# Nummer als Abzeichen unten rechts
 	var num := m.label.substr(1, 1)
-	var bc := c + Vector2(r * 0.74, r * 0.74)
+	var bc := c + _badge_offset(m, false) * r
 	var br := maxf(8.0, _s * 0.27)
 	draw_circle(bc, br + 1.5, Color(0, 0, 0, 0.9))
 	draw_circle(bc, br, col)
@@ -671,7 +684,7 @@ func _draw_mech(m: Mech, font: Font) -> void:
 	if crest != "" and m.team == 0:
 		# Seit 3.12.0: Wappen oben links
 		var ch := maxf(14.0, _s * 0.55)
-		var cp := c + Vector2(-r * 0.74, -r * 0.7)
+		var cp := c + _badge_offset(m, true) * r
 		draw_circle(cp, ch * 0.62, Color(0, 0, 0, 0.75))
 		CrestDraw.paint(self, cp, ch, crest)
 	if m.prone:
@@ -680,6 +693,34 @@ func _draw_mech(m: Mech, font: Font) -> void:
 		draw_line(c + Vector2(-k, k), c + Vector2(k, -k), Color.BLACK, 4.0)
 		draw_line(c - Vector2(k, k), c + Vector2(k, k), Color("ffd23f"), 2.0)
 		draw_line(c + Vector2(-k, k), c + Vector2(k, -k), Color("ffd23f"), 2.0)
+
+
+## Nummer und Wappen wechseln die Ecke, wenn Front oder Torso dorthin zeigen.
+func _badge_offset(m: Mech, top: bool) -> Vector2:
+	var side := -1.0 if top else 1.0
+	var corner := 5 if top else 2
+	var swap := m.facing == corner or m.torso_facing() == corner
+	var x := -side if swap else side
+	if m.facing == (0 if top else 3) or m.torso_facing() == (0 if top else 3):
+		return Vector2(x * 0.91, side * 0.52)
+	return Vector2(x * 0.74, side * 0.74)
+
+
+func _draw_front(c: Vector2, dir: int, col: Color, scale_factor := 1.0) -> void:
+	var v := _dir_vec(dir)
+	var n := Vector2(-v.y, v.x)
+	var anchor := c + v * _s * 0.64
+	var length := _s * scale_factor
+	var points := PackedVector2Array([
+		anchor + v * length * 0.20,
+		anchor + (n * 0.36 - v * 0.19) * length,
+		anchor - v * length * 0.06,
+		anchor + (-n * 0.36 - v * 0.19) * length,
+	])
+	points.append(points[0])
+	draw_polyline(points, Color("090e14"), clampf(length * 0.14, 3.0, 9.0), true)
+	points.resize(4)
+	draw_colored_polygon(points, col)
 
 
 func _draw_arrow(c: Vector2, dir: int, col: Color, len: float) -> void:

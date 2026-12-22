@@ -1,6 +1,6 @@
 class_name PathView
 extends Control
-## Zeichnet den Pfad von Akt 1 von unten (Start) nach oben (Boss).
+## Zeichnet den Pfad der ersten beiden Akte von unten (Start) nach oben (Boss).
 ## Erreichbare Stationen leuchten, die eigene Position blinkt, besuchte Stationen sind abgedunkelt.
 ## Antippen (oder Maus darüber am Desktop) meldet eine Station.
 
@@ -9,6 +9,7 @@ signal node_hovered(id: String)
 
 var career: Career
 var selected := ""
+var scroll: ScrollContainer
 
 const COLORS := {"start": Color("8fbf6a"), "contract": Color("8fbf6a"), "elite": Color("e05a4f"),
 	"event": Color("7fd1ff"), "random": Color("b58cf0"), "workshop": Color("e0a84f"), "market": Color("ffd23f"), "mechmarket": Color("ffd23f"),
@@ -52,6 +53,12 @@ func node_pos(n: Dictionary) -> Vector2:
 func _draw() -> void:
 	if career == null:
 		return
+	# Die Stationen scrollen über der Landschaft. Der Ausschnitt wandert nur leicht mit.
+	var top := float(scroll.scroll_vertical) if scroll else 0.0
+	var height := minf(size.y, scroll.size.y) if scroll else size.y
+	var fraction := top / maxf(1, size.y - height)
+	var focus := (0.32 if career.act == 1 else 0.22) + fraction * 0.16
+	CampaignArt.paint(self, Rect2(0, top, size.x, height), career.act, focus, 0.62)
 	var reach := {}
 	for n in career.reachable():
 		reach[n["id"]] = true
@@ -63,8 +70,10 @@ func _draw() -> void:
 			for id in n["next"]:
 				var m := career.node(id)
 				var on_path: bool = career.visited.has(n["id"]) and (career.visited.has(id) or (n["id"] == career.position and reach.has(id)))
-				var col := Color("ffd23f", 0.85) if on_path else Color("52606d", 0.7)
-				draw_line(p, node_pos(m), col, 4.0 if on_path else 2.5, true)
+				var col := Color("ffce56") if on_path else Color("c4d6db", 0.82)
+				var weight := 4.5 if on_path else 2.5
+				draw_line(p, node_pos(m), Color("080f16", 0.86), weight + 4, true)
+				draw_line(p, node_pos(m), col, weight, true)
 	# Stationen
 	for r in career.rows:
 		for n in r:
@@ -104,7 +113,8 @@ func _draw() -> void:
 	var every := int(career.cfg["rate_every"])
 	for r in range(every - 1, career.rows.size(), every):
 		var yr := row_y(r)
-		draw_string(font, Vector2(6, yr - RADIUS - 6), "Rate", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("e05a4f"))
+		draw_rect(Rect2(0, yr - RADIUS - 24, 54, 25), Color("251517", 0.94))
+		draw_string(font, Vector2(6, yr - RADIUS - 6), "Rate", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ff9585"))
 
 
 ## Zeichen ohne Emoji, damit jede Schrift sie darstellen kann
