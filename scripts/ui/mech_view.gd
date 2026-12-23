@@ -11,6 +11,8 @@ var mech: Mech
 var highlight: Array = []
 ## Kleine Darstellung ohne Zahlen (Einheitenliste neben der Karte); reicht Klicks durch
 var mini := false
+## Im Umbau zeigt die Silhouette die noch nutzbaren Einbauplätze jeder Zone.
+var show_slots := false
 
 const LAYOUT := {
 	"KO": Rect2(0.33, 0.00, 0.34, 0.17),
@@ -59,6 +61,9 @@ func _draw() -> void:
 	for z in mech.zones:
 		var r := _zone_rect(z).grow(-1 if mini else -2)
 		var zd: Dictionary = mech.zones[z]
+		if show_slots and not mech.vehicle:
+			_draw_slots(font, z, r)
+			continue
 		var col: Color
 		if zd["destroyed"]:
 			col = COL_DESTROYED
@@ -100,6 +105,22 @@ func _draw() -> void:
 		else:
 			_text(font, r, r.position.y + fs + 4, z, fs)
 			_text(font, r, r.position.y + fs * 2 + 8, nums, fs)
+
+
+func _draw_slots(font: Font, z: String, r: Rect2) -> void:
+	var free := Career.zone_slots_free(mech, z)
+	var broken: bool = mech.zones[z].destroyed
+	var bg := Color("244944") if free > 0 else Color("42352e")
+	var edge := Color("62cbbb") if free > 0 else Color("ad856c")
+	draw_rect(r, COL_DESTROYED if broken else bg)
+	draw_rect(r, Color("ffd23f") if z in highlight else edge, false, 3.0 if z in highlight else 1.0)
+	var number := "×" if broken else str(free)
+	var mid := r.get_center().y
+	if z == "KO":
+		_text(font, r, mid + 6, z + "  " + number, 17)
+	else:
+		_text(font, r, mid - 5, z, 15)
+		_text(font, r, mid + 20, number, 23)
 
 
 func _text(font: Font, r: Rect2, baseline: float, s: String, fs: int) -> void:

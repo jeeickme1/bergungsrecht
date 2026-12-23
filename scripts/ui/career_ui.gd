@@ -476,7 +476,7 @@ func _header() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	body.add_child(row)
-	# Seit 3.12.0: Umbau jederzeit (unterwegs nur mit Teilen aus dem Lager)
+	# Seit 3.12.0: Umbau jederzeit (unterwegs mit Lagerteilen und leeren Munitionsfächern)
 	var ub := _small(row, "Umbau", func(): _pick_refit())
 	ub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var menu := _small(row, "‹ Menü", func(): ui._show_title())
@@ -1373,9 +1373,9 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 	if not trader and not in_workshop:
 		_staff_panel(sc, again)
 	if not trader and not gaps.is_empty():
-		_act(sc, "ui_junk", "Ramsch-Munition · %d %s · %s" % [gaps.size(), "Fach" if gaps.size() == 1 else "Fächer", Career.money(Career.PRICE_JUNK_AMMO * gaps.size())], func():
+		_act(sc, "ui_junk", "Ramsch-Munition · %d %s · %s" % [gaps.size(), "Fach" if gaps.size() == 1 else "Fächer", Career.money(Career.refill_price(gaps, true))], func():
 			_msg = career.buy_ammo(true)
-			again.call(), "Füllt alle %d leeren Munitionsfächer deiner Mechs billig, %s je Fach. Dafür kommt die Belastungskarte „Klemmende Zufuhr“ in dein Deck." % [
+			again.call(), "Füllt %d Munitionsfächer des aktiven Mechs für %s je Tonne. Halbe Fächer kosten die Hälfte. Dafür kommt die Belastungskarte „Klemmende Zufuhr“ in dein Deck." % [
 			gaps.size(), Career.money(Career.PRICE_JUNK_AMMO)], "Ramsch-Munition")
 	if not trader:
 		var sp: Dictionary = ui._section(sc, "ERSATZTEILE UND SCHROTT", COL_INFO)
@@ -2691,7 +2691,7 @@ func _refit_panel(parent: VBoxContainer) -> void:
 		b.custom_minimum_size = Vector2(0, 60)
 
 
-## Seit 3.12.0: field = unterwegs (nur Teile aus dem Lager), back = wohin „Zurück“ führt (Standard: Werkstatt)
+## Seit 3.12.0: field = unterwegs, back = wohin „Zurück“ führt (Standard: Werkstatt)
 var _refit_field := false
 var _refit_back := Callable()
 
@@ -2754,7 +2754,7 @@ func _show_refit(index: int) -> void:
 	var m := Mech.from_state(career.hangar[index])
 	root.add_child(_text("%s · %s" % [m.name, Career.refit_summary(m)]))
 	if field:
-		var fl := _text("Unterwegs baust du nur Teile aus dem Lager ein. Neue Wärmetauscher und Munitionsfächer gibt es in der Werkstatt.")
+		var fl := _text("Unterwegs kannst du Lagerteile einbauen und leere Munitionsfächer kaufen. Nachladen verbraucht Munition aus dem Vorrat.")
 		fl.add_theme_color_override("font_color", COL_DIM)
 		root.add_child(fl)
 	root.add_child(_money_line())
@@ -2765,6 +2765,8 @@ func _show_refit(index: int) -> void:
 	root.add_child(row)
 	var mv := MechView.new()
 	mv.mech = m
+	mv.show_slots = true
+	mv.name = "RefitSlots"
 	mv.highlight = [_repair_zone]
 	mv.custom_minimum_size = Vector2(300, 210)
 	mv.zone_tapped.connect(func(z):
@@ -2773,11 +2775,31 @@ func _show_refit(index: int) -> void:
 	row.add_child(mv)
 	var z := _repair_zone
 	var zd: Dictionary = m.zones[z]
-	var legend := _text("Zone antippen.\n\n%s\nKritplätze %d/%d\nPanzerung höchstens %d (frei %d)" % [Defs.ZONE_NAMES[z],
-		Career.zone_slots_used(m, z), Career.SLOTS[z], Career.zone_armor_cap(m, z),
-		Career.zone_armor_cap(m, z) - int(zd["armor_max"]) - int(zd["rear_max"])])
+	var slots := Career.zone_slots_free(m, z)
+	var total: int = Career.SLOTS[z]
+	var legend := VBoxContainer.new()
 	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(legend)
+	var tip := _label("FREIE KRITPLÄTZE", 16)
+	tip.add_theme_color_override("font_color", COL_INFO)
+	legend.add_child(tip)
+	legend.add_child(_label(Defs.ZONE_NAMES[z], 21))
+	var count := _label("Zone zerstört" if zd.destroyed else "%d von %d frei" % [slots, total], 20)
+	count.name = "FreeSlots"
+	count.add_theme_color_override("font_color", Color("74dfc9") if slots > 0 else COL_WARN)
+	legend.add_child(count)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 3)
+	legend.add_child(bar)
+	for i in total:
+		var cell := ColorRect.new()
+		cell.custom_minimum_size.y = 14
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.color = Color("64cfb8") if i < slots else Color("554d41")
+		bar.add_child(cell)
+	var cap := Career.zone_armor_cap(m, z)
+	legend.add_child(_text("Panzerung %d/%d\nZone zum Wechseln antippen." % [int(zd.armor_max) + int(zd.rear_max), cap]))
 	var sc := _scroll(root)
 	var swap := _button(sc, "Waffentausch · %d Varianten im Lager" % Arsenal.stock(career).size(), true, func(): _swap_stock(index))
 	swap.name = "SwapWeapons"
@@ -2801,6 +2823,9 @@ func _show_refit(index: int) -> void:
 			bb.custom_minimum_size = Vector2(64, 44)
 	# Bauteile der Zone
 	var sec2: Dictionary = ui._section(sc, "BAUTEILE", COL_INFO)
+	sec2.name.text = "1 Kritplatz frei" if slots == 1 else "%d Kritplätze frei" % slots
+	if zd.destroyed:
+		sec2.name.text = "Zone zerstört"
 	var comps: Array = zd["comps"]
 	for ci in comps.size():
 		var c: Dictionary = comps[ci]
@@ -2808,18 +2833,32 @@ func _show_refit(index: int) -> void:
 		var movable := Career.refit_movable(c["id"])
 		var t := "%s%s · %d %s%s" % [cd["name"], " (Heck)" if c.get("rear", false) else "", cd["slots"], "Platz" if int(cd["slots"]) == 1 else "Plätze",
 			" · zerstört" if c["destroyed"] else ""]
+		if cd.get("ammo", false):
+			t = "Fach %s · %d/%d Schuss · 1 Platz" % [Defs.COMPONENTS[cd["for"]].short, c.shots, cd.shots]
+			if c.destroyed:
+				t += " · zerstört"
 		if movable:
 			var b := _small(sec2["body"], "Ausbauen: %s · %s t" % [t, Career._tons(Career.comp_tons(c["id"], m.tonnage))], func():
 				_msg = career.refit_remove(index, z, ci)
 				_show_refit(index))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			if cd.get("ammo", false) and not c.destroyed and not zd.destroyed and c.shots < cd.shots:
+				var available := int(career.ammo.get(Career.ammo_type(c.id), 0)) / Career.ammo_per_shot(c.id)
+				var amount := mini(available, cd.shots - c.shots)
+				var rb := _small(sec2.body, "↻ %d Schuss nachladen" % amount if amount else "Keine passende Munition im Vorrat", func():
+					_msg = career.reload(index, z, ci)
+					_show_refit(index))
+				rb.disabled = amount == 0
 		else:
 			sec2["body"].add_child(_text("• " + t + " (fest)"))
 	# Einbauen
 	var sec3: Dictionary = ui._section(sc, "EINBAUEN", COL_INFO)
 	for o in career.refit_options(index, z, field):
 		var why: String = o["why"]
-		var b := _small(sec3["body"], "%s · %s%s" % [o["text"], Career.money(o["cost"]) if int(o["cost"]) > 0 else "kostenlos", " · " + why if why != "" else ""], func():
+		var needed: int = Defs.COMPONENTS[o.id].slots
+		var space := "1 Platz" if needed == 1 else "%d Plätze" % needed
+		var b := _small(sec3["body"], "%s · %s · %s%s" % [o["text"], space, Career.money(o["cost"]) if int(o["cost"]) > 0 else "kostenlos", " · " + why if why != "" else ""], func():
 			_msg = career.refit_install(index, z, o, field)
 			_show_refit(index))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

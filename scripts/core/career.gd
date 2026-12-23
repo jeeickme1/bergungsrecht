@@ -3889,7 +3889,7 @@ func reload_preview(index: int) -> Array:
 
 static func item_tons(id: String) -> float:
 	if Defs.COMPONENTS[id].get("ammo", false):
-		return AMMO_PART[0]
+		return Defs.COMPONENTS[id].get("tons", AMMO_PART[0])
 	return PARTS[id][0]
 
 
@@ -3897,6 +3897,9 @@ static func item_tons(id: String) -> float:
 static func stored_tons(item: Dictionary) -> float:
 	if item["id"] == "limb":
 		return float(item["tons"])
+	# Im Lager zählt die ausgeladene Munition separat. Ein leeres Fach belegt dort keine zweite Tonne.
+	if Defs.COMPONENTS[item.id].get("ammo", false):
+		return float(item.shots * ammo_per_shot(item.id)) / AMMO_TYPES[ammo_type(item.id)][1]
 	return item_tons(item["id"])
 
 
@@ -3905,7 +3908,7 @@ static func item_value(item: Dictionary) -> int:
 		return int(item["structure"]) * PRICE_STRUCTURE / 2
 	var cd: Dictionary = Defs.COMPONENTS[item["id"]]
 	if cd.get("ammo", false):
-		return int(AMMO_PART[1] * float(item["shots"]) / cd["shots"]) + 200
+		return int(AMMO_PART[1] * stored_tons(item) + 200 * item_tons(item.id))
 	return roundi(PARTS[item["id"]][1] * (1.5 if item.get("quality", "") == "Meisterstück" else 1.0))
 
 
@@ -3936,6 +3939,8 @@ static func item_text(item: Dictionary) -> String:
 		return limb_text(item)
 	var cd: Dictionary = Defs.COMPONENTS[item["id"]]
 	if cd.get("ammo", false):
+		if item.shots == 0:
+			return "Leeres Fach · %s" % cd.name
 		return "%s (%d Schuss)" % [cd["name"], item["shots"]]
 	return cd["name"] + (" · " + item.quality if item.has("quality") else "")
 
@@ -4513,7 +4518,7 @@ func zone_repairs(m: Mech, z: String, field := false, pool := {}, index := -1) -
 		if not comp["destroyed"] and comp["hits"] <= 0:
 			continue
 		var cd: Dictionary = Defs.COMPONENTS[comp["id"]]
-		var full: int = PRICE_AMMO_BIN if cd.get("ammo", false) else PARTS[comp["id"]][2]
+		var full: int = roundi(PRICE_AMMO_BIN * item_tons(comp.id)) if cd.get("ammo", false) else PARTS[comp["id"]][2]
 		var cost: int = full if comp["destroyed"] else full * comp["hits"] / maxi(1, cd["hits"])
 		var what := "%s %s" % [cd["name"], "ersetzen" if comp["destroyed"] else "instand setzen (%d/%d Treffer)" % [comp["hits"], cd["hits"]]]
 		var e := {"zone": z, "kind": "comp", "index": i, "points": 0, "scrap": 0, "spares": 0, "part": false,
@@ -4999,11 +5004,18 @@ func ammo_gaps() -> Array:
 	return out
 
 
+static func refill_price(gaps: Array, junk: bool) -> int:
+	var total := 0
+	for gap in gaps:
+		total += roundi((PRICE_JUNK_AMMO if junk else PRICE_AMMO_BIN) * item_tons(gap[2]))
+	return total
+
+
 func buy_ammo(junk: bool) -> String:
 	var gaps := ammo_gaps()
 	if gaps.is_empty():
 		return "Alle Fächer sind voll."
-	var price := (PRICE_JUNK_AMMO if junk else PRICE_AMMO_BIN) * gaps.size()
+	var price := refill_price(gaps, junk)
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
 	_book(-price, "Material")
@@ -5321,7 +5333,7 @@ func set_active(index: int) -> String:
 
 
 # =====================================================================
-# Umbau nach Brettspielregeln (seit 1.0.0; seit 3.12.0 jederzeit, unterwegs nur mit Teilen aus dem Lager)
+# Umbau nach Brettspielregeln (seit 1.0.0; seit 3.12.0 jederzeit, unterwegs mit Lagerteilen und leeren Munitionsfächern)
 # =====================================================================
 
 ## Kritplätze je Zone (Total Warfare)
@@ -5350,7 +5362,7 @@ static func comp_tons(comp_id: String, mech_tons: int) -> float:
 	if comp_id == "hatchet":
 		return float(ceili(mech_tons / 15.0))
 	if Defs.COMPONENTS[comp_id].get("ammo", false):
-		return AMMO_PART[0]
+		return item_tons(comp_id)
 	return PARTS[comp_id][0] if PARTS.has(comp_id) else 0.0
 
 
@@ -5378,6 +5390,12 @@ static func zone_slots_used(m: Mech, z: String) -> int:
 	for c in m.zones[z]["comps"]:
 		n += int(Defs.COMPONENTS[c["id"]]["slots"])
 	return n
+
+
+static func zone_slots_free(m: Mech, z: String) -> int:
+	if m.zones[z].destroyed:
+		return 0
+	return maxi(0, SLOTS[z] - zone_slots_used(m, z))
 
 
 ## Höchste Panzerung einer Zone: doppelte Struktur, Kopf 9; Torso vorn und hinten zusammen
@@ -5409,8 +5427,9 @@ func refit_check(index: int, z: String, comp_id: String) -> String:
 			if c["id"] == "hatchet":
 				return "schon ein Beil in diesem Arm"
 	var slots: int = Defs.COMPONENTS[comp_id]["slots"]
-	if zone_slots_used(m, z) + slots > SLOTS[z]:
-		return "nur %d Kritplätze frei, braucht %d" % [SLOTS[z] - zone_slots_used(m, z), slots]
+	var free := zone_slots_free(m, z)
+	if slots > free:
+		return ("1 Kritplatz frei, braucht %d" % slots) if free == 1 else "%d Kritplätze frei, braucht %d" % [free, slots]
 	var tons := refit_tons(m)
 	var w := comp_tons(comp_id, m.tonnage)
 	if tons[0] + w > tons[1] + 0.001:
@@ -5418,8 +5437,13 @@ func refit_check(index: int, z: String, comp_id: String) -> String:
 	return ""
 
 
+static func bin_label(id: String) -> String:
+	var cd: Dictionary = Defs.COMPONENTS[id]
+	return "Fach %s · %s t · max. %d Schuss" % [Defs.COMPONENTS[cd["for"]].short, _tons(item_tons(id)), cd.shots]
+
+
 ## Was sich in eine Zone einbauen lässt: Teile aus dem Lager, neue Wärmetauscher, Munitionsfächer für vorhandene Waffen.
-## Seit 3.12.0: field = unterwegs (nicht in der Werkstatt): nur Teile aus dem Lager, nichts Neues kaufen.
+## Unterwegs dürfen neben Lagerteilen auch leere Munitionsfächer eingebaut werden.
 func refit_options(index: int, z: String, field := false) -> Array:
 	var m := Mech.from_state(hangar[index])
 	var out: Array = []
@@ -5429,22 +5453,22 @@ func refit_options(index: int, z: String, field := false) -> Array:
 		if seen.has(id) or not refit_movable(id):
 			continue
 		seen[id] = true
-		out.append({"id": id, "source": "storage", "cost": REFIT_LABOUR, "why": refit_check(index, z, id),
-			"text": "%s aus dem Lager einbauen · %s t" % [Defs.COMPONENTS[id]["name"], _tons(comp_tons(id, m.tonnage))]})
-	if field:
-		return out
-	out.append({"id": "heat_sink", "source": "new", "cost": REFIT_LABOUR + PARTS["heat_sink"][2], "why": refit_check(index, z, "heat_sink"),
-		"text": "Neuer Wärmetauscher · 1 t"})
+		var text := "%s aus dem Lager · %s t" % [Defs.COMPONENTS[id].name, _tons(comp_tons(id, m.tonnage))]
+		if Defs.COMPONENTS[id].get("ammo", false):
+			text = bin_label(id) + " · Lager"
+		out.append({"id": id, "source": "storage", "cost": REFIT_LABOUR, "why": refit_check(index, z, id), "text": text})
+	if not field:
+		out.append({"id": "heat_sink", "source": "new", "cost": REFIT_LABOUR + PARTS["heat_sink"][2], "why": refit_check(index, z, "heat_sink"),
+			"text": "Neuer Wärmetauscher · 1 t"})
 	var ammo_for := {}
 	for w in m.weapons():
-		var wd: Dictionary = Defs.WEAPONS[w["id"]]
-		if wd.get("ammo", false):
-			ammo_for[w["id"]] = true
+		if Defs.WEAPONS[w.id].get("ammo", false):
+			ammo_for[w.id] = true
 	for comp_id in Defs.COMPONENTS:
 		var cd: Dictionary = Defs.COMPONENTS[comp_id]
-		if cd.get("ammo", false) and ammo_for.has(cd.get("for", "")):
-			out.append({"id": comp_id, "source": "new", "cost": REFIT_LABOUR + PRICE_AMMO_BIN, "why": refit_check(index, z, comp_id),
-				"text": "Neues Munitionsfach %s · 1 t (aus dem Vorrat nachladen)" % cd["name"]})
+		if cd.get("ammo", false) and ammo_for.has(cd["for"]) and not seen.has(comp_id):
+			out.append({"id": comp_id, "source": "new", "cost": REFIT_LABOUR + roundi(PRICE_AMMO_BIN * item_tons(comp_id)),
+				"why": refit_check(index, z, comp_id), "text": bin_label(comp_id) + " · neu"})
 	return out
 
 
@@ -5459,8 +5483,8 @@ func _job_busy(index: int) -> bool:
 func refit_install(index: int, z: String, opt: Dictionary, field := false) -> String:
 	if _job_busy(index):
 		return "An diesem Mech läuft noch ein Auftrag."
-	if field and opt["source"] != "storage":
-		return "Neue Teile gibt es nur in einer Werkstatt."
+	if field and opt.source != "storage" and not Defs.COMPONENTS[opt.id].get("ammo", false):
+		return "Dieses Teil gibt es nur in einer Werkstatt."
 	var why := refit_check(index, z, opt["id"])
 	if why != "":
 		return "Geht nicht: " + why
@@ -5475,6 +5499,8 @@ func refit_install(index: int, z: String, opt: Dictionary, field := false) -> St
 		installed = storage.pop_at(si)
 	_book(-int(opt["cost"]), "Umbau")
 	var entry := {"id": opt["id"], "hits": 0, "destroyed": false, "shots": 0, "rear": false}
+	if Defs.COMPONENTS[opt.id].get("ammo", false):
+		entry.shots = int(installed.get("shots", 0))
 	if installed.has("quality"):
 		entry.quality = installed.quality
 	m.zones[z]["comps"].append(entry)
@@ -5487,7 +5513,7 @@ func refit_install(index: int, z: String, opt: Dictionary, field := false) -> St
 	return "%s in %s eingebaut für %s." % [Defs.COMPONENTS[opt["id"]]["name"], Defs.ZONE_NAMES[z], money(opt["cost"])]
 
 
-## Bauteil ausbauen: Waffen, Wärmetauscher und Düsen ins Lager, Munition in den Vorrat
+## Bauteil ausbauen. Leere Fächer ins Lager, Schüsse in den Vorrat.
 func refit_remove(index: int, z: String, ci: int) -> String:
 	if _job_busy(index):
 		return "An diesem Mech läuft noch ein Auftrag."
@@ -5500,15 +5526,18 @@ func refit_remove(index: int, z: String, ci: int) -> String:
 		return "Zu teuer: %s." % money(REFIT_LABOUR)
 	var cd: Dictionary = Defs.COMPONENTS[id]
 	var msg := ""
-	if cd.get("ammo", false):
-		var at := ammo_type(id)
-		var units := int(c["shots"]) * ammo_per_shot(id)
-		if units > 0:
-			add_ammo(at, units)
-		msg = "Munition in den Vorrat."
-	elif c["destroyed"]:
+	if c.destroyed:
 		msg = "Das zerstörte Teil ist Schrott (1 Ersatzteil)."
 		spares += 1
+	elif cd.get("ammo", false):
+		var at := ammo_type(id)
+		var units := int(c.shots) * ammo_per_shot(id)
+		if units > floori(storage_free() * AMMO_TYPES[at][1] + 0.001):
+			return "Zu wenig Lagerplatz für die Munition. Das Fach bleibt eingebaut."
+		if units > 0:
+			add_ammo(at, units)
+		storage.append({"id": id, "shots": 0})
+		msg = "Fach im Lager." if units == 0 else "Fach im Lager, Munition im Vorrat."
 	elif storage_free() + 0.001 < comp_tons(id, m.tonnage):
 		return "Kein Platz im Lager für %s." % cd["name"]
 	else:
