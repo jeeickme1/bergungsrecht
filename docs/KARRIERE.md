@@ -3085,6 +3085,8 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 **Stand 4.1.0 · Werkstatt und Mannschaft.** [Umsetzung, Tests und Umbauvorschlag](#55-version-410)
 
+**[Nächste Schritte für 4.2.0](#56-roadmap-420)** · Startboni, Aktübersicht, Händler nach jedem Gefecht, getrennte Schwierigkeitsbereiche und Beil mit Gegenfaust. Der [Planungsmodus für den Umbau](#55-version-410) bleibt als zusätzlicher Vorschlag offen.
+
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
 Diese Planung ergänzt die Versionsfolge aus 32.4 und 47.3. Die Punkte 1 bis 7 sind in 3.15.0 enthalten. Für Punkt 8 fehlen noch vollständige Karrieren und Spieltests mit Menschen. Die Zahlen sind Startwerte für Vergleichstests. Für Akt III gelten weiterhin die Entscheidungen am Ende von Abschnitt 46.
@@ -3365,3 +3367,60 @@ Die Vergleichsansicht sollte Schaden auf 3, 6 und 12 Feldern sowie die Hitze nac
 ### Prüfung
 
 Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 in `tests/release_410.gd`. Die neuen Tests prüfen unter anderem alle 22 Entscheidungen, die drei Notrufziele, Speichern und Laden, den Waffentausch bei vollem Lager sowie die Auswirkungen der Ausbildungen und Merkmale. Die Oberfläche wurde auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-Debug-APK trägt Versionscode 45 und dieselbe Signatur wie 4.0.0. Ein Test auf einem physischen Android-Gerät steht aus.
+
+## 56. Roadmap 4.2.0
+
+**Geplant.** Die Befunde beziehen sich auf Version 4.1.0. Zahlen für neue Regeln sind Testwerte. Zuerst Start und Versorgung gemeinsam erproben, dann anhand der Ergebnisse die Schwierigkeit abstimmen.
+
+### 1. Startboni am tatsächlichen Bedarf ausrichten
+
+Auf Normal beginnt die Truppe mit 20.000 ₡, 40 Panzerpunkten, 10 Strukturteilen, 6 Ersatzteilen und einer Tonne Munition je benötigtem Typ. Die Materialwahl für 40-Tonner gibt zusätzlich vier Ersatzteile und eine weitere Tonne je Typ oder bei reinen Energiemechs 16 Panzerpunkte. Der Gegenwert schwankt stark. Gerade bei zwei Munitionsarten füllt der Bonus das Lager, bevor der erste Bedarf bekannt ist.
+
+| Geprüfter Startmech | Wert von Maras Werkzeugkiste zu heutigen Einkaufspreisen |
+|---|---:|
+| Clint, Whitworth, Hermes II | 11.000 ₡ |
+| Vulcan | 12.500 ₡ |
+| Cicada | 13.000 ₡ |
+| Assassin, Sentinel | 14.000 ₡ |
+| Alternative „Maras Notgroschen“ für alle sieben | 10.000 ₡ |
+
+Die Rechnung setzt drei Ersatzteile mit 6.000 ₡ an, 16 Panzerpunkte mit 5.000 ₡ und die Tonne MG-Munition mit 1.500 ₡, andere Munition mit 3.000 ₡. Die Werte beschreiben den Einkaufspreis. Wie viel davon die Truppe wirklich braucht, zeigen die ersten Gefechte.
+
+- [ ] **40-Tonnen-Ausgleich** als Wahl zwischen 10.000 ₡ Bargeld und einer flexiblen Werkzeugkiste testen. Vorschlag für die Kiste sind drei Ersatzteile und 5.000 ₡ Materialguthaben. Das Guthaben gilt für Panzerung, Struktur und passende Munition beim Händler. Restbeträge bleiben erhalten, Zuzahlung ist möglich. Der kleine Mehrwert gleicht die Zweckbindung aus.
+- [ ] **Herkunft und Ausbildung** zusammen mit Ehrenbaum und Startmech prüfen. Der Agro-Mech-Fahrer bringt Material für 5.000 ₡, Maras Techniker für 6.000 ₡ und der Adel 10.000 ₡ in bar. Als ersten Versuch dem Fahrer zusätzlich fünf Strukturteile und dem Techniker acht Panzerpunkte geben. Bis zur ersten Rate verbrauchte und übrig gebliebene Teile, Munitionsmangel, Reparaturkosten und Zahlungsfähigkeit vergleichen. Dabei auch „Selbst schrauben“, die laufenden Löhne der Hausgarde und den Nutzen der XP- und Taktikboni einbeziehen.
+- [ ] **Vorschau korrigieren.** Aus den tatsächlichen Pilotenwerten nach Freischaltungen und gewählter Herkunft rechnen. Auf Normal mit „Veteran“ muss „Ruhig zielen“ den Wechsel von 3 auf 2 anzeigen. 4.1.0 zeigt 4 auf 3, vergibt aber korrekt 2. Auch Taktik mit Söldnerkind, eigene Startwerte und Lagergrenzen prüfen. Vorschau, eingebuchte Werte und geladener Spielstand müssen übereinstimmen.
+
+### 2. Mehr Platz für die Aktkarte
+
+- [ ] Das Menü als kleines Zahnrad oben links mit ausreichend großer Berührungsfläche platzieren. Der Titel bekommt eigenen Platz und darf bei langen Truppen- oder Weltnamen umbrechen.
+- [ ] Geld, verfügbare Panzerpunkte, Ersatzteile und Strukturteile in einer kompakten Ressourcenzeile zeigen. Kontostand nur einmal anzeigen. Fälligkeit, Löhne und Warnungen bei fehlendem Geld erhalten. Werte nach Reparatur, Handel und Bergung sofort aktualisieren.
+- [ ] Die Schaltflächen „Mech“ und „Umbau“ sowie die Zeile zum aktiven Mech und Piloten aus der Aktübersicht entfernen. Zustand, Details und Umbau pro Mech im Hangar bündeln. Unterwegs gelten die bisherigen Werkstattgrenzen. Zurück führt zum zuvor gewählten Mech und anschließend zur bisherigen Kartenposition.
+- [ ] In Akt I und II sowie bei Basis und Aufträgen in Akt III mit 540 × 960 und 576 × 1280 Pixeln prüfen. Auch lange Namen, volle Lager, offene Reparaturen und eine fällige Rate dürfen weder Karte noch Menü verdecken.
+
+### 3. Ein Händler nach jedem Kampf
+
+- [ ] Nach der Gefechtsabrechnung und einer möglichen Bergung immer **„Händler“** und **„Weiter“** anbieten, solange die Karriere fortgesetzt werden kann. Das gilt auch nach Prolog, Rückzug, gescheitertem Auftrag, bei Feldzugetappen und vor dem Aktwechsel. Der Besuch ist freiwillig und verbraucht keine weitere Station.
+- [ ] Jeder Händler führt eine kleine Auswahl an Standardausrüstung für den Umbau und Munition. Bei Munitionswaffen in der Lanze mindestens eine passende Sorte anbieten. Je nach Händler wechseln Waffen, Wärmetauscher, Sprungdüsen, Munitionsfächer, Sorten und Mengen. Panzerung, Struktur und Ersatzteile für frühe Engpässe vorsehen. Seltene Waffen bleiben besondere Funde, Clan-Technik bleibt bis zur Invasion gesperrt.
+- [ ] Vor dem Kauf Preis, Stückzahl, Gewicht, Lagerplatz und passende Mechs zeigen. Direkt vom Händler in den Hangar zum Umbau und wieder zurück wechseln können. Bestand und Käufe pro Gefecht speichern. Erneutes Öffnen oder Laden darf weder nachfüllen noch doppelt abbuchen. Bei vollem Lager den Kauf ohne Kosten blockieren.
+
+### 4. Schwierigkeit getrennt einstellen
+
+Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vier unabhängig wählbare Bereiche mit den Stufen Leicht, Normal und Hart anbieten. Wer härtere Gefechte mag, kann beispielsweise Kampf auf Hart setzen und die übrigen Bereiche auf Normal lassen.
+
+| Bereich | Stellschrauben |
+|---|---|
+| Kampf | Gegnerbudget, Pilotenerfahrung, Vorschaden, Tonnagegrenzen |
+| Wirtschaft | Schulden, Zins, Tilgung, Löhne, Verkaufserlöse |
+| Versorgung | Händlerbestand, Bergungsrechte, Reparaturpreise und -dauer |
+| Entwicklung | XP je Einsatz, Abschuss und Ereignis |
+
+- [ ] Bestehende Gesamtprofile als Schnellwahl erhalten. Einzeländerungen als „Eigene“ mit sichtbarem Ehrenfaktor behandeln. Die Werte im Spielstand sichern und laufende Karrieren unverändert fortsetzen.
+- [ ] **Erster Vergleich auf Normal** ab der zweiten Hälfte von Akt I den maximalen Vorschaden gewöhnlicher Gegner von 25 auf 20 % senken. Damit treten sie etwas intakter an. Prolog, Bosse, Gegnerzahl, Preise und XP für diesen Versuch gleich lassen.
+- [ ] Mit identischen Startbedingungen erst 4.1.0, dann die neue Versorgung und zuletzt die schwierigere Variante vergleichen. Siegquote, Rückzüge, Reparaturkosten, leere Munitionslager und Pleiten bis zur ersten Rate erfassen. Mit und ohne Ehrenbaum getrennt auswerten. Die [Zielwerte aus Abschnitt 49.3](#493-messungen-und-spieltests) für normale Verträge liegen bei 80 % und für Elite bei 65 % auf Normal. Erst nach Spieltests entscheiden, ob die Erhöhung zum Standard wird.
+
+### 5. Beil und Faust des anderen Arms
+
+Im geprüften Nahkampf von 4.1.0 akzeptiert der Hatchetman HCT-3F gegen einen frontal benachbarten Phoenix Hawk bereits **Beil rechts und Faust links**. Bei zwei Treffern sind das 9 + 5 Schaden gegenüber 9 beim Tritt. Beide Angriffe haben eigene Trefferwürfe. Der bisherige Hinweis nennt nur die Kombination zweier Fäuste. Hat der linke Armlaser gefeuert, entfällt die linke Faust. Beim rechten Armlaser entfällt das Beil.
+
+- [ ] In der Nahkampfauswahl die Seite des Beils nennen und „Beil rechts + Faust links“ beziehungsweise die gespiegelte Kombination ausdrücklich anbieten. Beide Trefferchancen, Einzelschäden und die gemeinsame Auswahl sichtbar machen. Einen gesperrten Arm mit dem konkreten Grund kennzeichnen.
+- [ ] Vom Handy aus beide Reihenfolgen der Auswahl bis zur Auflösung testen. Zwei freie Arme müssen beide Angriffe behalten. Ein neuer Angriff desselben Arms ersetzt nur dessen Auswahl. Tritt bleibt eine Einzelaktion. Abgefeuerte Armwaffen, Schäden, Reichweite, Höhe und Angriffswinkel weiterhin berücksichtigen. Spieler und KI nach denselben Regeln prüfen.
