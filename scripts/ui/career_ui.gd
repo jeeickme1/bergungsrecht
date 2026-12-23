@@ -1391,6 +1391,13 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 			_act(sp["body"], "ui_armor" if kind == "armor" else "ui_struct", "%d P %s · %s" % [pack[0], "Panzerungsschrott" if kind == "armor" else "Strukturteile", Career.money(pack[1])], func():
 				_msg = career.buy_scrap(kind)
 				again.call(), "", "", career.credits < int(pack[1]))
+	var melee: Dictionary = ui._section(sc, "NAHKAMPFWAFFEN", COL_INFO)
+	var why := career.hatchet_purchase_blocked()
+	var label := "Beil · %s · %s t Lagerplatz" % [Career.money(Career.PRICE_HATCHET), Career._tons(Career.item_tons("hatchet"))]
+	var buy := _act(melee.body, "ui_hatchet", label + (" · " + why if why != "" else ""), func():
+		_msg = career.buy_hatchet()
+		again.call(), "Im Umbau einen Arm mit intaktem Unterarm- und Handaktivator wählen. Das Beil braucht 3 Kritplätze. Je angefangene 15 t Mechgewicht wiegt es 1 t und je angefangene 5 t verursacht es 1 Schaden. Ein 45-t-Mech trägt 3 t und schlägt für 9 Schaden zu.", "Beil", why != "")
+	buy.name = "BuyHatchet"
 	var price := 12000 if trader else Career.PRICE_CARD
 	var cs: Dictionary = ui._section(sc, "AKTIONSKARTEN", COL_INFO)
 	_sec_info(cs, "Aktionskarten", "Gekaufte Karten kommen in dein Deck. Pro Runde ziehst du 2 (ab Taktik 2: 3) und spielst eine, mit einem beliebigen Mech deiner Lanze. Ein schlankes Deck bringt die besten Karten öfter. Tippe bei einer Karte auf „i“, um ihre Wirkung zu sehen.")
@@ -2681,7 +2688,7 @@ func _small(parent: Control, text: String, cb: Callable) -> Button:
 func _refit_panel(parent: VBoxContainer) -> void:
 	var sec: Dictionary = ui._section(parent, "UMBAU NACH BRETTSPIELREGELN", COL_INFO)
 	var body: VBoxContainer = sec["body"]
-	body.add_child(_text("Waffen, Wärmetauscher, Sprungdüsen und Munitionsfächer ein- und ausbauen, Panzerung verteilen. Grenzen: Tonnage, Kritplätze je Zone, höchstens doppelte Struktur als Panzerung (Kopf 9). Reaktor, Gyroskop und Bewegung bleiben. Ein- und Ausbau kosten nichts; bezahlt werden nur neu gekaufte Teile. Eingebaut wird, was im Lager liegt (Bergung!), dazu neue Wärmetauscher und Munitionsfächer."))
+	body.add_child(_text("Waffen, Beile, Wärmetauscher, Sprungdüsen und Munitionsfächer ein- und ausbauen, Panzerung verteilen. Beile gibt es im Handel und bei der Bergung. Grenzen: Tonnage, Kritplätze je Zone, höchstens doppelte Struktur als Panzerung (Kopf 9). Reaktor, Gyroskop und Bewegung bleiben. Ein- und Ausbau kosten nichts; bezahlt werden nur neu gekaufte Teile. Eingebaut wird, was im Lager liegt (Bergung!), dazu neue Wärmetauscher und Munitionsfächer."))
 	for i in career.hangar.size():
 		var m := Mech.from_state(career.hangar[i])
 		var b := _small(body, "%s%s\n%s" % ["★ " if i == career.active else "", m.name, Career.refit_summary(m)], func():

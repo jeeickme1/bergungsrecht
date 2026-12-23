@@ -3370,7 +3370,7 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 ## 56. Roadmap ab 4.2
 
-**Veröffentlicht ist 4.1.0.** Die Umbauänderungen liegen im Entwicklungszweig vor. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
+**Veröffentlicht ist 4.1.0.** Die Änderungen an Munitionsfächern und Beilen sind im Quellcode auf `main` enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
 ### 4.2 · Umbau und Kampagnenalltag
 
@@ -3380,7 +3380,7 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 | 4.2.1 | Startboni und korrekte Vorschau | Geplant |
 | 4.2.2 | Aktübersicht und Hangar | Geplant |
 | 4.2.3 | Händler nach jedem Gefecht | Geplant |
-| 4.2.4 | Beil und Faust des anderen Arms | Geplant |
+| 4.2.4 | Beil kaufen, bergen und nachrüsten | Im Code umgesetzt und getestet |
 | 4.2.5 | Getrennte Schwierigkeitsbereiche und Balancetest | Geplant |
 
 #### 4.2.0 · Munitionsfächer und freie Kritplätze
@@ -3422,12 +3422,14 @@ Die Rechnung setzt drei Ersatzteile mit 6.000 ₡ an, 16 Panzerpunkte mit 5.000 
 - [ ] Jeder Händler führt eine kleine Auswahl an Standardausrüstung für den Umbau und Munition. Bei Munitionswaffen in der Lanze mindestens eine passende Sorte anbieten. Je nach Händler wechseln Waffen, Wärmetauscher, Sprungdüsen, Munitionsfächer, Sorten und Mengen. Panzerung, Struktur und Ersatzteile für frühe Engpässe vorsehen. Seltene Waffen bleiben besondere Funde, Clan-Technik bleibt bis zur Invasion gesperrt.
 - [ ] Vor dem Kauf Preis, Stückzahl, Gewicht, Lagerplatz und passende Mechs zeigen. Direkt vom Händler in den Hangar zum Umbau und wieder zurück wechseln können. Bestand und Käufe pro Gefecht speichern. Erneutes Öffnen oder Laden darf weder nachfüllen noch doppelt abbuchen. Bei vollem Lager den Kauf ohne Kosten blockieren.
 
-#### 4.2.4 · Beil und Faust des anderen Arms
+#### 4.2.4 · Beil kaufen, bergen und nachrüsten
 
-Im geprüften Nahkampf von 4.1.0 akzeptiert der Hatchetman HCT-3F gegen einen frontal benachbarten Phoenix Hawk bereits **Beil rechts und Faust links**. Bei zwei Treffern sind das 9 + 5 Schaden gegenüber 9 beim Tritt. Beide Angriffe haben eigene Trefferwürfe. Der bisherige Hinweis nennt nur die Kombination zweier Fäuste. Hat der linke Armlaser gefeuert, entfällt die linke Faust. Beim rechten Armlaser entfällt das Beil.
+- [x] In der Werkstatt unter **Handel → Nahkampfwaffen** und beim fahrenden Händler ein Beil für 12.000 ₡ anbieten. Im Lager beansprucht es 3 t. Fehlt Geld oder Lagerplatz, bleibt der Kauf gesperrt.
+- [x] Ein intaktes Beil eines ausgeschalteten Gegners lässt sich für ein Bergungsrecht einzeln auswählen. Ein zerstörter Arm liefert kein Beil. Wer den ganzen Mech nimmt, kann seine Ausrüstung später ausbauen.
+- [x] Im **Umbau** den linken oder rechten Arm auswählen und das Beil aus dem Lager einsetzen. Erforderlich sind funktionierende Hand- und Unterarmaktivatoren, drei freie Kritplätze und genug freie Tonnage. Je Arm ist ein Beil zulässig. Die Einbauoption nennt Gewicht und Schaden für den gewählten Mech.
+- [x] Kauf, Bergung, Einbau, Speichern, Laden und Angriff mit einem nachgerüsteten Phoenix Hawk in `tests/hatchet.gd` prüfen.
 
-- [ ] In der Nahkampfauswahl die Seite des Beils nennen und „Beil rechts + Faust links“ beziehungsweise die gespiegelte Kombination ausdrücklich anbieten. Beide Trefferchancen, Einzelschäden und die gemeinsame Auswahl sichtbar machen. Einen gesperrten Arm mit dem konkreten Grund kennzeichnen.
-- [ ] Vom Handy aus beide Reihenfolgen der Auswahl bis zur Auflösung testen. Zwei freie Arme müssen beide Angriffe behalten. Ein neuer Angriff desselben Arms ersetzt nur dessen Auswahl. Tritt bleibt eine Einzelaktion. Abgefeuerte Armwaffen, Schäden, Reichweite, Höhe und Angriffswinkel weiterhin berücksichtigen. Spieler und KI nach denselben Regeln prüfen.
+Die bestehenden Nahkampfregeln bleiben erhalten. Ein freier Arm kann weiterhin mit dem Beil zuschlagen und der andere mit der Faust. Beim 45-t-Phoenix-Hawk wiegt das Beil 3 t und verursacht bei einem Treffer gegen einen Mech 9 Schaden.
 
 #### 4.2.5 · Schwierigkeit getrennt einstellen
 
@@ -3444,7 +3446,7 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 - [ ] **Erster Vergleich auf Normal** ab der zweiten Hälfte von Akt I den maximalen Vorschaden gewöhnlicher Gegner von 25 auf 20 % senken. Damit treten sie etwas intakter an. Prolog, Bosse, Gegnerzahl, Preise und XP für diesen Versuch gleich lassen.
 - [ ] Mit identischen Startbedingungen erst 4.1.0, dann die neue Versorgung und zuletzt die schwierigere Variante vergleichen. Siegquote, Rückzüge, Reparaturkosten, leere Munitionslager und Pleiten bis zur ersten Rate erfassen. Mit und ohne Ehrenbaum getrennt auswerten. Die [Zielwerte aus Abschnitt 49.3](#493-messungen-und-spieltests) für normale Verträge liegen bei 80 % und für Elite bei 65 % auf Normal. Erst nach Spieltests entscheiden, ob die Erhöhung zum Standard wird.
 
-### 4.3 · MechLab und Baupläne
+### 4.3 · MechLab, Baupläne und Waffenvarianten
 
 **Vorschlag** für den [Planungsmodus aus Abschnitt 55](#55-version-410).
 
@@ -3453,6 +3455,38 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 | 4.3.0 | Mehrere Änderungen an Waffen, Fächern, Kühlung und Panzerung als Entwurf sammeln. Tonnage, Plätze, Lager und Kosten vor der gemeinsamen Freigabe prüfen. |
 | 4.3.1 | Aktuellen und geplanten Aufbau auf 3, 6 und 12 Feldern vergleichen. Für drei Salven Schaden, Hitze und Munitionsverbrauch anzeigen. |
 | 4.3.2 | Einzelne Änderungen rückgängig machen, Entwurf verwerfen und Baupläne pro Modell speichern. Fehlende Teile vor dem Anwenden anzeigen. |
+| 4.3.3 | Weitere Nahkampfwaffen mit unterschiedlichen Einbauwerten und Stärken. |
+| 4.3.4 | Seltene Waffen mit veränderten Reichweiten und Wärmeentwicklung. |
+| 4.3.5 | Schadensboni, Zonenwirkung, Trefferboni und Balanceprüfung. |
+
+#### 4.3.3 · Nahkampfvarianten
+
+Weitere Nahkampfwaffen sollen über denselben Handel, die Bergung und den Einbau in geeignete Arme verfügbar werden. Als Entwürfe bieten sich ein leichteres Beil mit weniger Schaden und eine schwerere Ausführung mit höherem Platzbedarf an. Vor der Auswahl Gewicht, Kritplätze, Schaden und nötige Aktivatoren für den jeweiligen Mech anzeigen. Die Wahl der Waffe ändert die Regeln für den anderen Arm nicht.
+
+#### 4.3.4 · Seltene Waffen und Reichweiten
+
+Die folgenden zehn Verbesserungen bilden den Vorschlag für seltene Varianten. Glut, Frost und Donner zeigen bereits drei der Effekte. Die übrigen Einträge sind geplant.
+
+| Verbesserung | Wirkung | Stand |
+|---|---|---|
+| Mindestreichweite ändern | Den Mindestabstand der Waffe verkürzen. Bei Donner sinkt er von 3 auf 2 Felder. | Donner vorhanden |
+| Nahreichweite +1 | Die kurze Reichweite endet ein Feld später. | Geplant |
+| Mittlere Reichweite +2 | Die mittlere Reichweite endet zwei Felder später. | Geplant |
+| Lange Reichweite +4 | Die maximale Reichweite wächst um vier Felder. | Geplant |
+| Schaden +1 | Ein zusätzlicher Schadenspunkt. Glut verursacht 6 statt 5. | Glut vorhanden |
+| Schaden +2 | Zwei zusätzliche Schadenspunkte. | Geplant |
+| Schaden +4 gegen bestimmte Zonen | Vier zusätzliche Punkte nur bei tatsächlichem Treffer der angegebenen Zone. | Geplant |
+| Wärme −1 | Die Waffe erzeugt pro Schuss einen Punkt weniger Hitze. Frost erzeugt 7 statt 8. | Frost vorhanden |
+| Trefferbonus +1 | Der W20-Zielwert sinkt um einen Punkt. | Geplant |
+| Trefferbonus +2 | Der W20-Zielwert sinkt um zwei Punkte. | Geplant |
+
+Für den ersten Test je Variante **einen** Vorteil vorsehen. Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/9 oder 3/6/13. Alle drei Reichweiten müssen in aufsteigender Reihenfolge bleiben. Der Mindestabstand und die Hitze dürfen nicht unter null fallen.
+
+#### 4.3.5 · Schadensboni, Trefferchance und Balance
+
+- [ ] Die zusätzlichen Schadens- und Trefferboni aus 4.3.4 umsetzen. Bei Raketen und Streuschaden den Bonus höchstens einmal je erfolgreichem Waffenangriff vergeben. Der Zonenbonus greift erst nach Ermittlung des Trefferorts und nur bei einer passenden Zone.
+- [ ] Die stärkeren Vorteile +2 Schaden, +2 Trefferbonus und +4 Zonenschaden als seltenere Funde testen. Zunächst mit Rumpf- oder Gliedmaßenzonen beginnen und Kopftreffer gesondert bewerten.
+- [ ] Im Lager, in der Bergung, vor dem Tausch und in der Schussvorschau dieselben Werte zeigen. Varianten müssen nach Ausbau, Wiedereinbau und Laden eindeutig erhalten bleiben.
 
 ### 4.4 · Sternenkarte und Verträge
 

@@ -49,6 +49,7 @@ const PRICE_AMMO_BIN := 3000
 const PRICE_JUNK_AMMO := 1000
 const PRICE_CARD := 15000
 const PRICE_SPARES := 6000
+const PRICE_HATCHET := 12000
 const SPARE_VALUE := 2500
 const CHEAP_FACTOR := 0.4
 ## Feldreparatur auf dem Pfad-Bildschirm: Panzerung und Struktur je Zone, doppelter Preis,
@@ -3506,7 +3507,7 @@ func salvage_list(c: Combat) -> Array:
 					if comp["shots"] > 0:
 						var at := ammo_type(comp["id"])
 						ammo_units[at] = int(ammo_units.get(at, 0)) + int(comp["shots"]) * ammo_per_shot(comp["id"])
-				elif (cd.get("weapon", false) or comp["id"] == "heat_sink" or comp["id"] == "jump_jet") and not seen.has(comp["id"]):
+				elif refit_movable(comp.id) and not seen.has(comp.id):
 					seen[comp["id"]] = true
 					out.append({"kind": "part", "src": src, "id": comp["id"], "cost": 1,
 						"text": "%s · %s t · %s" % [cd["name"], _tons(PARTS[comp["id"]][0]), money(PARTS[comp["id"]][1])]})
@@ -5028,6 +5029,24 @@ func buy_ammo(junk: bool) -> String:
 	return t
 
 
+func hatchet_purchase_blocked() -> String:
+	if credits < PRICE_HATCHET:
+		return "Zu wenig Geld"
+	if storage_free() + 0.001 < item_tons("hatchet"):
+		return "Lager voll"
+	return ""
+
+
+func buy_hatchet() -> String:
+	var why := hatchet_purchase_blocked()
+	if why != "":
+		return why
+	_book(-PRICE_HATCHET, "Beil")
+	storage.append({"id": "hatchet", "shots": 0})
+	save()
+	return "Beil im Lager. Im Umbau einen Arm mit Hand und Unterarm wählen."
+
+
 func buy_spares() -> String:
 	if credits < PRICE_SPARES:
 		return "Zu teuer."
@@ -5422,7 +5441,7 @@ func refit_check(index: int, z: String, comp_id: String) -> String:
 		return "keine Munition im Kopf"
 	if comp_id == "hatchet":
 		if not z in ["LA", "RA"] or not m.zone_has_intact(z, "hand") or not m.zone_has_intact(z, "lower_arm"):
-			return "Beil nur in einen Arm mit Unterarm und Hand"
+			return "Beil braucht einen intakten Unterarm- und Handaktivator"
 		for c in m.zones[z]["comps"]:
 			if c["id"] == "hatchet":
 				return "schon ein Beil in diesem Arm"
@@ -5456,6 +5475,8 @@ func refit_options(index: int, z: String, field := false) -> Array:
 		var text := "%s aus dem Lager · %s t" % [Defs.COMPONENTS[id].name, _tons(comp_tons(id, m.tonnage))]
 		if Defs.COMPONENTS[id].get("ammo", false):
 			text = bin_label(id) + " · Lager"
+		elif id == "hatchet":
+			text += " · %d Schaden" % ceili(m.tonnage / 5.0)
 		out.append({"id": id, "source": "storage", "cost": REFIT_LABOUR, "why": refit_check(index, z, id), "text": text})
 	if not field:
 		out.append({"id": "heat_sink", "source": "new", "cost": REFIT_LABOUR + PARTS["heat_sink"][2], "why": refit_check(index, z, "heat_sink"),
@@ -5538,7 +5559,7 @@ func refit_remove(index: int, z: String, ci: int) -> String:
 			add_ammo(at, units)
 		storage.append({"id": id, "shots": 0})
 		msg = "Fach im Lager." if units == 0 else "Fach im Lager, Munition im Vorrat."
-	elif storage_free() + 0.001 < comp_tons(id, m.tonnage):
+	elif storage_free() + 0.001 < item_tons(id):
 		return "Kein Platz im Lager für %s." % cd["name"]
 	else:
 		var removed := {"id": id, "shots": 0}
