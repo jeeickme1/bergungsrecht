@@ -487,6 +487,10 @@ const COMPONENTS := {
 	"w_cl_er": {"name": "Clan-ER-Kleinlaser", "short": "ER-KL", "slots": 1, "hits": 1, "weapon": true},
 	"w_cl_pulse": {"name": "Clan-Mittelpulslaser", "short": "MPL", "slots": 1, "hits": 1, "weapon": true},
 	"w_sl": {"name": "Kleiner Laser", "short": "KL", "slots": 1, "hits": 1, "weapon": true},
+	"w_glut": {"name": "Glut · ML ★", "short": "Glut ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_frost": {"name": "Frost · GL ★", "short": "Frost ★", "slots": 2, "hits": 1, "weapon": true},
+	"w_donner": {"name": "Donner · PPK ★", "short": "Donner ★", "slots": 3, "hits": 1, "weapon": true},
+	"w_inf_mg": {"name": "Tragbare MG", "short": "Trag-MG", "slots": 0, "hits": 1, "weapon": true},
 	"w_ml": {"name": "Mittelschwerer Laser", "short": "ML", "slots": 1, "hits": 1, "weapon": true},
 	"w_ll": {"name": "Großer Laser", "short": "GL", "slots": 2, "hits": 1, "weapon": true},
 	"w_ppc": {"name": "PPK", "short": "PPK", "slots": 3, "hits": 1, "weapon": true},
@@ -530,6 +534,10 @@ const WEAPONS := {
 	"w_cl_er": {"damage": 5, "heat": 2, "range": [2, 4, 6]},
 	"w_cl_pulse": {"damage": 7, "heat": 4, "range": [4, 8, 12]},
 	"w_sl": {"damage": 3, "heat": 1, "range": [1, 2, 3]},
+	"w_glut": {"damage": 6, "heat": 3, "range": [3, 6, 9], "standard": "w_ml"},
+	"w_frost": {"damage": 8, "heat": 7, "range": [5, 10, 15], "standard": "w_ll"},
+	"w_donner": {"damage": 10, "heat": 10, "range": [6, 12, 18], "min": 2, "standard": "w_ppc"},
+	"w_inf_mg": {"damage": 0, "heat": 0, "range": [1, 2, 3], "infantry": "mg"},
 	"w_ml": {"damage": 5, "heat": 3, "range": [3, 6, 9]},
 	"w_ll": {"damage": 8, "heat": 8, "range": [5, 10, 15]},
 	"w_ppc": {"damage": 10, "heat": 10, "range": [6, 12, 18], "min": 3},
@@ -562,6 +570,34 @@ const WEAPONS := {
 ## Krit-Wurf kommt aus COMPONENTS.slots.
 
 const MECHS := {
+	"wasp1w": {
+		"name": "Wespe WSP-1W", "short": "Wespe 1W", "class": "Leicht", "tonnage": 20, "walk": 6, "heat_sinks": 10,
+		"image": "res://assets/mechs/wasp.svg",
+		"zones": {
+			"KO": {"armor": 4, "comps": ["cockpit", "sensors", "life_support"]},
+			"MT": {"armor": 6, "rear": 4, "comps": ["gyro", "reactor", "jump_jet", "jump_jet"]},
+			"LT": {"armor": 6, "rear": 2, "comps": ["heat_sink", "heat_sink", "jump_jet", "w_sl", "w_sl"]},
+			"RT": {"armor": 6, "rear": 2, "comps": ["heat_sink", "heat_sink", "jump_jet", "w_sl", "w_sl"]},
+			"LA": {"armor": 4, "comps": ["shoulder", "upper_arm", "lower_arm", "hand"]},
+			"RA": {"armor": 4, "comps": ["shoulder", "upper_arm", "lower_arm", "w_sl", "w_sl"]},
+			"LB": {"armor": 5, "comps": ["hip", "upper_leg", "lower_leg", "foot", "jump_jet", "heat_sink"]},
+			"RB": {"armor": 5, "comps": ["hip", "upper_leg", "lower_leg", "foot", "jump_jet", "heat_sink"]},
+		},
+	},
+	"locust1s": {
+		"name": "Heuschrecke LCT-1S", "short": "Locust 1S", "class": "Leicht", "tonnage": 20, "walk": 8, "heat_sinks": 10,
+		"image": "res://assets/mechs/locust.svg",
+		"zones": {
+			"KO": {"armor": 6, "comps": ["cockpit", "sensors", "life_support"]},
+			"MT": {"armor": 6, "rear": 2, "comps": ["gyro", "reactor", "w_ml", "ammo_srm2"]},
+			"LT": {"armor": 6, "rear": 2, "comps": []},
+			"RT": {"armor": 6, "rear": 2, "comps": []},
+			"LA": {"armor": 3, "comps": ["shoulder", "upper_arm", "w_srm2"]},
+			"RA": {"armor": 3, "comps": ["shoulder", "upper_arm", "w_srm2"]},
+			"LB": {"armor": 6, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 6, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
 	"wasp": {
 		"name": "Wespe WSP-1A", "short": "Wespe", "class": "Leicht", "tonnage": 20, "walk": 6, "heat_sinks": 10,
 		"image": "res://assets/mechs/wasp.svg",
@@ -2149,6 +2185,17 @@ const MECHS := {
 		},
 	},
 	# --- Fahrzeuge (seit 1.3.0), Daten aus MegaMek (mm-data, vehicles/3039u) ---
+	"hetzer": {
+		"name": "Hetzer Sturmgeschütz", "short": "Hetzer", "class": "Fahrzeug", "tonnage": 40, "vehicle": true,
+		"motive": "wheeled", "walk": 4, "heat_sinks": 10,
+		"image": "res://assets/vehicles/hetzer.svg",
+		"zones": {
+			"VO": {"armor": 30, "comps": ["w_ac20"]},
+			"LS": {"armor": 22, "comps": []},
+			"RS": {"armor": 22, "comps": []},
+			"HE": {"armor": 22, "comps": ["ammo_ac20", "ammo_ac20", "ammo_ac20", "ammo_ac20"]},
+		},
+	},
 	"rommel": {
 		"name": "Rommel Panzer", "short": "Rommel", "class": "Fahrzeug", "tonnage": 65, "vehicle": true,
 		"first_act": 2, "motive": "tracked", "walk": 4, "heat_sinks": 10,
@@ -2304,6 +2351,12 @@ const MECHS := {
 			"RO": {"armor": 2, "comps": []},
 		},
 	},
+	"inf_foot_mg": {
+		"name": "Fußzug (MG)", "short": "MG-Zug", "class": "Infanterie", "tonnage": 3, "vehicle": true,
+		"infantry": true, "motive": "foot", "walk": 1, "heat_sinks": 0, "power": 17,
+		"image": "res://assets/vehicles/inf_rifle.svg",
+		"zones": {"TR": {"armor": 0, "troopers": 28, "comps": ["w_inf_mg"]}},
+	},
 	"inf_foot_srm": {
 		"name": "Fußzug (KSR)", "short": "KSR-Fußzug", "class": "Infanterie", "tonnage": 3, "vehicle": true,
 		"infantry": true, "motive": "foot", "walk": 1, "heat_sinks": 0, "power": 19,
@@ -2340,6 +2393,7 @@ const MECHS := {
 ## 1–30; er wird in 2er-Gruppen verteilt. Gegen Infanterie: Total Warfare, Non-Infantry Weapon Damage
 ## Against Infantry (Direktfeuer Schaden ÷ 10, Raketen ÷ 5, MG 2W6, Flammenwerfer 4W6; im Freien doppelt)
 const INF_DAMAGE := {
+	"mg": [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14],
 	"rifle": [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 8, 8, 8, 9, 9, 10, 10, 10, 11, 11, 12],
 	"laser": [0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8],
 	"srm": [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 13, 14, 14],
@@ -2361,7 +2415,7 @@ const MOTIVE_NAMES := {"tracked": "Kette", "wheeled": "Räder", "hover": "Luftki
 	"motorized": "motorisiert"}
 ## Seit 3.0.0: Infanterie und VTOL (eigene Listen, nicht unter den Fahrzeugen der Gegnerwahl)
 const VTOL_CHOICES := ["ferret", "warrior"]
-const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm"]
+const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm", "inf_foot_mg"]
 
 ## Seit 3.0.2: generisches Token für Einheiten ohne eigenes Bild (neue Mechs bekommen keins mehr)
 const GENERIC_IMAGE := "res://assets/mechs/_generic.svg"
@@ -2380,11 +2434,11 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel"]
+const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",
 	"hunchback", "hunchback4p", "hunchback4h", "enforcer", "trebuchet", "trebuchet5j", "griffin", "griffin1s", "wolverine", "wolverine6k", "wolverine6m", "shadowhawk", "shadowhawk2d", "shadowhawk2k", "kintaro", "dervish", "hoplite", "gladiator", "rifleman", "dragon", "dragon1c", "granddragon", "merlin", "ostsol",
 	"quickdraw", "ostroc", "catapult", "catapultc4", "thunderbolt", "thunderbolt5se", "crusader", "crusader3d", "jagermech", "archer", "archer2k", "cataphract", "warhammer", "warhammer6d", "warhammer6k", "grasshopper",
 	"marauder", "marauder3d", "orion", "orion1v", "hammerhands", "awesome", "awesome8t", "victor", "victor9a", "zeus", "charger", "charger1l", "strikermech", "battlemaster", "battlemaster1d", "stalker", "stalker3h", "cyclops", "longbow", "banshee", "banshee3q", "kingcrab", "annihilator", "imp", "atlas", "atlasrs",
-	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic"]
+	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic", "wasp1w", "locust1s"]

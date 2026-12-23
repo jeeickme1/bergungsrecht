@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 4.0.0 · Akt III ist spielbar.** [Umsetzung und Testergebnisse](#53-version-400)
+**Stand 4.1.0 · Werkstatt und Mannschaft.** [Umsetzung, Tests und Umbauvorschlag](#55-version-410)
 
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
@@ -3152,6 +3152,7 @@ Die Inhalte für 3.13.0 bis 3.15.0 wurden gemeinsam als 3.15.0 veröffentlicht. 
 | 3.18.0 | Fraktionen | Ruf, politische Konsequenzen und besondere Verträge. |
 | 3.19.0 | Langzeitmotivation | Herkünfte mit Vor- und Nachteilen, Legenden und Herausforderungen. |
 | 4.0.0 | Akt III „Für die Zukunft“ | Beginn der Clan-Invasion, Heimatbasis, Langzeitverträge, Nachwuchs, Basisverteidigung, Ruhestand und Vermächtnis nach Abschnitt 46. Die Sternenkarte dient zunächst der Vertragsauswahl. |
+| 4.1.0 | Werkstatt und Mannschaft | Umgesetzt sind direkter Waffentausch, drei seltene Waffen, Begegnungen, Ausbildung, Porträts und Modellkürzel. |
 
 ## 50. Version 3.15.0
 
@@ -3310,3 +3311,57 @@ In Akt III sind zufällig ausgewählte Gegnerpiloten mindestens regulär. Die Ei
 ### Tests
 
 `tests/campaign_ui.gd` prüft die Anzeige der Preise vor und nach dem Kauf, die drei Bildausschnitte, alle sechs Blickrichtungen, die Hitze bei Bewegung und Waffenwahl, den Zoom und die Erfahrungsverteilung. Für Screenshots mit virtuellem Display `-- --capture` anhängen. Alle Tests mit eigenem temporärem HOME starten.
+
+## 55. Version 4.1.0
+
+### Begegnungen und Zufallsgefechte
+
+Elf neue Ereignisse bieten je zwei Entscheidungen mit sichtbaren Auswirkungen. In beiden frühen Akten kann die Truppe eine Förderkabine öffnen, bei Nacht trainieren, eine spezielle Laserlinse erwerben oder eine Blackbox finden. Zwei weitere Geschichten je Akt greifen lokale Konflikte auf, darunter die Klinikgeneratoren auf Valdris. Für neue Ereignisfelder und Zufallsbegegnungen haben bislang unverwendete Geschichten Vorrang. Bereits gespeicherte Stationen behalten ihre Inhalte.
+
+In Akt III gibt es pro neu unterzeichnetem Vertrag eine [Begegnung](begegnung-4.1.0.png) vor dem Werkstatt- oder Marktbesuch. Welche Station man wählt, bleibt frei. Die Begegnung zählt zum selben Halt. Der Akt hat weiterhin zwölf Stationen. Kosten, Lagerplatz und bereits getroffene Entscheidungen werden vor dem Buchen geprüft.
+
+Ab Reihe 2 (ab null gezählt) mit aktivierten Sonderaufträgen gelten auf Zufallsfeldern 50 % Ereignis, 20 % Händler, 10 % Hinterhalt und 20 % Notruf. Die drei Notrufe nutzen bestehende Gefechtsziele. In „Rauch über der Raffinerie“ müssen zwei Sender zerstört werden, in „Die gestrandete Kolonne“ braucht ein Treck Geleitschutz und in „Verlorene Peilsender“ geht es um Aufklärung. Für diese Aufträge sind 22.000 ₡ und zwei Bergungsrechte angesetzt.
+
+### Direkt tauschen
+
+Im Hangar über **Umbau → Waffentausch** eine Lagerwaffe und das zu ersetzende Bauteil auswählen. Die [Vorschau](tausch-4.1.0.png) zeigt Schaden, Hitze, Reichweiten, Gewicht und die maximale Frontsalve im Stand. Sie geht von vollen Treffern aus, bei Raketen vom ganzen Paket. Heckwaffen und Waffen ohne verfügbare Munition zählen nicht zur Frontsalve. Die tatsächliche Trefferchance hängt von Ziel, Entfernung und Gefechtssituation ab.
+
+Beim Bestätigen geht die alte Waffe ins Lager. Ausrichtung und Zone bleiben erhalten. Nur die endgültige Belegung muss passen. Der Austausch kostet keine Arbeitsgebühr. Wer etwa am Phoenix Hawk einen mittleren Laser durch Glut ersetzt, erhöht den maximalen Frontschaden von 22 auf 23 bei weiterhin 14 Hitze und 45 Tonnen.
+
+| Seltene Waffe | Vorteil bei gleichen Tonnen und Kritplätzen | Zusätzliche Fundstelle |
+|---|---|---|
+| Glut ★ | Mittlerer Laser mit 6 Schaden statt 5 | Die letzte Form, Akt I und II |
+| Frost ★ | Großer Laser mit 7 Hitze statt 8 | Kalter Kern, Akt II |
+| Donner ★ | PPK mit Mindestreichweite 2 statt 3 | Das letzte Shuttle, Akt III |
+
+Nach einem bergungsfähigen Sieg mit mindestens einem Abschuss und zwei Bergungsrechten beträgt die Chance auf ein zusätzliches Angebot 8 %, bei Elite- und Bossgegnern 25 %. Prolog und Aufklärung sind ausgenommen. Der Fund kostet zwei Bergungsrechte und bleibt beim Ausbau erhalten. Der Fundwurf hängt vom Spielstand und Einsatz ab. Neuladen ändert ihn nicht. Die drei Varianten sind eigene Entwürfe für Bergungsrecht.
+
+### Piloten und Kampf
+
+Unter **Truppe** öffnet ein Tipp aufs Bild die [Auswahl aus 16 Porträts](portraets-4.1.0.png). Die Wahl wird pro Person gespeichert. Alte Spielstände bekommen automatisch ein Bild. Auf der [Initiativeleiste](initiative-4.1.0.png) und in der Waffenwahl steht neben der Teamnummer das Modell, etwa G1 LCT-1S.
+
+| Spezialausbildung für je 6 XP | Wirkung |
+|---|---|
+| Nahschütze | −1 auf den Schusszielwert bis einschließlich drei Felder |
+| Einsatzretter | +1 Initiative und −1 auf Steuern bei Geleit, Evakuierung und Sabotage |
+| Wärmetechniker | Ab 5 Hitze ein zusätzlicher Punkt Kühlung |
+
+Drei neue persönliche Merkmale ergänzen die Ausbildung. Nachtauge verbessert Schüsse bei Nacht oder Sturm um einen Punkt. Ruhige Atmung gibt denselben Vorteil im Stand auf mittlere Reichweite. Bleifuß erhöht den Schusszielwert nach dem Laufen um einen Punkt.
+
+### Einheiten der Inneren Sphäre
+
+Wespe WSP-1W (sechs kleine Laser), Heuschrecke LCT-1S (zwei KSR 2 und ein mittlerer Laser), Hetzer (Radfahrzeug mit AK/20) und ein Fußzug mit tragbaren MG ergänzen die Auswahl. Die frühere Grenze für Clan-Technik in Akt III bleibt bestehen.
+
+Quelle ist die von [MekBay](https://github.com/MegaMek/mekbay) verwendete [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles). Verwendet wurden `meks/3039u/Wasp WSP-1W.mtf`, `meks/3039u/Locust LCT-1S.mtf`, `vehicles/3039u/Hetzer Wheeled Assault Gun.blk` und `infantry/TW/IS Platoons/Foot Platoon (MG).blk`.
+
+MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Einbauplätze, Munitionslagerung, MG-Reichweite und Infanterieschaden sind vereinfacht. Der Hetzer hat eine neue Grafik. Die beiden Mechvarianten und der Fußzug verwenden vorhandene Motive.
+
+### Vorschlag für den nächsten Umbau-Schritt
+
+Ein **Planungsmodus** soll mehrere Änderungen gemeinsam berechnen. Bei einem Feuerunterstützer mit Hitzeproblemen könnte man einen großen Laser gegen zwei mittlere Laser und drei Wärmetauscher tauschen. Der Entwurf darf während der Bearbeitung zu schwer sein. Vor dem Einbau prüft die Werkstatt Tonnage, Kritplätze, Panzerungsgrenzen, Lager und Materialkosten zusammen.
+
+Die Vergleichsansicht sollte Schaden auf 3, 6 und 12 Feldern sowie die Hitze nach drei Salven zeigen. So wird beim Beispiel der Verlust an Reichweite sichtbar, bevor der Spieler den Umbau bestätigt. Zusätzlich wären „Alles verwerfen“ und speicherbare Vorlagen je Modell sinnvoll. Diese Planung, einzigartige Mechs und die ältere Idee einer Reisekarte mit Flugkosten sind noch offen.
+
+### Prüfung
+
+Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 in `tests/release_410.gd`. Die neuen Tests prüfen unter anderem alle 22 Entscheidungen, die drei Notrufziele, Speichern und Laden, den Waffentausch bei vollem Lager sowie die Auswirkungen der Ausbildungen und Merkmale. Die Oberfläche wurde auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-Debug-APK trägt Versionscode 45 und dieselbe Signatur wie 4.0.0. Ein Test auf einem physischen Android-Gerät steht aus.

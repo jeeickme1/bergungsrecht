@@ -85,6 +85,7 @@ const WORKSHOP_ONLY := ["reactor", "gyro", "cockpit", "sensors", "life_support"]
 
 ## Komponenten: [Gewicht in t, Verkaufswert am Schwarzmarkt, Reparatur/Ersatz in der Werkstatt]
 const PARTS := {
+	"w_glut": [1.0, 9000, 5500], "w_frost": [5.0, 19000, 13000], "w_donner": [7.0, 30000, 21000],
 	"w_cl_er": [0.5, 8000, 6500], "w_cl_pulse": [2.0, 18000, 14000],
 	"w_sl": [0.5, 2000, 1500], "w_ml": [1.0, 5000, 4000], "w_ll": [5.0, 12000, 10000],
 	"w_ppc": [7.0, 20000, 16000], "w_ac5": [8.0, 12000, 10000], "w_ac2": [6.0, 10000, 8000], "w_ac10": [12.0, 18000, 15000],
@@ -1137,7 +1138,16 @@ func _connect(a: Array, b: Array) -> void:
 
 ## Zufallsereignisse; in Akt II ohne den Bankboten der Hafenbank
 func _random_events() -> Array:
-	return RANDOM_EVENTS.duplicate() if act == 1 else RANDOM_EVENTS.filter(func(e): return e != "bank")
+	var pool := RANDOM_EVENTS.duplicate() if act == 1 else RANDOM_EVENTS.filter(func(e): return e != "bank")
+	for id in Encounters.STORIES:
+		if act in Encounters.STORIES[id].acts:
+			pool.append(id)
+	# Zufallsbegegnungen meiden auch schon geplante Ereignisse weiter oben auf der Karte.
+	var fresh := pool.duplicate()
+	for row in rows:
+		for n in row:
+			fresh.erase(n.get("event", ""))
+	return fresh if not fresh.is_empty() else pool
 
 
 ## Maras Ereignis des Akts: das Grab in Akt I, ihr Faden in Akt II
@@ -1293,7 +1303,7 @@ func _fill_node(n: Dictionary) -> void:
 			if not n.has("event"):
 				var evs := _random_events()
 				n["event"] = evs[rng.randi_range(0, evs.size() - 1)]
-			n["title"] = EVENTS[n["event"]]["title"]
+			n["title"] = event_description(n.event).title
 	if n["type"] in ["contract", "elite", "boss"]:
 		n["map_seed"] = rng.randi()
 		n["env"] = _random_env(r) if n["type"] != "boss" else ("normal" if act == 1 else "city")
@@ -1735,10 +1745,10 @@ func preview(n: Dictionary) -> String:
 				lines.append("Danach: neue Aktionskarte.")
 		"event":
 			lines.append("! EREIGNIS: %s" % n["title"])
-			lines.append(EVENTS[n["event"]]["hint"])
+			lines.append(event_description(n.event).hint)
 		"random":
 			lines.append("? ZUFALLSBEGEGNUNG")
-			lines.append("Ereignis, Hinterhalt oder fahrender Händler.")
+			lines.append("Ereignis, Notruf, Hinterhalt oder fahrender Händler.")
 		"workshop":
 			if n.get("ship", false):
 				lines.append("W LANDUNGSSCHIFF: Werkstatt, Markt, Quartiere")
@@ -2122,9 +2132,20 @@ func enter(id: String) -> Dictionary:
 				return {"kind": "event", "event": ev}
 			if x < 0.8:
 				n["title"] = "Hinterhalt"
+				if x >= 0.6 and n.row >= 2 and cfg.missions > 0:
+					var available := Encounters.SURPRISES.duplicate()
+					for prev in visited:
+						var mission: String = node(prev).get("mission", "")
+						available = available.filter(func(d): return d[1] != mission)
+					if available.is_empty():
+						available = Encounters.SURPRISES
+					var alert: Array = available[rng.randi_range(0, available.size() - 1)]
+					n.title = alert[0]
+					n.mission = alert[1]
+					n.note = alert[2]
 				n["client"] = "niemand"
 				n["enemies"] = _enemies_for(n["row"], false)
-				n["reward"] = 15000
+				n["reward"] = 22000 if n.has("mission") else 15000
 				n["salvage"] = 2
 				n["map_seed"] = rng.randi()
 				n["risk"] = risk(n["enemies"])
@@ -2226,6 +2247,9 @@ const SPECIALTIES := {
 	"scout": ["Späher", "+2 Initiative bei Aufklärung und Attentat"],
 	"guard": ["Bollwerk", "Steuern −1 bei Stellung halten und Bosskämpfen"],
 	"ace": ["Duellant", "Schütze −1 gegen Eliteaufgebote"],
+	"close": ["Nahschütze", "Waffenangriffe aus bis zu drei Feldern Entfernung −1 auf den Zielwert"],
+	"rescue": ["Einsatzretter", "Bei Geleit, Evakuierung und Sabotage +1 Initiative und Steuern −1"],
+	"thermal": ["Wärmetechniker", "Ab 5 Hitze zu Rundenbeginn wird ein zusätzlicher Punkt Hitze abgebaut"],
 }
 const SPECIALTY_COST := 6
 const BOND_WINS := 3
@@ -2328,6 +2352,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 		m.set_meta("radio", radio_name(p))
 		# Seit 3.10.0: Merkmale und Moral
 		m.set_meta("traits", traits_of(p))
+		m.set_meta("specialty", p.get("role", ""))
 		var mm := morale_mods(morale_of(p))
 		m.gunnery += mm[0]
 		m.piloting += mm[1]
@@ -2341,6 +2366,10 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 			"ace":
 				if n["type"] == "elite":
 					m.gunnery -= 1
+			"rescue":
+				if n.get("mission", "") in ["escort", "evac", "sabotage"]:
+					m.piloting -= 1
+					m.set_meta("init_pilot", int(m.get_meta("init_pilot")) + 1)
 		if prep == "repair":
 			_patch_front(m, 16 if flags.get("mechanics") == act else 8)
 		if e[0] == 0:
@@ -2740,6 +2769,11 @@ func _after_fight(c: Combat) -> Dictionary:
 		_intro_salvage(c, out)
 	else:
 		out["salvage"] = salvage_list(c)
+		if kills > 0 and c.salvage_allowed and picks >= 2:
+			var rare := rare_find(n)
+			if not rare.is_empty():
+				out.salvage.push_front(rare)
+				out.lines.append("Seltener Fund · " + rare.text)
 		if c.salvage_window:
 			out["wreck_cost"] = WRECK_PICKS - 1
 			out["lines"].append("Bergungsfenster · Wracks kosten je zwei Bergungsrechte.")
@@ -2757,6 +2791,9 @@ func _after_fight(c: Combat) -> Dictionary:
 
 ## id → [Name, Wirkung, positiv]
 const TRAITS := {
+	"nachtauge": ["Nachtauge", "Bei Nacht und Sturm −1 auf den Schusszielwert", true],
+	"ruhe": ["Ruhige Atmung", "Im Stand auf mittlere Reichweite −1 auf den Schusszielwert", true],
+	"bleifuss": ["Bleifuß", "Nach dem Laufen +1 auf den Schusszielwert", false],
 	"steher": ["Standfest", "Pilotenproben −2", true],
 	"draufgaenger": ["Draufgänger", "Nahkampf −2, aber Pilotenproben +2", true],
 	"scharfschuetze": ["Scharfschütze", "Gezielter Schuss sitzt ab W20 9 statt 12, weite Reichweite −1", true],
@@ -2769,8 +2806,8 @@ const TRAITS := {
 	"wehleidig": ["Wehleidig", "Bewusstseinswurf +3", false],
 	"teuer": ["Anspruchsvoll", "Lohn × 1,5", false],
 }
-const TRAITS_GOOD := ["steher", "draufgaenger", "scharfschuetze", "kaltbluetig", "springer", "zaeh", "genuegsam", "blitz"]
-const TRAITS_BAD := ["hitzkopf", "wehleidig", "teuer"]
+const TRAITS_GOOD := ["steher", "draufgaenger", "scharfschuetze", "kaltbluetig", "springer", "zaeh", "genuegsam", "blitz", "nachtauge", "ruhe"]
+const TRAITS_BAD := ["hitzkopf", "wehleidig", "teuer", "bleifuss"]
 ## Chance auf ein zweites, schlechtes Merkmal (nicht beim Hauptpiloten)
 const TRAIT_BAD_CHANCE := 0.35
 ## Moral −3 bis +3
@@ -3399,6 +3436,17 @@ func _intro_salvage(c: Combat, out: Dictionary) -> void:
 # =====================================================================
 # Bergung
 # =====================================================================
+
+func rare_find(n: Dictionary) -> Dictionary:
+	# Separater Wurf, damit Laden und die Reihenfolge der Bergung den Fund nicht verändern.
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([rng.seed, act, n.id, n.get("map_seed", 0), "rare"])
+	if r.randf() >= (0.25 if n.type in ["elite", "boss"] else 0.08):
+		return {}
+	var id: String = ["w_glut", "w_frost", "w_donner"][r.randi_range(0, 2)]
+	return {"id": id, "kind": "part", "src": 0, "cost": 2, "text": "%s · %s · %s t" % [
+		Defs.COMPONENTS[id].name, Arsenal.bonus(id), _tons(item_tons(id))]}
+
 
 ## Liste der bergbaren Teile aus den ausgeschalteten Gegnern. Ersatzteile werden sofort gutgeschrieben.
 ## Eintrag: {"kind": "mech"|"part"|"ammo", "src": Index des Gegners, "id", "shots", "state", "text", "cost"}
@@ -4248,6 +4296,12 @@ func xp_text(t: String) -> String:
 
 ## Aktabhängige Auswahltexte ohne Änderung der Ereignisvorlagen.
 func event_description(ev: String) -> Dictionary:
+	if Encounters.STORIES.has(ev):
+		var story: Dictionary = Encounters.STORIES[ev]
+		var choices := []
+		for o in story.options:
+			choices.append(o[0] + "\n" + Encounters.summary(self, o[2]))
+		return {"title": story.title, "hint": story.hint, "text": story.text, "choices": choices}
 	var d: Dictionary = EVENTS[ev].duplicate(true)
 	if ev == "wounded_pirate" and act == 2:
 		d["choices"][0] = "Anflugroute erfragen (VTOL zwei Runden später, sonst verliert Brakk Scharfschütze, +1 XP)"
@@ -4257,6 +4311,21 @@ func event_description(ev: String) -> Dictionary:
 ## Entscheidung umsetzen. Gibt {"text": String, "fight": bool, "card": bool} zurück.
 func event_choice(ev: String, choice: int) -> Dictionary:
 	var out := {"text": "", "fight": false, "card": false}
+	if Encounters.STORIES.has(ev):
+		var n := current()
+		var key := "interlude" if act == 3 else "event"
+		var done := "interlude_done" if act == 3 else "event_done"
+		if n.get(key, "") != ev or n.get(done, false) or choice < 0 or choice >= Encounters.STORIES[ev].options.size():
+			out.text = "Diese Wahl steht nicht mehr zur Verfügung."
+			return out
+		var why := Encounters.blocked(self, ev, choice)
+		if why != "":
+			out.text = why
+			return out
+		n[done] = true
+		out.text = Encounters.resolve(self, ev, choice)
+		save()
+		return out
 	current()["event_done"] = true
 	match ev:
 		"wounded_pirate":
@@ -5398,13 +5467,16 @@ func refit_install(index: int, z: String, opt: Dictionary, field := false) -> St
 	if credits < int(opt["cost"]):
 		return "Zu teuer: %s." % money(opt["cost"])
 	var m := Mech.from_state(hangar[index])
+	var installed := {}
 	if opt["source"] == "storage":
 		var si := _stored_index(opt["id"])
 		if si < 0:
 			return "Das Teil ist nicht mehr im Lager."
-		storage.remove_at(si)
+		installed = storage.pop_at(si)
 	_book(-int(opt["cost"]), "Umbau")
 	var entry := {"id": opt["id"], "hits": 0, "destroyed": false, "shots": 0, "rear": false}
+	if installed.has("quality"):
+		entry.quality = installed.quality
 	m.zones[z]["comps"].append(entry)
 	m.custom = true
 	hangar[index] = m.to_state()
@@ -5440,7 +5512,10 @@ func refit_remove(index: int, z: String, ci: int) -> String:
 	elif storage_free() + 0.001 < comp_tons(id, m.tonnage):
 		return "Kein Platz im Lager für %s." % cd["name"]
 	else:
-		storage.append({"id": id, "shots": 0})
+		var removed := {"id": id, "shots": 0}
+		if c.has("quality"):
+			removed.quality = c.quality
+		storage.append(removed)
 		msg = "Ins Lager."
 	_book(-REFIT_LABOUR, "Umbau")
 	m.zones[z]["comps"].remove_at(ci)

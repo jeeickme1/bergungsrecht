@@ -48,6 +48,15 @@ func piloting_base() -> int:
 	return piloting
 
 
+## Modellkennung bleibt auch bei Rufnamen und Bossen eindeutig.
+func model_code() -> String:
+	if vehicle:
+		return String(Defs.MECHS[id].short).left(7)
+	if id == "locustiic":
+		return "LCT-IIC"
+	return String(Defs.MECHS[id].name).rsplit(" ", true, 1)[-1]
+
+
 ## Seit 3.10.0: Pilotenmerkmal aus der Karriere (Metadatum „traits“)
 func has_trait(id: String) -> bool:
 	return has_meta("traits") and (get_meta("traits") as Array).has(id)
@@ -878,7 +887,10 @@ func to_state() -> Dictionary:
 		var zd: Dictionary = zones[z]
 		var cs: Array = []
 		for c in zd["comps"]:
-			cs.append([c["hits"], c["destroyed"], c["shots"]])
+			var part := [c["hits"], c["destroyed"], c["shots"]]
+			if c.has("quality"):
+				part.append(c.quality)
+			cs.append(part)
 		zs[z] = {"armor": zd["armor"], "rear": zd["rear"], "structure": zd["structure"], "destroyed": zd["destroyed"],
 			"comps": cs}
 	var st := {"id": id, "zones": zs}
@@ -906,6 +918,8 @@ static func from_state(st: Dictionary) -> Mech:
 			c["hits"] = int(cs[i][0])
 			c["destroyed"] = bool(cs[i][1])
 			c["shots"] = int(cs[i][2])
+			if cs[i].size() > 3:
+				c.quality = cs[i][3]
 	return m
 
 

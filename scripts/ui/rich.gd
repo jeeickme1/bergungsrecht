@@ -111,6 +111,7 @@ static func weapon(id: String, size := 20) -> String:
 
 
 static func weapon_icon(id: String) -> Texture2D:
+	id = Defs.WEAPONS.get(id, {}).get("standard", id)
 	return load(ICON_DIR + WEAPON_ICON[id] + ".svg") if WEAPON_ICON.has(id) else null
 
 

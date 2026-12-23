@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="300" viewBox="0 0 360 300">
+<defs><g id="tyre" stroke="#10171c" stroke-width="6"><circle r="30" fill="#25272a"/><circle r="23" stroke="#626664" stroke-width="8" stroke-dasharray="6 6"/><circle r="14" fill="#756d54"/><circle r="5" fill="#dad6aa"/></g></defs>
+<ellipse cx="176" cy="248" rx="160" ry="19" fill="#11151a" opacity=".55"/>
+<g stroke="#111a21" stroke-width="6" stroke-linejoin="round"><path fill="#444a41" d="M22 179l79-46 215-2 17 75-216 42-91-25Z"/>
+<use href="#tyre" x="56" y="221"/><use href="#tyre" x="133" y="231"/><use href="#tyre" x="195" y="221"/><use href="#tyre" x="257" y="211"/><use href="#tyre" x="315" y="201"/>
+<path fill="#82805f" d="M14 179l45-76 169-27 53 24 61 47-8 39-239 37-77-19Z"/>
+<path fill="#c6b789" d="M59 103l169-27 53 24-164 29Z"/>
+<path fill="#525c50" d="M117 129l164-29 61 47-9 38-236 37 36-49Z"/>
+<path fill="#98976b" d="M100 217l33-44 209-26-10 27-219 40Z"/>
+<path fill="#1e3036" d="M55 114l49 16 7 28-68-22Z"/><path stroke="#7ab9ca" d="M58 123l37 12"/>
+<path fill="#414949" d="M90 164l-18 25-63-78 20-20Z"/><path fill="#1f2c30" d="M9 111l20-20 13 12-20 24Z"/>
+<path stroke="#d4cda2" d="M145 133l51-9m-45 17 50-9m-46 17 50-9"/>
+<path stroke="#e09833" stroke-width="12" d="M276 157l-14 21m35-24-14 20"/><path fill="#48554d" d="M127 96l6-15 58-7 12 13Z"/><path stroke-width="4" d="M255 94l22-79"/>
+</g></svg>

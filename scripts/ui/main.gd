@@ -1493,7 +1493,7 @@ func _update_heat_gauge() -> void:
 		extra = _weapon_heat(m)
 	_heat_preview = combat.heat_forecast(m, extra, target)
 	_heat_preview.planned = extra
-	hex_view.heat_gauge.update_values(_unit_tag(m), m.heat, _heat_preview.next)
+	hex_view.heat_gauge.update_values(m.label.get_slice(" ", 0), m.heat, _heat_preview.next)
 
 
 func _heat_details() -> void:
@@ -2264,12 +2264,16 @@ func _init_banner() -> void:
 		return
 	var order: Array = combat.turn_order.map(func(id): return _unit_tag(combat.unit(id)))
 	if not order.is_empty():
-		hex_view.show_banner(["RUNDE %d" % combat.turn, " → ".join(order)], COL_ACCENT)
+		var lines := ["RUNDE %d" % combat.turn]
+		var per_line := ceili(order.size() / 2.0) if order.size() > 4 else order.size()
+		for i in range(0, order.size(), per_line):
+			lines.append(" → ".join(order.slice(i, i + per_line)))
+		hex_view.show_banner(lines, COL_ACCENT)
 
 
-## Kürzel einer Einheit („L1“) für Leisten
+## Teamnummer und Modell einer Einheit für Leisten
 func _unit_tag(m: Mech) -> String:
-	return m.label.get_slice(" ", 0)
+	return m.label.get_slice(" ", 0) + " " + m.model_code()
 
 
 func _show_initiative() -> void:
@@ -2326,9 +2330,9 @@ func _build_init_strip() -> void:
 			state = "!"
 		elif m.prone:
 			state = "liegt"
-		b.text = "%s%s\n%s · %s" % [mark, _unit_tag(m), value, state]
-		if ids.size() > 7:
-			b.text = "%s%s\n%s" % [mark, _unit_tag(m), "×" if m.is_out() else value]
+		b.text = "%s%s\n%s\n%s · %s" % [mark, m.label.get_slice(" ", 0), m.model_code(), value, state]
+		b.add_theme_font_size_override("font_size", 13 if ids.size() >= 7 else 15)
+		b.add_theme_constant_override("line_spacing", 0)
 		_style_button(b, col.darkened(0.7 if done or m.is_out() else 0.45), COL_ACCENT if active else col, 3 if active else 1)
 		b.pressed.connect(func():
 			if active and m != _sel():
@@ -2337,8 +2341,14 @@ func _build_init_strip() -> void:
 			else:
 				_show_details(m))
 		init_strip.add_child(b)
-		if ids.size() <= 5 and not m.infantry:
-			(b.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_right = 40
+		var mini := ids.size() <= 4 and not m.infantry
+		for style in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var plate := b.get_theme_stylebox(style) as StyleBoxFlat
+			plate.content_margin_left = 2
+			plate.content_margin_right = 40 if mini else 2
+			plate.content_margin_top = 2
+			plate.content_margin_bottom = 2
+		if mini:
 			var zones := MechView.new()
 			zones.mini = true
 			zones.mech = m
@@ -2380,7 +2390,8 @@ func _build_cards() -> void:
 		card_bar.visible = false
 		return
 	card_uid = m.uid
-	var who := _caption("für\n" + _unit_tag(m))
+	var who := _caption(_unit_tag(m).replace(" ", "\n"))
+	who.add_theme_font_size_override("font_size", 14)
 	who.autowrap_mode = TextServer.AUTOWRAP_OFF
 	who.custom_minimum_size = Vector2(46, 0)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

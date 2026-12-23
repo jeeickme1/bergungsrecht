@@ -781,6 +781,14 @@ func attack_tn(a: Mech, t: Mech, w: Dictionary, primary_uid := -1, los: Dictiona
 		parts.append(["Pulslaser", -2 * Defs.STEP])
 	var labels := ["Kurze Reichweite", "Mittlere Reichweite", "Weite Reichweite"]
 	parts.append(["%s (%d Felder)" % [labels[rb], d], Defs.RANGE_MOD[rb]])
+	if d <= 3 and a.get_meta("specialty", "") == "close":
+		parts.append(["Nahschütze", -1])
+	if env in ["night", "storm"] and a.has_trait("nachtauge"):
+		parts.append(["Nachtauge", -1])
+	if rb == 1 and a.move_mode == M.STAND and a.has_trait("ruhe"):
+		parts.append(["Ruhige Atmung", -1])
+	if a.move_mode == M.RUN and a.has_trait("bleifuss"):
+		parts.append(["Bleifuß", 1])
 	if rb == 2 and a.has_trait("scharfschuetze"):
 		parts.append(["Scharfschütze", -1])
 	if aimed_zone(a, t, w["id"]) == "KO":
@@ -1388,7 +1396,7 @@ func _resolve_weapons() -> void:
 		# Seit 3.9.0: Flammenwerfer setzen Wald und Gebäude in Brand, Energiewaffen bei einem Fehlschuss mit 1
 		if wid == "w_flamer":
 			_try_ignite(t.pos, FIRE_FLAMER_HIT if hit else FIRE_FLAMER_MISS, "Flammenwerfer")
-		elif not hit and roll == 1 and wid in ["w_sl", "w_ml", "w_ll", "w_ppc"] and map.t_at(t.pos) in [HexMap.T.LIGHT_WOODS, HexMap.T.HEAVY_WOODS]:
+		elif not hit and roll == 1 and wd.get("standard", wid) in ["w_sl", "w_ml", "w_ll", "w_ppc"] and map.t_at(t.pos) in [HexMap.T.LIGHT_WOODS, HexMap.T.HEAVY_WOODS]:
 			_try_ignite(t.pos, FIRE_STRAY, "Fehlschuss %s" % short)
 		if card == "overload" and roll == 1:
 			_destroy_weapon(a, d["key"], "Überladung")
@@ -2736,6 +2744,8 @@ func heat_forecast(m: Mech, extra := 0, destination := Vector2i(-1, -1)) -> Dict
 		return {"gen": 0, "diss": 0, "next": 0, "reactor": 0, "idle": 0}
 	var base := Defs.ENGINE_HIT_HEAT * m.reactor_hits()
 	var diss: int = m.cooling() + m.fx.get("cool", 0)
+	if m.heat >= 5 and m.get_meta("specialty", "") == "thermal":
+		diss += 1
 	var eh: int = Defs.ENV[env].get("heat", 0)
 	if eh > 0:
 		base += eh

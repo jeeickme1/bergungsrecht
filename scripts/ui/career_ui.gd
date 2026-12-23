@@ -490,6 +490,13 @@ func _header() -> Control:
 
 ## Ergebnis von Career.enter / resume umsetzen
 func _handle(res: Dictionary) -> void:
+	if res.get("kind", "") in ["workshop", "mechmarket"]:
+		var stop := career.current()
+		if stop.has("interlude") and not stop.get("interlude_done", false):
+			if not res.get("lines", []).is_empty():
+				_msg = "\n".join(res.lines)
+			show_event(stop.interlude)
+			return
 	match res.get("kind", ""):
 		"briefing":
 			show_briefing(res["node"])
@@ -684,6 +691,7 @@ func start_fight(res: Dictionary) -> void:
 
 
 func show_event(ev: String) -> void:
+	career.save()
 	var d := career.event_description(ev)
 	var root: VBoxContainer = ui._menu_page(50)
 	_page_title(root, d["title"].to_upper())
@@ -695,7 +703,10 @@ func show_event(ev: String) -> void:
 	root.add_child(l)
 	_spacer(root, 20)
 	for i in d["choices"].size():
-		var b := _button(root, career.xp_text(d["choices"][i]), i == 0, func(): _event_result(ev, i))
+		var reason := Encounters.blocked(career, ev, i)
+		var label: String = d.choices[i] if Encounters.STORIES.has(ev) else career.xp_text(d.choices[i])
+		var b := _button(root, label + (" · " + reason if reason != "" else ""), i == 0, func(): _event_result(ev, i))
+		b.disabled = reason != ""
 		ui._style_button(b, Color("403f30"), COL_ACCENT, 1)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = 90
@@ -710,13 +721,15 @@ func show_event(ev: String) -> void:
 func _event_result(ev: String, choice: int) -> void:
 	var out := career.event_choice(ev, choice)
 	var root: VBoxContainer = ui._menu_page(50)
-	_page_title(root, Career.EVENTS[ev]["title"].to_upper())
+	_page_title(root, career.event_description(ev).title.to_upper())
 	var l := _label(out["text"], 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", COL_TEXT)
 	root.add_child(l)
 	_spacer(root)
-	if out["fight"]:
+	if career.current().has("interlude"):
+		_button(root, "Weiter zur Station", true, func(): _handle(career.resume()))
+	elif out["fight"]:
 		_button(root, "Zum Kampf", true, func(): _handle(career.convoy_ambush()))
 	elif out["card"]:
 		_button(root, "Karte wählen", true, func(): show_card_choice(career.reward_offer(), func(): finish()))
@@ -971,6 +984,41 @@ func _armor_only_field(index: int) -> String:
 
 
 ## Pilotenübersicht: Werte, Verletzungen, Erfahrung, Steigern
+const PORTRAITS := preload("res://assets/ui/pilots.png")
+
+
+func _portrait(p: Dictionary) -> AtlasTexture:
+	var id := clampi(int(p.get("portrait", absi(hash([career.rng.seed, p.name])) % 16)), 0, 15)
+	var cell := PORTRAITS.get_size() / 4.0
+	var tex := AtlasTexture.new()
+	tex.atlas = PORTRAITS
+	tex.region = Rect2(Vector2(id % 4, id / 4) * cell, cell).grow(-3)
+	tex.filter_clip = true
+	return tex
+
+
+func _pick_portrait(p: Dictionary, target: Button) -> void:
+	var vb: VBoxContainer = ui._open_overlay()
+	_title(vb, "PORTRÄT WÄHLEN")
+	var grid := GridContainer.new()
+	grid.columns = 4
+	vb.add_child(grid)
+	for id in 16:
+		var b := _small(grid, "", func():
+			p.portrait = id
+			target.icon = _portrait(p)
+			career.save()
+			ui._close_overlay())
+		b.name = "PortraitChoice%d" % id
+		b.custom_minimum_size = Vector2(144, 144)
+		b.icon = _portrait({"name": p.name, "portrait": id})
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon = true
+		if b.icon.region == target.icon.region:
+			ui._style_button(b, Color("392f1b"), COL_ACCENT, 3)
+	ui._ok_button(vb, "Abbrechen")
+
+
 func _pilot_traits(body: VBoxContainer, i: int) -> void:
 	var p: Dictionary = career.pilots[i]
 	var row := HBoxContainer.new()
@@ -1087,7 +1135,7 @@ func show_pilots(back: Callable) -> void:
 	ui.tutorial.step("pilots")
 	var root: VBoxContainer = ui._menu_page(40)
 	_page_title(root, "TRUPPE")
-	root.add_child(_text("Unter jedem Symbol steht der Preis für die nächste Stufe. Goldener Rahmen · genug XP. Antippen für Details."))
+	root.add_child(_text("Porträt antippen zum Wechseln. Symbole öffnen die Ausbildung. Goldener Rahmen · genug XP."))
 	_small(root, "Erfahrung und Zusammenarbeit", func():
 		ui._show_info("Erfahrung", "%d XP pro Abschuss, %d XP für aktiven Einsatz, dazu einmal +1 XP für Scannen, Datenrückkehr, Halten oder Zielabschuss. Nach drei gemeinsamen aktiven Siegen erhält die Lanze mit diesem Paar +1 auf jeden Initiativewurf. Dieser Bonus zählt einmal pro Lanze." % [int(career.cfg["kill_xp"]), int(career.cfg["part_xp"])]))
 	var locked := career.prologue_lock()
@@ -1103,8 +1151,22 @@ func show_pilots(back: Callable) -> void:
 		var body: VBoxContainer = sec["body"]
 		var pm := career.pilot_mech(i)
 		var mech_name: String = Defs.MECHS[career.hangar[pm]["id"]]["name"] if pm >= 0 else "–"
-		body.add_child(_text("Mech: %s\nVerletzungen: %d/6%s\nBesiegte Mechs: %d · Erfahrung gesamt: %d XP · Siege: %d" %
-			[mech_name, p["injuries"], " (Albtraum ab 3)" if p["injuries"] >= 3 else "", p["kills"], p["xp_total"], career.wins]))
+		var identity := HBoxContainer.new()
+		identity.add_theme_constant_override("separation", 12)
+		body.add_child(identity)
+		var portrait := Button.new()
+		portrait.name = "Portrait%d" % i
+		portrait.custom_minimum_size = Vector2(114, 114)
+		portrait.expand_icon = true
+		portrait.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		portrait.icon = _portrait(p)
+		portrait.pressed.connect(func(): _pick_portrait(p, portrait))
+		ui._style_button(portrait, Color("171b20"), COL_INFO, 2)
+		identity.add_child(portrait)
+		var bio := _text("Mech: %s\nVerletzungen: %d/6%s\nBesiegte Mechs: %d · Erfahrung gesamt: %d XP · Siege: %d" %
+			[mech_name, p["injuries"], " (Albtraum ab 3)" if p["injuries"] >= 3 else "", p["kills"], p["xp_total"], career.wins])
+		bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		identity.add_child(bio)
 		_pilot_traits(body, i)
 		var pairs: Array = []
 		for other in career.pilots:
@@ -1114,7 +1176,7 @@ func show_pilots(back: Callable) -> void:
 		if not pairs.is_empty():
 			body.add_child(_text(", ".join(pairs)))
 		var row := GridContainer.new()
-		row.columns = 7 if i == 0 else 6
+		row.columns = 5
 		body.add_child(row)
 		_skill_buttons(row, i, sec["name"])
 		if i > 0:
@@ -1190,12 +1252,15 @@ func _staff_panel(parent: VBoxContainer, again: Callable) -> void:
 	for i in offers.size():
 		var o: Dictionary = offers[i]
 		var ots := career.roll_traits(o["name"], false)
-		_act(body, "ui_pilot", "%s · %s S %d St %d · %s · %s" % [o["name"], Career.PILOT[o["level"]][0], o["gunnery"], o["piloting"], Career.traits_text(ots, false), Career.money(o["price"])], func():
+		var applicant := _act(body, "ui_pilot", "%s · %s S %d St %d · %s · %s" % [o["name"], Career.PILOT[o["level"]][0], o["gunnery"], o["piloting"], Career.traits_text(ots, false), Career.money(o["price"])], func():
 			_msg = career.hire_pilot(n, i)
 			again.call(), "%s, %s.\nSchütze %d, Steuern %d (kleiner ist besser).\nMerkmale: %s\nAnwerben %s, Lohn %s je {periode}.\nEr oder sie steuert einen Mech deiner Lanze. In der Einsatzbesprechung legst du fest, wer welchen Mech fährt.".replace("{periode}", career.pay_period()) % [
 			o["name"], Career.PILOT[o["level"]][0], o["gunnery"], o["piloting"], Career.traits_text(ots), Career.money(o["price"]),
 			Career.money(int(round(career.pilot_wage() * (0.5 if ots.has("genuegsam") else (1.5 if ots.has("teuer") else 1.0)))))],
 			"Pilot " + o["name"], career.credits < int(o["price"]))
+		applicant.icon = _portrait(o)
+		applicant.add_theme_constant_override("icon_max_width", 68)
+		applicant.custom_minimum_size.y = 84
 	for k in Career.STAFF:
 		var d: Dictionary = Career.STAFF[k]
 		var have := int(career.staff.get(k, 0))
@@ -1436,7 +1501,8 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 				or (it["kind"] == "limb" and float(it["item"]["tons"]) > career.storage_free()):
 			label += " · Lager voll"
 		# Kosten in Bergungsteilen vorn, damit man sofort sieht, was ein Eintrag verbraucht
-		var b := _small(sc, "%s %s  G%d · %s" % ["☑" if on else "☐", PICK.repeat(int(it["cost"])), it["src"], label], func():
+		var origin := "G%d" % it.src if it.src > 0 else ("Depot" if it.src == 0 else "Schrott")
+		var b := _small(sc, "%s %s  %s · %s" % ["☑" if on else "☐", PICK.repeat(int(it["cost"])), origin, label], func():
 			var np := picks.duplicate()
 			if on:
 				np.erase(i)
@@ -2340,6 +2406,9 @@ func _pick_pilot(hi: int, back := Callable()) -> void:
 			_back_to_hangar())
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon = _portrait(p)
+		b.add_theme_constant_override("icon_max_width", 66)
+		b.custom_minimum_size.y = 82
 		b.disabled = cur == hi
 	var holder := career.pilot_of(hi)
 	if holder > 0:
@@ -2398,10 +2467,17 @@ func show_deck(_x: bool) -> void:
 const CONFIRM_COST := 30000
 
 
-func _confirm(title: String, text: String, ok_text: String, cb: Callable) -> void:
+func _weapon_text(text: String) -> Label:
+	var l := _label(text, 18)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color", COL_TEXT)
+	return l
+
+
+func _confirm(title: String, text: String, ok_text: String, cb: Callable, literal := false) -> void:
 	var vb: VBoxContainer = ui._open_overlay()
 	_title(vb, title)
-	vb.add_child(_text(text))
+	vb.add_child(_weapon_text(text) if literal else _text(text))
 	var go := _small(vb, ok_text, func():
 		ui._close_overlay()
 		cb.call())
@@ -2626,6 +2702,51 @@ func show_refit(index: int, field := false, back := Callable()) -> void:
 	_show_refit(index)
 
 
+func _swap_stock(index: int) -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "WAFFENTAUSCH")
+	var m := Mech.from_state(career.hangar[index])
+	root.add_child(_text(m.name + "\n" + Arsenal.profile(m)))
+	root.add_child(_text("Waffe aus dem Lager wählen. Die alte Waffe geht direkt ins Lager. Die Vorschau zeigt eine stehende Frontsalve ohne Wetter und Karten."))
+	var sc := _scroll(root)
+	var stock := Arsenal.stock(career)
+	if stock.is_empty():
+		sc.add_child(_text("Keine Waffen im Lager. Berge Waffen nach einem Sieg oder baue sie aus anderen Mechs aus. Sterne markieren seltene Varianten."))
+	for i in stock:
+		var item: Dictionary = career.storage[i]
+		var extra := Arsenal.bonus(item.id)
+		var b := _small(sc, "%s%s\n%s" % [Career.item_text(item), " · " + extra if extra != "" else "", Arsenal.stats(item.id)], func():
+			_swap_select(index, i))
+		b.custom_minimum_size.y = 74
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if extra != "":
+			ui._style_button(b, Color("443320"), COL_ACCENT, 2)
+	_small(root, "‹ Umbau", func(): _show_refit(index))
+
+
+func _swap_select(index: int, stock_index: int) -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "WELCHE WAFFE ERSETZEN?")
+	var item: Dictionary = career.storage[stock_index]
+	root.add_child(_weapon_text("Einbauen · " + Career.item_text(item) + "\n" + Arsenal.stats(item.id)))
+	var sc := _scroll(root)
+	var m := Mech.from_state(career.hangar[index])
+	for w in m.weapons():
+		var slot := int(w.key.get_slice(":", 1))
+		var plan := Arsenal.preview(career, index, w.zone, slot, stock_index)
+		var label := "%s%s · %s\n%s" % [Defs.ZONE_NAMES[w.zone], " (Heck)" if w.rear else "",
+			Defs.COMPONENTS[w.id].name, Arsenal.stats(w.id) if plan.why == "" else plan.why]
+		var b := _small(sc, label, func():
+			_confirm("TAUSCH PRÜFEN", plan.text, "Kostenlos tauschen", func():
+				_msg = Arsenal.exchange(career, index, w.zone, slot, stock_index)
+				_repair_zone = w.zone
+				_show_refit(index), true))
+		b.disabled = plan.why != ""
+		b.custom_minimum_size.y = 76
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_small(root, "‹ Waffenlager", func(): _swap_stock(index))
+
+
 func _show_refit(index: int) -> void:
 	var field := _refit_field
 	var root: VBoxContainer = ui._menu_page(34)
@@ -2658,6 +2779,9 @@ func _show_refit(index: int) -> void:
 	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(legend)
 	var sc := _scroll(root)
+	var swap := _button(sc, "Waffentausch · %d Varianten im Lager" % Arsenal.stock(career).size(), true, func(): _swap_stock(index))
+	swap.name = "SwapWeapons"
+	sc.add_child(_text(Arsenal.profile(m)))
 	# Panzerung verteilen
 	var sec: Dictionary = ui._section(sc, "PANZERUNG", COL_INFO)
 	var rows: Array = [false]

@@ -56,6 +56,7 @@ static func sign_contract(k: Career, index: int) -> bool:
 			var n := {"row": r, "id": "III_%d_%d" % [r, col], "col": col, "count": stops.size(),
 				"next": [], "type": stops[col], "client": d.client, "env": d.env, "map_seed": k.rng.randi()}
 			if step == 2:
+				n.interlude = Encounters.INTERLUDES[k.home.period]
 				n.title = "Feldwerkstatt" if col == 0 else "Mechmarkt"
 			else:
 				var idx := mini(step, 2)
