@@ -82,7 +82,8 @@ func bosses() -> void:
 	k.event_choice("wounded_pirate", 1)
 	n.prep = "sabotage"
 	var f := k.prepare_fight(n)
-	check(f.enemies[0].zones.MT.armor == f.enemies[0].zones.MT.armor_max - 12, "Sabotage mit Hilfe")
+	check(f.enemies[0].zones.MT.armor == f.enemies[0].zones.MT.armor_max and
+		f.enemies[0].get_meta("init_pilot") == Career.ENEMY_INIT.veteran - 4, "Funksabotage mit Hilfe")
 	k.hangar[0].zones.MT.armor = 0
 	k.flags.mechanics = 1
 	n.prep = "repair"

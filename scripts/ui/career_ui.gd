@@ -737,10 +737,16 @@ func _event_result(ev: String, choice: int) -> void:
 		_button(root, "Weiter", true, func(): finish())
 
 
+func _final_market() -> bool:
+	return career.act == 3 and career.current().get("row", -1) == Career.MARKET_ROW and career.current().get("type") == "workshop"
+
+
 func show_workshop() -> void:
 	ui.tutorial.step("workshop")
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "LANDUNGSSCHIFF" if career.current().get("ship", false) else "WERKSTATT")
+	if _final_market():
+		_small(root, "Mechmarkt öffnen", show_mechmarket).name = "FinalMechMarket"
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	root.add_child(tabs)
@@ -768,7 +774,14 @@ func show_workshop() -> void:
 			ui.tutorial.step("market")
 			_market_body(sc, false, func(): show_workshop(), true)
 	_msg_line(root)
-	_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Werkstatt verlassen", true, func(): finish())
+	if career.current().get("type") == "boss":
+		_button(root, "Zur Einsatzbesprechung", true, func():
+			var n := career.current()
+			n.serviced = true
+			career.save()
+			_handle(career.briefing(n)))
+	else:
+		_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Werkstatt verlassen", true, func(): finish())
 
 
 func _repair_panel(parent: VBoxContainer, i: int) -> void:
@@ -1346,7 +1359,10 @@ func show_mechmarket() -> void:
 				_msg = career.sell_mech(i)
 				show_mechmarket()))
 	_msg_line(root)
-	_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
+	if _final_market():
+		_button(root, "Zurück zur Werkstatt", true, show_workshop).name = "FinalWorkshop"
+	else:
+		_button(root, ("Zur Basis" if career.at_base() else "Zum Pfad") if career.encounters >= career.visited.size() else "Weiterziehen", true, func(): finish())
 
 
 func _weapon_short(m: Mech) -> String:

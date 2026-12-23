@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 4.1.0 · Werkstatt und Mannschaft.** [Umsetzung, Tests und Umbauvorschlag](#55-version-410)
+**Stand 4.2.0 · Vor dem Finale.** [Änderungen und Tests](#57-version-420) · [Umbauvorschlag aus 4.1.0](#55-version-410)
 
 **[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42)** · Umbau, Startboni, Aktübersicht, Händler, Nahkampf und Schwierigkeit. Die Planung ist nach Minor-Releases und Unterversionen gegliedert.
 
@@ -3370,17 +3370,17 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 ## 56. Roadmap ab 4.2
 
-**Veröffentlicht ist 4.1.0.** Die Änderungen an Munitionsfächern und Beilen sind im Quellcode auf `main` enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
+**Veröffentlicht ist [4.2.0](#57-version-420).** Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
 ### 4.2 · Umbau und Kampagnenalltag
 
 | Unterversion | Schwerpunkt | Stand |
 |---|---|---|
-| 4.2.0 | Wiederverwendbare Munitionsfächer, halbe Tonnen und freie Kritplätze | Im Code umgesetzt und getestet |
+| 4.2.0 | Werkstatt vor dem Finale, volle Boss-Mechs, Munitionsfächer und freie Kritplätze | Veröffentlicht |
 | 4.2.1 | Startboni und korrekte Vorschau | Geplant |
 | 4.2.2 | Aktübersicht und Hangar | Geplant |
 | 4.2.3 | Händler nach jedem Gefecht | Geplant |
-| 4.2.4 | Beil kaufen, bergen und nachrüsten | Im Code umgesetzt und getestet |
+| 4.2.4 | Beil kaufen, bergen und nachrüsten | Vorgezogen auf 4.2.0 |
 | 4.2.5 | Getrennte Schwierigkeitsbereiche und Balancetest | Geplant |
 
 #### 4.2.0 · Munitionsfächer und freie Kritplätze
@@ -3500,3 +3500,32 @@ Für den ersten Test je Variante **einen** Vorteil vorsehen. Bei einer Standardr
 ### Weiterer Ausblick
 
 Einzigartige Mechs und Flashpoints bleiben ohne feste Versionsnummer. **5.0.0** bleibt das langfristige Ziel für Akt IV, der an das Vermächtnis aus Akt III anknüpft. Für neue Einheiten gilt weiterhin die [Planung aus Abschnitt 49.4](#494-weitere-planung-bis-akt-iii).
+
+## 57. Version 4.2.0
+
+### Vor dem Finale
+
+In allen drei Akten liegt die letzte feste Werkstatt auf [Station 11 von 12](plan-4.2.0.png). Danach folgt direkt das Finale. In Akt I und II zieht die zweite feste Werkstatt von Station 10 auf 11 um. Die erste bleibt auf Station 5. In Akt III führt ein Knopf in der [letzten Werkstatt](werkstatt-4.2.0.png) zum Mechmarkt und wieder zurück. Das kostet keine weitere Station. In den ersten beiden Verträgen bleibt die Wahl zwischen Werkstatt und Markt erhalten.
+
+Wenn auf einer gespeicherten Route die Werkstatt direkt vor dem Boss fehlt, öffnet sie sich einmal vor der Einsatzbesprechung. Dieser Besuch zählt keine zusätzliche Station. Bereits laufende Gefechte werden mit dem gespeicherten Zustand fortgesetzt.
+
+Alle gegnerischen Mechs starten im Finale mit voller Panzerung, Struktur und Munition. Das gilt auch für Eskorte und Reserven. Der Schwierigkeitsregler für Vorschäden wirkt weiterhin in normalen Gefechten. Fahrzeuge, VTOL und Infanterie behalten die bisherigen Regeln. Die [Einsatzbesprechung](boss-4.2.0.png) berücksichtigt den vollen Zustand beim Risiko. Wer Funksabotage wählt, senkt die Initiative des Bosses in jeder Runde um 2. Hat der Pirat in diesem Akt geholfen, beträgt der Abzug 4. Aufklärung und Feldreparatur bleiben unverändert.
+
+Der Umbau umfasst die in Abschnitt 56 beschriebenen Munitionsfächer mit 0,5 und 1 t, die Anzeige freier Kritplätze und das ursprünglich für 4.2.4 geplante Beil. Die Regeln für Beil und Faust bleiben gleich.
+
+### Vier Einheiten der Inneren Sphäre
+
+| Einheit | Ausstattung | Quelldatei |
+|---|---|---|
+| Hunchback HBK-4SP | 50 t, zwei KSR 6, vier mittlere und ein leichter Laser | `meks/3039u/Hunchback HBK-4SP.mtf` |
+| UrbanMech UM-R60L | 30 t, AK/20 mit fünf Schuss und ein leichter Laser | `meks/3039u/UrbanMech UM-R60L.mtf` |
+| Harasser | 25 t, Luftkissenfahrzeug mit zwei KSR 6 | `vehicles/3039u/Harasser Missile Platform.blk` |
+| MG-Sprungzug | 21 Soldaten, drei Felder Sprungweite | `infantry/TW/IS Platoons/Jump Platoon (MG).blk` |
+
+Die Werte stammen aus der von [MekBay](https://github.com/MegaMek/mekbay) verwendeten [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles) (© 2025–2026 The MegaMek Team, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). Für das Spiel sind die Platzverteilung, die Munitionslager des Harasser und die Feuerkraft des Infanteriezugs vereinfacht. Die vier Einheiten verwenden vorhandene Grafiken.
+
+### Prüfung
+
+`tests/release_420.gd` prüft die drei Akte mit einer bis vier eigenen Maschinen, alle drei Vorbereitungen, einen älteren Pfad nach Speichern und Laden, den Wechsel zum Mechmarkt und die vier neuen Einheiten. Zusammen mit den acht Testsuiten für 3.15 bis 4.1, Kampagnenoberfläche, Munitionsfächer und Beil liefen 860 Prüfungen ohne Fehler. Die drei Ansichten oben stammen von einem virtuellen Display mit 540 × 960 Pixeln.
+
+Die Android-APK hat Versionscode 46 und dieselbe Debug-Signatur wie 4.1.0. SHA-256 des Downloads ist `785527fe69a45f7cc9a56c080970a91b3014651e13bd3b9a15c0af349ef9db9b`.

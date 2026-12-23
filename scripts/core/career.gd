@@ -9,9 +9,9 @@ const SAVE_PATH := "user://career.json"
 const ROWS := 12
 ## Reihe mit fester Werkstatt mitten im Akt (Index, Reihe 5)
 const WORKSHOP_ROW := 4
-## Werkstatt mit Schwarzmarkt vor dem Boss (Index, Reihe 10)
-const MARKET_ROW := 9
 const BOSS_ROW := ROWS - 1
+## Garantierter Werkstattstopp direkt vor jedem Finale.
+const MARKET_ROW := BOSS_ROW - 1
 ## Mindestzahl Kämpfe auf jedem Weg (ohne den Start)
 const MIN_FIGHTS := 5
 
@@ -1062,7 +1062,7 @@ func _build_rows() -> void:
 	rows.clear()
 	for r in ROWS:
 		var count := 1
-		# feste Werkstätten in Reihe 5 und 10 (zwei garantierte Besuche), sonst meist 3 Stationen, bis 5
+		# feste Werkstätten in Reihe 5 und 11 (zwei garantierte Besuche), sonst meist 3 Stationen, bis 5
 		if r >= 1 and r < BOSS_ROW and r != WORKSHOP_ROW and r != MARKET_ROW:
 			var x := rng.randf()
 			count = 3
@@ -1097,7 +1097,7 @@ func _build_rows() -> void:
 			continue
 		for n in rows[r]:
 			n["type"] = _random_type(r)
-	# Maras Grab: ein Ereignis in den Reihen 2 bis 9 (nicht in der Werkstattreihe)
+	# Maras Grab: ein Ereignis in den Reihen 2 bis 10 (nicht in der Werkstattreihe)
 	var r_mara := rng.randi_range(1, MARKET_ROW - 2)
 	if r_mara >= WORKSHOP_ROW:
 		r_mara += 1
@@ -1173,7 +1173,7 @@ func _random_type(r: int) -> String:
 	if x < 0.9:
 		return "elite"
 	# Seit 3.3.0: statt Schwarzmarkt der Mechmarkt (Handel gibt es in jeder Werkstatt)
-	return "workshop" if rng.randf() < 0.5 else "mechmarket"
+	return "workshop" if r != MARKET_ROW - 1 and rng.randf() < 0.5 else "mechmarket"
 
 
 func all_paths() -> Array:
@@ -1536,7 +1536,7 @@ func _fill_enemies(n: Dictionary) -> void:
 		"boss" when act == 2:
 			n["enemies"] = _final_enemies(r)
 		"boss":
-			var e: Array = [{"mech": "phoenixhawk", "pilot": "veteran", "damage": 0.25, "boss": true}]
+			var e: Array = [{"mech": "phoenixhawk", "pilot": "veteran", "damage": 0.0, "boss": true}]
 			# Seit 1.4.3: Ruk plus Begleiter mit mindestens BOSS_ESCORT_SHARE der eigenen Kampfkraft,
 			# so bleibt der Boss der härteste Kampf des Akts
 			var own := lance_strength(true) * float(cfg["enemy"])
@@ -1551,6 +1551,7 @@ func _fill_enemies(n: Dictionary) -> void:
 			n["enemies"] = e
 	rng = keep
 	_put_rival(n)
+	_ready_boss_mechs(n)
 	n["lance_n"] = lance().size()
 	n["risk"] = risk(n["enemies"])
 	if n["type"] == "contract" or n["type"] == "elite":
@@ -1582,6 +1583,16 @@ func available_count() -> int:
 		if Mech.from_state(state).combat_ready():
 			machines += 1
 	return clampi(mini(ready, machines), 1, MAX_LANCE)
+
+
+## Vor der Risikoberechnung auch Begleiter und Reserven instand setzen.
+## Fahrzeuge, VTOL und Infanterie behalten ihre normalen Zustandsregeln.
+static func _ready_boss_mechs(n: Dictionary) -> void:
+	if n.type == "boss":
+		for e in n.enemies:
+			if not Defs.MECHS[e.mech].get("vehicle", false):
+				e.damage = 0.0
+				e.erase("state")
 
 
 ## Gleiche Ziehungen wie 3.12.1, danach nur die tatsächlich benötigten Gegner behalten.
@@ -1759,6 +1770,10 @@ func preview(n: Dictionary) -> String:
 			lines.append("Reparieren (Pz ₡ %d/P, Str ₡ %d/P), Umbau (kostenlos, nur neue Teile kosten), Pilot ausruhen (%s), Karte entfernen (%s)." %
 				[PRICE_ARMOR, PRICE_STRUCTURE, money(PRICE_REST), money(PRICE_REMOVE_CARD)])
 			lines.append("Handel: Munition, Ersatzteile, Schrott, Karten; Bergungsgut und Mechs verkaufen.")
+			if n.row == MARKET_ROW:
+				lines.append("Letzte Werkstatt vor dem Finale. Alle gegnerischen Mechs starten unbeschädigt.")
+				if act == 3:
+					lines.append("Der Mechmarkt ist direkt in der Werkstatt erreichbar.")
 		"market", "mechmarket":
 			lines.append("⚙ MECHMARKT")
 			lines.append("Gebrauchte BattleMechs kaufen, eigene verkaufen. %s." % rep_text(market_party()))
@@ -1868,6 +1883,7 @@ func briefing_text(n: Dictionary) -> String:
 	if n.has("note"):
 		lines.append("Besonderheit: %s" % n["note"])
 	if t == "boss":
+		lines.append("Alle gegnerischen Mechs starten unbeschädigt, auch die Verstärkung.")
 		if act == 2 and flags.get("route", false):
 			lines.append("Piratenfunk · VTOL zwei Runden später." if _has_vtol(n) else "Piratenfunk · Brakk verliert Scharfschütze.")
 		for c in boss_cards(n):
@@ -2160,9 +2176,20 @@ func enter(id: String) -> Dictionary:
 ## Vor jedem Kampf (seit 1.4.2): Einsatzbesprechung. Dort wählt man Mechs und Piloten,
 ## danach startet prepare_fight das Gefecht.
 func briefing(n: Dictionary) -> Dictionary:
+	if n.type == "boss" and not n.get("serviced", false) and visited.size() == ROWS \
+			and node(visited[-2]).get("type", "") != "workshop":
+		# Auf alten Karten konnte die vorletzte Station noch ein Kampf oder Markt sein.
+		if not n.has("offer"):
+			n.offer = _card_offer(2)
+		var done := advance_jobs(true)
+		save()
+		return {"kind": "workshop", "lines": done}
 	if act >= 2 and n["type"] == "boss" and not n.has("final_roster"):
 		_fill_enemies(n)
 		n["final_roster"] = available_count()
+	if n.type == "boss":
+		_ready_boss_mechs(n)
+		n.risk = risk(n.enemies)
 	return {"kind": "briefing", "node": n}
 
 
@@ -2303,10 +2330,14 @@ func paired() -> bool:
 	return false
 
 
+func sabotage_penalty() -> int:
+	return 4 if flags.get("sapper") == act else 2
+
+
 func preparations() -> Dictionary:
 	return {
-		"sabotage": "Sabotage · Boss verliert %d Punkte Frontpanzerung am Mitteltorso%s" %
-			[12 if flags.get("sapper") == act else 6, " (Hilfe des Piraten)" if flags.get("sapper") == act else ""],
+		"sabotage": "Funksabotage · Boss hat jede Runde −%d Initiative%s" %
+			[sabotage_penalty(), " (Hilfe des Piraten)" if flags.get("sapper") == act else ""],
 		"intel": "Aufklärung · +1 Initiative für die Lanze im Bosskampf",
 		"repair": "Feldreparatur · bis zu %d Punkte Frontpanzerung pro eigenem Mech%s" %
 			[16 if flags.get("mechanics") == act else 8, " (Hilfe des Konvois)" if flags.get("mechanics") == act else ""]
@@ -2334,6 +2365,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 	if act == 3 and (lance_tons() > int(n.get("transport", 999)) or (n.type == "boss" and home.successor == "")):
 		return {"kind": "blocked"}
 	sync_burdens()
+	_ready_boss_mechs(n)
 	var prep: String = n.get("prep", "") if n["type"] == "boss" else ""
 	# Die Lanze: jeder einsatzbereite Pilot mit seinem Mech, Aktionskarten nur für den Hauptpiloten
 	var mine: Array = []
@@ -2401,7 +2433,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 		if e.get("boss", false):
 			boss_index = i
 			if prep == "sabotage":
-				m.zones["MT"]["armor"] = maxi(0, int(m.zones["MT"]["armor"]) - (12 if flags.get("sapper") == act else 6))
+				m.set_meta("init_pilot", int(m.get_meta("init_pilot")) - sabotage_penalty())
 		if e.get("nemesis", false) or (e.get("boss", false) and act == 2):
 			m.short_name = Act2.NEMESIS
 		if e.get("boss", false) and act == 3:
@@ -4346,7 +4378,7 @@ func event_choice(ev: String, choice: int) -> Dictionary:
 						out["text"] = "Der Pirat redet. Ruk verliert die Karte „Scharfschütze“. (+1 XP)"
 				1:
 					flags["sapper"] = act
-					out["text"] = "Er zeichnet dir einen Wartungsschacht in die Karte. Deine Sabotage vor dem Bosskampf wird wirksamer."
+					out["text"] = "Er verrät dir den Funkcode des Bosses. Die Funksabotage senkt dessen Initiative um 4 statt 2."
 				2:
 					spares += 3
 					out["text"] = "Du schlachtest das Wrack aus: +3 Ersatzteile."

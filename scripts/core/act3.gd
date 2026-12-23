@@ -51,13 +51,17 @@ static func sign_contract(k: Career, index: int) -> bool:
 	for step in 4:
 		var r := k.rows.size()
 		var items: Array = []
-		var stops := ["workshop", "mechmarket"] if step == 2 else ["boss" if r == 11 else "contract"]
+		var stops := ["boss" if r == Career.BOSS_ROW else "contract"]
+		if step == 2:
+			stops = ["workshop"] if r == Career.MARKET_ROW else ["workshop", "mechmarket"]
 		for col in stops.size():
 			var n := {"row": r, "id": "III_%d_%d" % [r, col], "col": col, "count": stops.size(),
 				"next": [], "type": stops[col], "client": d.client, "env": d.env, "map_seed": k.rng.randi()}
 			if step == 2:
 				n.interlude = Encounters.INTERLUDES[k.home.period]
 				n.title = "Feldwerkstatt" if col == 0 else "Mechmarkt"
+				if r == Career.MARKET_ROW:
+					n.title = "Werkstatt und Mechmarkt"
 			else:
 				var idx := mini(step, 2)
 				n.title = d.titles[idx]
@@ -71,7 +75,7 @@ static func sign_contract(k: Career, index: int) -> bool:
 					n.title = "Erstkontakt · Fremde Signaturen"
 					n.note = "3050 · Die Clans durchbrechen die Grenze. Eine Aufklärungseinheit hat euren Auftrag abgefangen."
 					n.clan = true
-				if r == 11:
+				if r == Career.BOSS_ROW:
 					n.title = "Die Tore von Voss"
 					n.client = "Rat von Hesper"
 					n.env = "city"
@@ -95,7 +99,7 @@ static func opposition(k: Career, n: Dictionary) -> Array:
 	if n.type == "boss":
 		var size := k.available_count()
 		var leader := {"mech": "awesome8v" if size >= 2 else "catapultk2", "boss": true,
-			"pilot": "veteran", "damage": 0.0 if size >= 2 else 0.18}
+			"pilot": "veteran", "damage": 0.0}
 		var troops := k._enemies_for(n.row, false, "city", leader)
 		if troops.size() > 2:
 			troops.back().wave = true
