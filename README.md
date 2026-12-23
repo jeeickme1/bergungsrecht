@@ -1,6 +1,8 @@
 # Bergungsrecht – Prototyp (Godot 4.7), Version 4.1.0
 
-[Android-APK 4.1.0 herunterladen](https://raw.githubusercontent.com/jeeickme1/bergungsrecht/744b6bca3aef0a693cb9fd7623d93a878196df65/bergungsrecht-4.1.0.apk) · [GitHub-Release](https://github.com/jeeickme1/bergungsrecht/releases/tag/v4.1.0) · [Änderungen und Tests](docs/KARRIERE.md#55-version-410) · [Roadmap](docs/KARRIERE.md#49-roadmap-ab-3121)
+[Android-APK 4.1.0 herunterladen](https://raw.githubusercontent.com/jeeickme1/bergungsrecht/744b6bca3aef0a693cb9fd7623d93a878196df65/bergungsrecht-4.1.0.apk) · [GitHub-Release](https://github.com/jeeickme1/bergungsrecht/releases/tag/v4.1.0) · [Änderungen und Tests](docs/KARRIERE.md#55-version-410) · [Roadmap ab 4.2](docs/KARRIERE.md#56-roadmap-ab-42)
+
+**In Entwicklung für 4.2.0** · [Munitionsfächer und freie Kritplätze](docs/umbau-munitionsfach.png). Ausgebaute Fächer lassen sich wiederverwenden. Im Umbau gibt es für alle Munitionstypen Fächer mit 0,5 und 1 Tonne. Diese Änderungen sind in der verlinkten APK 4.1.0 noch nicht enthalten.
 
 **Neu in 4.1.0 · Werkstatt und Mannschaft**
 
@@ -97,7 +99,7 @@ G=godot
 $G --headless --import
 
 # Die Prüfungen schreiben Spielstände. Je Test ein eigenes temporäres HOME verwenden.
-for test in release_315 release_3151 release_3152 release_400 campaign_ui release_410 balance_400
+for test in release_315 release_3151 release_3152 release_400 campaign_ui release_410 refit_ammo balance_400
 do
     HOME="$(mktemp -d)" "$G" --headless -s "tests/$test.gd" || exit 1
 done

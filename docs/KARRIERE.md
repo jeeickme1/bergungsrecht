@@ -1,6 +1,6 @@
 # BERGUNGSRECHT – Karriere, Akt 1 (Konzept)
 
-[Zur aktuellen Roadmap ab 3.12.1](#49-roadmap-ab-3121)
+[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42) · [Frühere Planung und Balanceziele](#49-roadmap-ab-3121)
 
 Stand: 08.12.2026 · Ergänzt KONZEPT.md · **Umgesetzt in Version 0.7.0** (Abschnitt 14: was davon abweicht und welche Zahlen gelten)
 
@@ -3085,7 +3085,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 **Stand 4.1.0 · Werkstatt und Mannschaft.** [Umsetzung, Tests und Umbauvorschlag](#55-version-410)
 
-**[Nächste Schritte für 4.2.0](#56-roadmap-420)** · Startboni, Aktübersicht, Händler nach jedem Gefecht, getrennte Schwierigkeitsbereiche und Beil mit Gegenfaust. Der [Planungsmodus für den Umbau](#55-version-410) bleibt als zusätzlicher Vorschlag offen.
+**[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42)** · Umbau, Startboni, Aktübersicht, Händler, Nahkampf und Schwierigkeit. Die Planung ist nach Minor-Releases und Unterversionen gegliedert.
 
 **Ziele der Balancekorrekturen ab 3.13.0** Eine angeschlagene Truppe soll durch gute Vorbereitung und taktischen Rückzug wieder handlungsfähig werden. Wer freiwillig einen Auftrag sofort abbricht, soll damit weniger verdienen als bei einem ernsthaften Einsatz.
 
@@ -3368,11 +3368,30 @@ Die Vergleichsansicht sollte Schaden auf 3, 6 und 12 Feldern sowie die Hitze nac
 
 Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 in `tests/release_410.gd`. Die neuen Tests prüfen unter anderem alle 22 Entscheidungen, die drei Notrufziele, Speichern und Laden, den Waffentausch bei vollem Lager sowie die Auswirkungen der Ausbildungen und Merkmale. Die Oberfläche wurde auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-Debug-APK trägt Versionscode 45 und dieselbe Signatur wie 4.0.0. Ein Test auf einem physischen Android-Gerät steht aus.
 
-## 56. Roadmap 4.2.0
+## 56. Roadmap ab 4.2
 
-**Geplant.** Die Befunde beziehen sich auf Version 4.1.0. Zahlen für neue Regeln sind Testwerte. Zuerst Start und Versorgung gemeinsam erproben, dann anhand der Ergebnisse die Schwierigkeit abstimmen.
+**Veröffentlicht ist 4.1.0.** Die Umbauänderungen liegen im Entwicklungszweig vor. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
-### 1. Startboni am tatsächlichen Bedarf ausrichten
+### 4.2 · Umbau und Kampagnenalltag
+
+| Unterversion | Schwerpunkt | Stand |
+|---|---|---|
+| 4.2.0 | Wiederverwendbare Munitionsfächer, halbe Tonnen und freie Kritplätze | Im Code umgesetzt und getestet |
+| 4.2.1 | Startboni und korrekte Vorschau | Geplant |
+| 4.2.2 | Aktübersicht und Hangar | Geplant |
+| 4.2.3 | Händler nach jedem Gefecht | Geplant |
+| 4.2.4 | Beil und Faust des anderen Arms | Geplant |
+| 4.2.5 | Getrennte Schwierigkeitsbereiche und Balancetest | Geplant |
+
+#### 4.2.0 · Munitionsfächer und freie Kritplätze
+
+- [x] Intakte Fächer beim Ausbau ins Lager legen. Restmunition geht in den Vorrat. Reicht der Lagerplatz für die Munition nicht, bleiben Fach und Ladung im Mech. Leere Lagerfächer beanspruchen keine zusätzliche Tonnage.
+- [x] Vorhandene Fächer auch unterwegs kostenlos wieder einbauen. Für eingebaute, intakte Waffen können passende leere Fächer unterwegs und in der Werkstatt gekauft werden. Bereits in 4.1.0 verschwundene Fächer sind im Spielstand nicht erfasst.
+- [x] Alle zwölf Munitionsfächer in **0,5 t** für 1.500 ₡ oder **1 t** für 3.000 ₡ anbieten. Beide Größen benötigen je einen Kritplatz. Die kleine Ausführung fasst die halbe Anzahl vollständiger Schüsse oder Salven, abgerundet. Ein halbes MG-Fach fasst 100 Schuss, ein halbes AK/20-Fach zwei. Die Munition kommt beim Nachladen aus dem Vorrat.
+- [x] [Freie Plätze pro Zone](umbau-munitionsfach.png) auf der Silhouette anzeigen. Die ausgewählte Zone zeigt freie und gesamte Kritplätze mit einem Balken. Einbauoptionen nennen Gewicht und Platzbedarf. Im selben Bildschirm kann der Spieler leere oder teilweise gefüllte Fächer nachladen.
+- [x] Mit `tests/refit_ammo.gd` Ausbau, Lagergrenzen, Wiedereinbau, Kauf, Nachladen, Verbrauch und Spielstände prüfen. Virtuelle Handyansichten mit 540 × 960 und 576 × 1280 Pixeln kontrollieren.
+
+#### 4.2.1 · Startboni am tatsächlichen Bedarf ausrichten
 
 Auf Normal beginnt die Truppe mit 20.000 ₡, 40 Panzerpunkten, 10 Strukturteilen, 6 Ersatzteilen und einer Tonne Munition je benötigtem Typ. Die Materialwahl für 40-Tonner gibt zusätzlich vier Ersatzteile und eine weitere Tonne je Typ oder bei reinen Energiemechs 16 Panzerpunkte. Der Gegenwert schwankt stark. Gerade bei zwei Munitionsarten füllt der Bonus das Lager, bevor der erste Bedarf bekannt ist.
 
@@ -3390,20 +3409,27 @@ Die Rechnung setzt drei Ersatzteile mit 6.000 ₡ an, 16 Panzerpunkte mit 5.000 
 - [ ] **Herkunft und Ausbildung** zusammen mit Ehrenbaum und Startmech prüfen. Der Agro-Mech-Fahrer bringt Material für 5.000 ₡, Maras Techniker für 6.000 ₡ und der Adel 10.000 ₡ in bar. Als ersten Versuch dem Fahrer zusätzlich fünf Strukturteile und dem Techniker acht Panzerpunkte geben. Bis zur ersten Rate verbrauchte und übrig gebliebene Teile, Munitionsmangel, Reparaturkosten und Zahlungsfähigkeit vergleichen. Dabei auch „Selbst schrauben“, die laufenden Löhne der Hausgarde und den Nutzen der XP- und Taktikboni einbeziehen.
 - [ ] **Vorschau korrigieren.** Aus den tatsächlichen Pilotenwerten nach Freischaltungen und gewählter Herkunft rechnen. Auf Normal mit „Veteran“ muss „Ruhig zielen“ den Wechsel von 3 auf 2 anzeigen. 4.1.0 zeigt 4 auf 3, vergibt aber korrekt 2. Auch Taktik mit Söldnerkind, eigene Startwerte und Lagergrenzen prüfen. Vorschau, eingebuchte Werte und geladener Spielstand müssen übereinstimmen.
 
-### 2. Mehr Platz für die Aktkarte
+#### 4.2.2 · Mehr Platz für die Aktkarte
 
 - [ ] Das Menü als kleines Zahnrad oben links mit ausreichend großer Berührungsfläche platzieren. Der Titel bekommt eigenen Platz und darf bei langen Truppen- oder Weltnamen umbrechen.
 - [ ] Geld, verfügbare Panzerpunkte, Ersatzteile und Strukturteile in einer kompakten Ressourcenzeile zeigen. Kontostand nur einmal anzeigen. Fälligkeit, Löhne und Warnungen bei fehlendem Geld erhalten. Werte nach Reparatur, Handel und Bergung sofort aktualisieren.
 - [ ] Die Schaltflächen „Mech“ und „Umbau“ sowie die Zeile zum aktiven Mech und Piloten aus der Aktübersicht entfernen. Zustand, Details und Umbau pro Mech im Hangar bündeln. Unterwegs gelten die bisherigen Werkstattgrenzen. Zurück führt zum zuvor gewählten Mech und anschließend zur bisherigen Kartenposition.
 - [ ] In Akt I und II sowie bei Basis und Aufträgen in Akt III mit 540 × 960 und 576 × 1280 Pixeln prüfen. Auch lange Namen, volle Lager, offene Reparaturen und eine fällige Rate dürfen weder Karte noch Menü verdecken.
 
-### 3. Ein Händler nach jedem Kampf
+#### 4.2.3 · Ein Händler nach jedem Kampf
 
 - [ ] Nach der Gefechtsabrechnung und einer möglichen Bergung immer **„Händler“** und **„Weiter“** anbieten, solange die Karriere fortgesetzt werden kann. Das gilt auch nach Prolog, Rückzug, gescheitertem Auftrag, bei Feldzugetappen und vor dem Aktwechsel. Der Besuch ist freiwillig und verbraucht keine weitere Station.
 - [ ] Jeder Händler führt eine kleine Auswahl an Standardausrüstung für den Umbau und Munition. Bei Munitionswaffen in der Lanze mindestens eine passende Sorte anbieten. Je nach Händler wechseln Waffen, Wärmetauscher, Sprungdüsen, Munitionsfächer, Sorten und Mengen. Panzerung, Struktur und Ersatzteile für frühe Engpässe vorsehen. Seltene Waffen bleiben besondere Funde, Clan-Technik bleibt bis zur Invasion gesperrt.
 - [ ] Vor dem Kauf Preis, Stückzahl, Gewicht, Lagerplatz und passende Mechs zeigen. Direkt vom Händler in den Hangar zum Umbau und wieder zurück wechseln können. Bestand und Käufe pro Gefecht speichern. Erneutes Öffnen oder Laden darf weder nachfüllen noch doppelt abbuchen. Bei vollem Lager den Kauf ohne Kosten blockieren.
 
-### 4. Schwierigkeit getrennt einstellen
+#### 4.2.4 · Beil und Faust des anderen Arms
+
+Im geprüften Nahkampf von 4.1.0 akzeptiert der Hatchetman HCT-3F gegen einen frontal benachbarten Phoenix Hawk bereits **Beil rechts und Faust links**. Bei zwei Treffern sind das 9 + 5 Schaden gegenüber 9 beim Tritt. Beide Angriffe haben eigene Trefferwürfe. Der bisherige Hinweis nennt nur die Kombination zweier Fäuste. Hat der linke Armlaser gefeuert, entfällt die linke Faust. Beim rechten Armlaser entfällt das Beil.
+
+- [ ] In der Nahkampfauswahl die Seite des Beils nennen und „Beil rechts + Faust links“ beziehungsweise die gespiegelte Kombination ausdrücklich anbieten. Beide Trefferchancen, Einzelschäden und die gemeinsame Auswahl sichtbar machen. Einen gesperrten Arm mit dem konkreten Grund kennzeichnen.
+- [ ] Vom Handy aus beide Reihenfolgen der Auswahl bis zur Auflösung testen. Zwei freie Arme müssen beide Angriffe behalten. Ein neuer Angriff desselben Arms ersetzt nur dessen Auswahl. Tritt bleibt eine Einzelaktion. Abgefeuerte Armwaffen, Schäden, Reichweite, Höhe und Angriffswinkel weiterhin berücksichtigen. Spieler und KI nach denselben Regeln prüfen.
+
+#### 4.2.5 · Schwierigkeit getrennt einstellen
 
 Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vier unabhängig wählbare Bereiche mit den Stufen Leicht, Normal und Hart anbieten. Wer härtere Gefechte mag, kann beispielsweise Kampf auf Hart setzen und die übrigen Bereiche auf Normal lassen.
 
@@ -3418,9 +3444,25 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 - [ ] **Erster Vergleich auf Normal** ab der zweiten Hälfte von Akt I den maximalen Vorschaden gewöhnlicher Gegner von 25 auf 20 % senken. Damit treten sie etwas intakter an. Prolog, Bosse, Gegnerzahl, Preise und XP für diesen Versuch gleich lassen.
 - [ ] Mit identischen Startbedingungen erst 4.1.0, dann die neue Versorgung und zuletzt die schwierigere Variante vergleichen. Siegquote, Rückzüge, Reparaturkosten, leere Munitionslager und Pleiten bis zur ersten Rate erfassen. Mit und ohne Ehrenbaum getrennt auswerten. Die [Zielwerte aus Abschnitt 49.3](#493-messungen-und-spieltests) für normale Verträge liegen bei 80 % und für Elite bei 65 % auf Normal. Erst nach Spieltests entscheiden, ob die Erhöhung zum Standard wird.
 
-### 5. Beil und Faust des anderen Arms
+### 4.3 · MechLab und Baupläne
 
-Im geprüften Nahkampf von 4.1.0 akzeptiert der Hatchetman HCT-3F gegen einen frontal benachbarten Phoenix Hawk bereits **Beil rechts und Faust links**. Bei zwei Treffern sind das 9 + 5 Schaden gegenüber 9 beim Tritt. Beide Angriffe haben eigene Trefferwürfe. Der bisherige Hinweis nennt nur die Kombination zweier Fäuste. Hat der linke Armlaser gefeuert, entfällt die linke Faust. Beim rechten Armlaser entfällt das Beil.
+**Vorschlag** für den [Planungsmodus aus Abschnitt 55](#55-version-410).
 
-- [ ] In der Nahkampfauswahl die Seite des Beils nennen und „Beil rechts + Faust links“ beziehungsweise die gespiegelte Kombination ausdrücklich anbieten. Beide Trefferchancen, Einzelschäden und die gemeinsame Auswahl sichtbar machen. Einen gesperrten Arm mit dem konkreten Grund kennzeichnen.
-- [ ] Vom Handy aus beide Reihenfolgen der Auswahl bis zur Auflösung testen. Zwei freie Arme müssen beide Angriffe behalten. Ein neuer Angriff desselben Arms ersetzt nur dessen Auswahl. Tritt bleibt eine Einzelaktion. Abgefeuerte Armwaffen, Schäden, Reichweite, Höhe und Angriffswinkel weiterhin berücksichtigen. Spieler und KI nach denselben Regeln prüfen.
+| Unterversion | Ziel |
+|---|---|
+| 4.3.0 | Mehrere Änderungen an Waffen, Fächern, Kühlung und Panzerung als Entwurf sammeln. Tonnage, Plätze, Lager und Kosten vor der gemeinsamen Freigabe prüfen. |
+| 4.3.1 | Aktuellen und geplanten Aufbau auf 3, 6 und 12 Feldern vergleichen. Für drei Salven Schaden, Hitze und Munitionsverbrauch anzeigen. |
+| 4.3.2 | Einzelne Änderungen rückgängig machen, Entwurf verwerfen und Baupläne pro Modell speichern. Fehlende Teile vor dem Anwenden anzeigen. |
+
+### 4.4 · Sternenkarte und Verträge
+
+**Vorschlag** zur Aufteilung der offenen Punkte aus Abschnitt 46.
+
+| Unterversion | Ziel |
+|---|---|
+| 4.4.0 | Reisezeit und Flugkosten auf der Sternenkarte von Akt III vor der Auswahl anzeigen. |
+| 4.4.1 | Transport und Kommandorecht in die Vertragsverhandlung aufnehmen. |
+
+### Weiterer Ausblick
+
+Einzigartige Mechs und Flashpoints bleiben ohne feste Versionsnummer. **5.0.0** bleibt das langfristige Ziel für Akt IV, der an das Vermächtnis aus Akt III anknüpft. Für neue Einheiten gilt weiterhin die [Planung aus Abschnitt 49.4](#494-weitere-planung-bis-akt-iii).
