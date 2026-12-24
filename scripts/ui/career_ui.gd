@@ -21,10 +21,10 @@ const PROLOGUE := [
 		"{story}"],
 	["Die Aschekrähen", "",
 		"In der Nacht fällt die Piratenbande der Aschekrähen über den Raumhafen her. Kapitän Ruk will die Silos plündern.\n\nMara stellt sich mit ihrem {short} zwei Piratenmechs entgegen. Sie schaltet einen aus. Dann trifft ein Schuss die Kanzel."],
-	["Neurohelm", "urbanmech",
-		"{art_cap} {short} steht beschädigt auf dem Vorfeld. Der UrbanMech der Piraten schießt auf die Silos, in denen sich die Familien der Hafenarbeiter verstecken.\n\nDu ziehst Mara aus dem Cockpit, setzt ihren Neurohelm auf und steigst ein."],
+	["Neurohelm", "raider",
+		"{art_cap} {short} steht beschädigt auf dem Vorfeld. Der {raider} der Piraten schießt auf die Silos, in denen sich die Familien der Hafenarbeiter verstecken.\n\nDu ziehst Mara aus dem Cockpit, setzt ihren Neurohelm auf und steigst ein."],
 	["Bergungsrecht", "",
-		"Was danach kommt, weißt du schon: Die Hafenverwaltung will {art} {short} verkaufen, um Maras Schulden zu begleichen.\n\nAber ein im Kampf geborgener Mech gehört dem, der ihn birgt. Du behältst {art} {short} und übernimmst Maras Schulden bei der Hafenbank: ₡ 300.000.\n\nIn Maras Werkstattcontainer liegt, was sie über die Jahre gesammelt hat: Panzerungsschrott, Strukturteile, Ersatzteile und etwas Munition. Nicht viel, aber es ist ein Anfang.\n\nZuerst aber: der UrbanMech."],
+		"Was danach kommt, weißt du schon: Die Hafenverwaltung will {art} {short} verkaufen, um Maras Schulden zu begleichen.\n\nAber ein im Kampf geborgener Mech gehört dem, der ihn birgt. Du behältst {art} {short} und übernimmst Maras Schulden bei der Hafenbank: ₡ 300.000.\n\nIn Maras Werkstattcontainer liegt, was sie über die Jahre gesammelt hat: Panzerungsschrott, Strukturteile, Ersatzteile und etwas Munition. Nicht viel, aber es ist ein Anfang.\n\nZuerst musst du den {raider} stoppen."],
 ]
 
 ## Seit 2.1.0: wie Mara ihren Mech gefahren hat (Prologseite „Maras …“), je Startmech
@@ -280,7 +280,7 @@ func _prologue_text(text: String) -> String:
 	var fem: bool = m.id in ["wasp", "locust"]
 	var oid: String = career.origin if Career.ORIGINS.has(career.origin) else "techniker"
 	var story: String = MARA_STORY.get(m.id, MARA_STORY_DEFAULT)
-	return text.format({"story": story, "intro": career.origin_text(oid, "intro")}).format({"name": m.name, "short": m.short_name,
+	return text.format({"story": story, "intro": career.origin_text(oid, "intro"), "raider": Defs.MECHS[career.intro_enemy()].name}).format({"name": m.name, "short": m.short_name,
 		"art": "die" if fem else "den", "art_cap": "Die" if fem else "Der"})
 
 
@@ -312,7 +312,7 @@ func show_prologue(page: int) -> void:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(t)
 	var img := TextureRect.new()
-	img.texture = load(Defs.mech_image(p[1] if p[1] != "" else career.active_mech().id))
+	img.texture = load(Defs.mech_image(career.intro_enemy() if p[1] == "raider" else (p[1] if p[1] != "" else career.active_mech().id)))
 	img.custom_minimum_size = Vector2(0, 340)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -678,7 +678,7 @@ func start_fight(res: Dictionary) -> void:
 	var n: Dictionary = res["node"]
 	var intro := ""
 	if n["type"] == "start":
-		intro = "Der beschädigte UrbanMech steht zwischen den Silos. Seine Autokanone ist gefährlich, dein Kopf hat keine Panzerung mehr. Deine Werte: " + career.pilot_text().split(" · ")[0] + ".\n\n• Wähle eine Bewegungsart und tippe ein Zielfeld an.\n• In der Waffenphase siehst du für jede Waffe den Zielwert (W20 ≥ Zielwert trifft).\n• Unten liegen deine 2 Aktionskarten. Eine davon darfst du pro Runde spielen (später mit jedem Mech deiner Lanze).\n\nWer schnell in die Flanke läuft, gewinnt."
+		intro = "Zwischen den Silos wartet ein beschädigter " + Defs.MECHS[n.enemies[0].mech].name + ". Schütze deinen ungepanzerten Kopf. Deine Werte: " + career.pilot_text().split(" · ")[0] + ".\n\n• Wähle eine Bewegungsart und tippe ein Zielfeld an.\n• In der Waffenphase siehst du für jede Waffe den Zielwert (W20 ≥ Zielwert trifft).\n• Unten liegen deine 2 Aktionskarten. Eine davon darfst du pro Runde spielen (später mit jedem Mech deiner Lanze).\n\nWer schnell in die Flanke läuft, gewinnt."
 	elif n["type"] == "boss" and career.act == 3:
 		intro = "Haus Kurita greift an. " + Act3.BRIEF.defense
 	elif Act3.BRIEF.has(n.get("mission", "")):
@@ -1408,12 +1408,19 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 				_msg = career.buy_scrap(kind)
 				again.call(), "", "", career.credits < int(pack[1]))
 	var melee: Dictionary = ui._section(sc, "NAHKAMPFWAFFEN", COL_INFO)
-	var why := career.hatchet_purchase_blocked()
-	var label := "Beil · %s · %s t Lagerplatz" % [Career.money(Career.PRICE_HATCHET), Career._tons(Career.item_tons("hatchet"))]
-	var buy := _act(melee.body, "ui_hatchet", label + (" · " + why if why != "" else ""), func():
-		_msg = career.buy_hatchet()
-		again.call(), "Im Umbau einen Arm mit intaktem Unterarm- und Handaktivator wählen. Das Beil braucht 3 Kritplätze. Je angefangene 15 t Mechgewicht wiegt es 1 t und je angefangene 5 t verursacht es 1 Schaden. Ein 45-t-Mech trägt 3 t und schlägt für 9 Schaden zu.", "Beil", why != "")
-	buy.name = "BuyHatchet"
+	for id in Defs.AXES:
+		var why := career.hatchet_purchase_blocked(id)
+		var title: String = Defs.COMPONENTS[id].name
+		var lines := ["Einbau in einen Arm mit intakter Hand und intaktem Unterarm. Ein Beil je Arm."]
+		for state in career.hangar:
+			var mech := Mech.from_state(state)
+			lines.append("%s · %s t · %d Plätze · %d Schaden" % [mech.name, Career._tons(Career.comp_tons(id, mech.tonnage)),
+				Defs.COMPONENTS[id].slots, Defs.axe_damage(id, mech.tonnage)])
+		var label := "%s · %s · %s t Lagerplatz" % [title, Career.money(Defs.AXES[id].price), Career._tons(Career.item_tons(id))]
+		var buy := _act(melee.body, "ui_hatchet", label + (" · " + why if why != "" else ""), func():
+			_msg = career.buy_hatchet(id)
+			again.call(), "\n".join(lines), title, why != "")
+		buy.name = "BuyHatchet" if id == "hatchet" else "Buy_" + id
 	var price := 12000 if trader else Career.PRICE_CARD
 	var cs: Dictionary = ui._section(sc, "AKTIONSKARTEN", COL_INFO)
 	_sec_info(cs, "Aktionskarten", "Gekaufte Karten kommen in dein Deck. Pro Runde ziehst du 2 (ab Taktik 2: 3) und spielst eine, mit einem beliebigen Mech deiner Lanze. Ein schlankes Deck bringt die besten Karten öfter. Tippe bei einer Karte auf „i“, um ihre Wirkung zu sehen.")
@@ -1480,33 +1487,37 @@ func show_retreat(out: Dictionary) -> void:
 	_button(root, "Weiter", true, func(): finish())
 
 
-func show_salvage(out: Dictionary, picks: Array) -> void:
+func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 	ui.tutorial.step("salvage")
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "SIEG")
+	var sc := _scroll(root)
+	var scroll := sc.get_parent() as ScrollContainer
+	scroll.set_deferred("scroll_vertical", scroll_y)
 	for l in out["lines"]:
-		root.add_child(_text(l))
+		sc.add_child(_text(l))
 	var items: Array = out["salvage"]
 	var used := career.picks_cost(items, picks)
 	# Seit 1.4.2: kurz und auf einen Blick, wie viele Bergungsteile (◆) noch frei sind
-	var sec: Dictionary = ui._section(root, "BERGUNG", COL_ACCENT)
+	var sec: Dictionary = ui._section(sc, "BERGUNG", COL_ACCENT)
 	sec["name"].text = "%s %d/%d" % [PICK, used, out["picks"]]
 	var free: int = int(out["picks"]) - used
 	var big := _label("Noch %d von %d %s frei" % [free, out["picks"], PICK] if out["picks"] > 0 else "Kein Bergungsrecht", 22)
 	big.add_theme_color_override("font_color", COL_ACCENT if free > 0 else COL_TEXT)
 	sec["body"].add_child(big)
+	if out.get("bonus_count", 0) > 0:
+		sec.body.add_child(_text("Du verteilst alle ◆. Danach erhältst du bis zu %d zufällige Einzelposten der Kategorie 1 aus der restlichen Beute, soweit Platz ist." % out.bonus_count))
 	sec["body"].add_child(_text("%s = 1 Bergungsteil · Mech %s · Wrack %s · Mech/Wrack ersetzen ihre Einzelteile\nLager %s t frei · Hangar %d/%d · Ersatzteile %d" %
 		[PICK, PICK.repeat(2), PICK.repeat(int(out.get("wreck_cost", Career.WRECK_PICKS))), Career._tons(career.storage_free()), career.hangar.size(),
 		career.hangar_slots, career.spares]))
 	# Seit 2.1.0: was schon im Lager liegt, damit man beim Bergen weiß, was fehlt
-	var st: Dictionary = ui._section(root, "DEIN LAGER", COL_INFO)
+	var st: Dictionary = ui._section(sc, "DEIN LAGER", COL_INFO)
 	st["name"].text = "Lager %s/%s t" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons)]
 	var sl := _label("\n".join(career.stock_lines()), 17)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.add_theme_color_override("font_color", COL_TEXT)
 	st["body"].add_child(sl)
 	_small(st["body"], "Ganzes Lager ansehen", func(): show_storage())
-	var sc := _scroll(root)
 	if items.is_empty():
 		sc.add_child(_text("Nichts Brauchbares übrig."))
 	var mech_src: Array = []
@@ -1531,7 +1542,7 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 				np.erase(i)
 			else:
 				np.append(i)
-			show_salvage(out, np))
+			show_salvage(out, np, scroll.scroll_vertical))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 56)
 		# nie breiter als der Bildschirm: lange Einträge brechen um
@@ -1545,8 +1556,13 @@ func show_salvage(out: Dictionary, picks: Array) -> void:
 	# Seit 3.0.2: freie ◆ werden zum Tauschpreis ausgezahlt
 	if free > 0 and int(out.get("trade", 0)) > 0:
 		sec["body"].add_child(_text("Auszahlung für %d freie %s · %s" % [free, PICK, Career.money(Career.unused_value(out, used))]))
-	_button(root, "Bergung übernehmen", true, func():
-		var lines := career.take_salvage(items, picks)
+	_button(root, "Bergung übernehmen · %d/%d ◆" % [used, out.picks], true, func():
+		if out.get("taken", false):
+			return
+		out.taken = true
+		var lines := career.take_salvage(items, picks, out.get("bonus_count", 0), out.get("bonus_seed", 0))
+		for line in lines:
+			RunLog.line("Bergung · " + str(line))
 		var paid := career.pay_unused_picks(out, used)
 		if paid != "":
 			RunLog.line(paid)
@@ -2464,7 +2480,8 @@ func show_storage() -> void:
 	if career.storage.is_empty() and career.scrap_tons() == 0 and career.ammo_tons() == 0:
 		lines.append("Leer.")
 	for it in career.storage:
-		lines.append("• %s · %s t · Wert %s" % [Career.item_text(it), Career._tons(Career.stored_tons(it)), Career.money(Career.item_value(it))])
+		var details := Arsenal.stats(it.id) if Arsenal.BONUSES.has(it.id) else Career._tons(Career.stored_tons(it)) + " t"
+		lines.append("• %s · %s · Wert %s" % [Career.item_text(it), details, Career.money(Career.item_value(it))])
 	lines.append("")
 	if not career.jobs.is_empty():
 		lines.append("")
@@ -2538,9 +2555,9 @@ func show_payment() -> void:
 func _info_page(title: String, lines: Array, then: Callable) -> void:
 	var root: VBoxContainer = ui._menu_page(60)
 	_page_title(root, title)
+	var sc := _scroll(root)
 	for l in lines:
-		root.add_child(_text(l))
-	_spacer(root)
+		sc.add_child(_text(l))
 	_button(root, "Weiter", true, then)
 
 
@@ -2715,30 +2732,162 @@ func _refit_panel(parent: VBoxContainer) -> void:
 
 
 ## Seit 3.12.0: field = unterwegs, back = wohin „Zurück“ führt (Standard: Werkstatt)
+var _lab: MechLab
+
+
+func _bench() -> Career:
+	return _lab.draft if _lab != null else career
+
+
+func _lab_bar(parent: Control, index: int) -> void:
+	if _lab == null:
+		var start := _button(parent, "MechLab · Umbau planen", true, func():
+			_lab = MechLab.new(career, index, _refit_field)
+			_msg = "Entwurf aktiv. Änderungen erst nach Freigabe."
+			_show_refit(index))
+		start.name = "StartLab"
+		start.disabled = career._job_busy(index) or career.prologue_lock() or not career.pending_fight.is_empty()
+		return
+	var nav := HBoxContainer.new()
+	parent.add_child(nav)
+	var undo := _small(nav, "↶ Schritt", func():
+		_lab.undo()
+		_msg = "Letzte Änderung zurückgenommen."
+		_show_refit(index))
+	undo.name = "UndoLab"
+	undo.disabled = _lab.actions.is_empty()
+	var review := _small(nav, "Prüfen · %d" % _lab.actions.size(), func(): _lab_summary(index))
+	review.name = "ReviewLab"
+	ui._style_button(review, Color("2d6a4f"), Color("52b788"), 2)
+	var discard := _small(nav, "Verwerfen", func():
+		var leave := func():
+			_lab = null
+			_msg = "Entwurf verworfen."
+			_show_refit(index)
+		if _lab.actions.is_empty():
+			leave.call()
+		else:
+			_confirm("ENTWURF VERWERFEN", "Gespeicherte Baupläne bleiben erhalten.", "Verwerfen", leave))
+	for b in [undo, review, discard]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _lab_summary(index: int) -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "MECHLAB · FREIGABE")
+	var planned := _lab.draft
+	var before := Mech.from_state(career.hangar[index])
+	var after := Mech.from_state(planned.hangar[index])
+	var cost := career.credits - planned.credits
+	var why := _lab.problem()
+	var body := _scroll(root)
+	body.add_child(_text(after.name + " · " + Career.refit_summary(after)))
+	var stats: Dictionary = ui._section(body, "DREI FRONTSALVEN", COL_INFO)
+	stats.body.add_child(_text("Jeweils Ist → Entwurf. Maximaler Gesamtschaden, Resthitze nach Kühlung und verbrauchte Schüsse. Ohne Bewegung, Zonenboni und Trefferwürfe."))
+	var table := GridContainer.new()
+	table.columns = 4
+	stats.body.add_child(table)
+	for title in ["Felder", "Schaden", "Hitze", "Schuss"]:
+		var l := _label(title, 16)
+		l.add_theme_color_override("font_color", COL_INFO)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		table.add_child(l)
+	for distance in [3, 6, 12]:
+		var old := MechLab.salvo(before, distance)
+		var new := MechLab.salvo(after, distance)
+		for key in ["", "damage", "heat", "shots"]:
+			var l := _label(str(distance) if key == "" else "%d→%d" % [old[key], new[key]], 17)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			table.add_child(l)
+	var costs: Dictionary = ui._section(body, "BESTAND NACH FREIGABE", COL_INFO)
+	costs.body.add_child(_text("Kosten %s · Rest %s\nLager %s / %s t · %d Ersatzteile\nPanzerungsschrott %d · Struktur %d" % [
+		Career.money(cost), Career.money(planned.credits), Career._tons(planned.storage_used()), Career._tons(career.storage_tons),
+		planned.spares, planned.armor_scrap_total(), planned.structure_scrap]))
+	var free := []
+	for z in Defs.ZONES:
+		free.append("%s %d" % [z, Career.zone_slots_free(after, z)])
+	costs.body.add_child(_text("Freie Kritplätze · " + " · ".join(free)))
+	if planned.reload_preview(index)[1] > 0:
+		costs.body.add_child(_text("Fächer sind nicht voll. Im Entwurf bei Bedarf nachladen."))
+	if after.condition() < 1.0:
+		costs.body.add_child(_text("Schäden bleiben bestehen. Neue Panzerungsplätze in der Reparatur auffüllen."))
+	var plans: Dictionary = ui._section(body, "BAUPLÄNE · " + after.model_code(), COL_INFO)
+	plans.body.add_child(_text("Baupläne speichern die Bestückung und Panzerungsgrenzen für dieses Modell in der Karriere. Laden ändert nur den Entwurf."))
+	for slot in range(1, 4):
+		var line := HBoxContainer.new()
+		plans.body.add_child(line)
+		var existing: bool = career.blueprints.get(after.id, {}).has(slot)
+		var store := _small(line, "%d · %s" % [slot, "Ersetzen" if existing else "Speichern"], func():
+			var write := func():
+				_lab.store(slot)
+				_msg = "Bauplan %d gespeichert." % slot
+				_lab_summary(index)
+			if existing:
+				_confirm("BAUPLAN ERSETZEN", "Bauplan %d für %s überschreiben?" % [slot, after.name], "Ersetzen", write)
+			else:
+				write.call())
+		store.name = "SavePlan%d" % slot
+		store.disabled = why != ""
+		store.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var recall := _small(line, "Laden", func():
+			var issue := _lab.load_plan(slot)
+			if issue != "":
+				ui._show_info("Bauplan %d" % slot, issue)
+				return
+			_msg = "Bauplan %d im Entwurf. Kosten und Ladung prüfen." % slot
+			_lab_summary(index))
+		recall.disabled = not existing
+		recall.name = "LoadPlan%d" % slot
+		recall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not _lab.actions.is_empty():
+		var steps: Dictionary = ui._section(body, "ÄNDERUNGEN", COL_INFO)
+		for action in _lab.actions:
+			steps.body.add_child(_text("• " + action))
+	_msg_line(root)
+	if why != "":
+		var warning := _text(why)
+		warning.add_theme_color_override("font_color", COL_WARN)
+		root.add_child(warning)
+	var accept := _button(root, "Freigeben · " + Career.money(cost), true, func():
+		var error := _lab.commit()
+		if error != "":
+			ui._show_info("MechLab", error)
+			return
+		_lab = null
+		_msg = "Umbau abgeschlossen."
+		_show_refit(index))
+	accept.name = "ApplyLab"
+	accept.disabled = why != "" or _lab.actions.is_empty()
+	_small(root, "‹ Entwurf bearbeiten", func(): _show_refit(index))
+
+
 var _refit_field := false
 var _refit_back := Callable()
 
 
 func show_refit(index: int, field := false, back := Callable()) -> void:
+	_lab = null
 	_refit_field = field
 	_refit_back = back
 	_show_refit(index)
 
 
 func _swap_stock(index: int) -> void:
+	var shop := _bench()
 	var root: VBoxContainer = ui._menu_page(28)
 	_page_title(root, "WAFFENTAUSCH")
-	var m := Mech.from_state(career.hangar[index])
+	var m := Mech.from_state(shop.hangar[index])
 	root.add_child(_text(m.name + "\n" + Arsenal.profile(m)))
 	root.add_child(_text("Waffe aus dem Lager wählen. Die alte Waffe geht direkt ins Lager. Die Vorschau zeigt eine stehende Frontsalve ohne Wetter und Karten."))
 	var sc := _scroll(root)
-	var stock := Arsenal.stock(career)
+	var stock := Arsenal.stock(shop)
 	if stock.is_empty():
 		sc.add_child(_text("Keine Waffen im Lager. Berge Waffen nach einem Sieg oder baue sie aus anderen Mechs aus. Sterne markieren seltene Varianten."))
 	for i in stock:
-		var item: Dictionary = career.storage[i]
+		var item: Dictionary = shop.storage[i]
 		var extra := Arsenal.bonus(item.id)
-		var b := _small(sc, "%s%s\n%s" % [Career.item_text(item), " · " + extra if extra != "" else "", Arsenal.stats(item.id)], func():
+		var b := _small(sc, "%s\n%s" % [Career.item_text(item), Arsenal.stats(item.id)], func():
 			_swap_select(index, i))
 		b.custom_minimum_size.y = 74
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2748,20 +2897,21 @@ func _swap_stock(index: int) -> void:
 
 
 func _swap_select(index: int, stock_index: int) -> void:
+	var shop := _bench()
 	var root: VBoxContainer = ui._menu_page(28)
 	_page_title(root, "WELCHE WAFFE ERSETZEN?")
-	var item: Dictionary = career.storage[stock_index]
+	var item: Dictionary = shop.storage[stock_index]
 	root.add_child(_weapon_text("Einbauen · " + Career.item_text(item) + "\n" + Arsenal.stats(item.id)))
 	var sc := _scroll(root)
-	var m := Mech.from_state(career.hangar[index])
+	var m := Mech.from_state(shop.hangar[index])
 	for w in m.weapons():
 		var slot := int(w.key.get_slice(":", 1))
-		var plan := Arsenal.preview(career, index, w.zone, slot, stock_index)
+		var plan := Arsenal.preview(shop, index, w.zone, slot, stock_index)
 		var label := "%s%s · %s\n%s" % [Defs.ZONE_NAMES[w.zone], " (Heck)" if w.rear else "",
 			Defs.COMPONENTS[w.id].name, Arsenal.stats(w.id) if plan.why == "" else plan.why]
 		var b := _small(sc, label, func():
-			_confirm("TAUSCH PRÜFEN", plan.text, "Kostenlos tauschen", func():
-				_msg = Arsenal.exchange(career, index, w.zone, slot, stock_index)
+			_confirm("TAUSCH PRÜFEN", plan.text, "Tausch planen" if _lab != null else "Kostenlos tauschen", func():
+				_msg = Arsenal.exchange(shop, index, w.zone, slot, stock_index)
 				_repair_zone = w.zone
 				_show_refit(index), true))
 		b.disabled = plan.why != ""
@@ -2771,16 +2921,23 @@ func _swap_select(index: int, stock_index: int) -> void:
 
 
 func _show_refit(index: int) -> void:
+	var shop := _bench()
 	var field := _refit_field
 	var root: VBoxContainer = ui._menu_page(34)
-	_page_title(root, "UMBAU UNTERWEGS" if field else "UMBAU")
-	var m := Mech.from_state(career.hangar[index])
+	if _lab != null:
+		_lab.record(_msg)
+	_page_title(root, "MECHLAB · ENTWURF" if _lab != null else ("UMBAU UNTERWEGS" if field else "UMBAU"))
+	var m := Mech.from_state(shop.hangar[index])
 	root.add_child(_text("%s · %s" % [m.name, Career.refit_summary(m)]))
-	if field:
+	if field and _lab == null:
 		var fl := _text("Unterwegs kannst du Lagerteile einbauen und leere Munitionsfächer kaufen. Nachladen verbraucht Munition aus dem Vorrat.")
 		fl.add_theme_color_override("font_color", COL_DIM)
 		root.add_child(fl)
-	root.add_child(_money_line())
+	if _lab == null:
+		root.add_child(_money_line())
+	else:
+		root.add_child(_text("Kosten %s · Lager %s/%s t · Baupläne unter Prüfen" % [
+			Career.money(career.credits - shop.credits), Career._tons(shop.storage_used()), Career._tons(career.storage_tons)]))
 	if _repair_zone == "" or not Defs.ZONES.has(_repair_zone):
 		_repair_zone = "RA"
 	var row := HBoxContainer.new()
@@ -2824,7 +2981,9 @@ func _show_refit(index: int) -> void:
 	var cap := Career.zone_armor_cap(m, z)
 	legend.add_child(_text("Panzerung %d/%d\nZone zum Wechseln antippen." % [int(zd.armor_max) + int(zd.rear_max), cap]))
 	var sc := _scroll(root)
-	var swap := _button(sc, "Waffentausch · %d Varianten im Lager" % Arsenal.stock(career).size(), true, func(): _swap_stock(index))
+	if _lab == null:
+		_lab_bar(sc, index)
+	var swap := _button(sc, "Waffentausch · %d Varianten im Lager" % Arsenal.stock(shop).size(), true, func(): _swap_stock(index))
 	swap.name = "SwapWeapons"
 	sc.add_child(_text(Arsenal.profile(m)))
 	# Panzerung verteilen
@@ -2841,7 +3000,7 @@ func _show_refit(index: int) -> void:
 		ar.add_child(l)
 		for d in [-4, -1, 1, 4]:
 			var bb := _small(ar, "%+d" % d, func():
-				_msg = career.refit_armor(index, z, rear, d)
+				_msg = shop.refit_armor(index, z, rear, d)
 				_show_refit(index))
 			bb.custom_minimum_size = Vector2(64, 44)
 	# Bauteile der Zone
@@ -2862,32 +3021,35 @@ func _show_refit(index: int) -> void:
 				t += " · zerstört"
 		if movable:
 			var b := _small(sec2["body"], "Ausbauen: %s · %s t" % [t, Career._tons(Career.comp_tons(c["id"], m.tonnage))], func():
-				_msg = career.refit_remove(index, z, ci)
+				_msg = shop.refit_remove(index, z, ci)
 				_show_refit(index))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			if cd.get("ammo", false) and not c.destroyed and not zd.destroyed and c.shots < cd.shots:
-				var available := int(career.ammo.get(Career.ammo_type(c.id), 0)) / Career.ammo_per_shot(c.id)
+				var available := int(shop.ammo.get(Career.ammo_type(c.id), 0)) / Career.ammo_per_shot(c.id)
 				var amount := mini(available, cd.shots - c.shots)
 				var rb := _small(sec2.body, "↻ %d Schuss nachladen" % amount if amount else "Keine passende Munition im Vorrat", func():
-					_msg = career.reload(index, z, ci)
+					_msg = shop.reload(index, z, ci)
 					_show_refit(index))
 				rb.disabled = amount == 0
 		else:
 			sec2["body"].add_child(_text("• " + t + " (fest)"))
 	# Einbauen
 	var sec3: Dictionary = ui._section(sc, "EINBAUEN", COL_INFO)
-	for o in career.refit_options(index, z, field):
+	for o in shop.refit_options(index, z, field):
 		var why: String = o["why"]
 		var needed: int = Defs.COMPONENTS[o.id].slots
 		var space := "1 Platz" if needed == 1 else "%d Plätze" % needed
 		var b := _small(sec3["body"], "%s · %s · %s%s" % [o["text"], space, Career.money(o["cost"]) if int(o["cost"]) > 0 else "kostenlos", " · " + why if why != "" else ""], func():
-			_msg = career.refit_install(index, z, o, field)
+			_msg = shop.refit_install(index, z, o, field)
 			_show_refit(index))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = why != "" or career.credits < int(o["cost"])
+		b.disabled = why != "" or shop.credits < int(o["cost"])
 	_msg_line(root)
+	if _lab != null:
+		_lab_bar(root, index)
+		return
 	var nav := HBoxContainer.new()
 	nav.add_theme_constant_override("separation", 6)
 	root.add_child(nav)
@@ -2895,9 +3057,9 @@ func _show_refit(index: int) -> void:
 	var rp := _button(nav, "Reparieren", false, func():
 		show_repair(index, field, func(): show_refit(index, field, back)))
 	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var n := career.hangar.size()
+	var n := shop.hangar.size()
 	if n > 1:
-		var nx := _small(nav, Defs.MECHS[career.hangar[(index + 1) % n]["id"]]["short"] + " ›", func():
+		var nx := _small(nav, Defs.MECHS[shop.hangar[(index + 1) % n]["id"]]["short"] + " ›", func():
 			_repair_zone = ""
 			_show_refit((index + 1) % n))
 		nx.custom_minimum_size = Vector2(130, 64)

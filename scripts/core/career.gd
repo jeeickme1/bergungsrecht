@@ -49,7 +49,7 @@ const PRICE_AMMO_BIN := 3000
 const PRICE_JUNK_AMMO := 1000
 const PRICE_CARD := 15000
 const PRICE_SPARES := 6000
-const PRICE_HATCHET := 12000
+const PRICE_HATCHET: int = Defs.AXES.hatchet.price
 const SPARE_VALUE := 2500
 const CHEAP_FACTOR := 0.4
 ## Feldreparatur auf dem Pfad-Bildschirm: Panzerung und Struktur je Zone, doppelter Preis,
@@ -86,6 +86,14 @@ const WORKSHOP_ONLY := ["reactor", "gyro", "cockpit", "sensors", "life_support"]
 
 ## Komponenten: [Gewicht in t, Verkaufswert am Schwarzmarkt, Reparatur/Ersatz in der Werkstatt]
 const PARTS := {
+	"w_funke": [1.0, 9000, 5500],
+	"w_bogen": [1.0, 9000, 5500],
+	"w_horizont": [1.0, 9000, 5500],
+	"w_brand": [1.0, 9000, 5500],
+	"w_sehne": [1.0, 9000, 5500],
+	"w_fokus": [1.0, 9000, 5500],
+	"w_adler": [1.0, 9000, 5500],
+	"hatchet_light": [2.0, 4500, 4000], "hatchet_heavy": [4.0, 9000, 7000],
 	"w_glut": [1.0, 9000, 5500], "w_frost": [5.0, 19000, 13000], "w_donner": [7.0, 30000, 21000],
 	"w_cl_er": [0.5, 8000, 6500], "w_cl_pulse": [2.0, 18000, 14000],
 	"w_sl": [0.5, 2000, 1500], "w_ml": [1.0, 5000, 4000], "w_ll": [5.0, 12000, 10000],
@@ -236,7 +244,7 @@ const PILOT_WAGE := 5000
 const PILOT_HIRE := {"green": 15000, "regular": 35000}
 const PILOT_NAMES := ["Dana Reyes", "Oskar Lind", "Mika Torvald", "Sela Brandt", "Ivo Kern", "Tamsin Holt",
 	"Rurik Vey", "Lena Marsh", "Bao Tran", "Feodor Hask", "Noor Aziz", "Kade Sorrell"]
-## Der zweite Pilot: der Pirat aus dem UrbanMech des ersten Kampfs
+## Der zweite Pilot: der Pirat aus dem Piratenmech des ersten Kampfs
 const SECOND_PILOT := "Jory Kast"
 
 const BOSS_CARDS := {
@@ -274,6 +282,7 @@ const EVENTS := {
 const RANDOM_EVENTS := ["wounded_pirate", "smuggler", "convoy", "wreck", "bank"]
 
 # --- Zustand --------------------------------------------------------------
+var blueprints := {}
 var rng := RandomNumberGenerator.new()
 ## Einstellungen dieser Karriere (seit 2.0.0, CareerConfig): gelten für die ganze Karriere
 var cfg: Dictionary = CareerConfig.defaults()
@@ -348,6 +357,7 @@ var log_file := ""
 
 ## config: Werte aus CareerConfig (leer = Normal)
 func new_game(seed_value := -1, config: Dictionary = {}) -> void:
+	blueprints = {}
 	if seed_value >= 0:
 		rng.seed = seed_value
 	else:
@@ -464,9 +474,19 @@ static func new_pilot(name: String, gunnery: int = PILOT_START["gunnery"], pilot
 		"xp": 0, "xp_total": 0, "kills": 0, "start_g": gunnery, "start_p": piloting}
 
 
-static func _start_note(mech_id: String) -> String:
-	var art := "Deine" if mech_id in ["wasp", "locust"] else "Dein"
-	return "Der UrbanMech ist angeschlagen: rechtes Bein ohne Panzerung, nur noch 2 Schuss AK/10, Pilot verletzt. %s %s hat keine Kopfpanzerung mehr." % [art, Defs.MECHS[mech_id]["short"]]
+## Angeschlagene 30-t-Piraten der Inneren Sphäre, eigener Wurf ohne Einfluss auf den Pfad.
+const INTRO_RAIDERS := ["spider", "spider5k", "javelin", "javelin10f", "falcon", "valkyrie"]
+
+
+func intro_enemy() -> String:
+	if not rows.is_empty() and not rows[0].is_empty() and rows[0][0].get("type") == "start" and rows[0][0].has("enemies"):
+		return rows[0][0].enemies[0].mech
+	return INTRO_RAIDERS[hash([rng.seed, "spaceport"]) % INTRO_RAIDERS.size()]
+
+
+func _start_note(mech_id: String) -> String:
+	return "%s · rechtes Bein ohne Panzerung, Pilot verletzt. Dein %s hat keine Kopfpanzerung mehr." % [
+		Defs.MECHS[intro_enemy()].name, Defs.MECHS[mech_id].short]
 
 
 ## Alle Mechs, die als Maras Mech in Frage kommen (40–45 t, keine Fahrzeuge)
@@ -623,8 +643,8 @@ static func skill_cost(p: Dictionary, skill: String) -> int:
 	return maxi(1, n - 1)
 
 
-## Seit 3.7.0: Vor dem ersten Kampf (Akt I, der UrbanMech greift an) wird weder repariert noch XP ausgegeben.
-const PROLOGUE_MSG := "Erst nach dem ersten Kampf: Der UrbanMech greift gerade an, für Werkzeug und Training ist keine Zeit."
+## Seit 3.7.0: Vor dem ersten Kampf (Akt I, der Piratenmech greift an) wird weder repariert noch XP ausgegeben.
+const PROLOGUE_MSG := "Erst nach dem ersten Kampf: Der Piratenmech greift gerade an, für Werkzeug und Training ist keine Zeit."
 
 
 ## Ältere Tests reparieren gleich nach new_game; sie schalten die Sperre hiermit ab
@@ -1243,7 +1263,7 @@ func _fill_node(n: Dictionary) -> void:
 		"start":
 			n["title"] = "Überfall auf den Raumhafen"
 			n["client"] = "Voss-Wachdienst"
-			n["enemies"] = [{"mech": "urbanmech", "pilot": "green", "damage": 0.0, "state": "angeschlagen"}]
+			n["enemies"] = [{"mech": intro_enemy(), "pilot": "green", "damage": 0.0, "state": "angeschlagen"}]
 			n["reward"] = 0
 			n["salvage"] = 2
 			n["map"] = "spaceport"
@@ -2456,7 +2476,7 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 		opts["init_bonus"][0] += 1
 	opts["salvage_allowed"] = n["type"] != "start" and n.get("mission", "") != "recon"
 	opts["psr_base"] = int(cfg["psr_base"])
-	# Seit 3.7.0: Zwangsrückzug der Gegner (nicht im ersten Kampf: der UrbanMech gehört zur Geschichte)
+	# Seit 3.7.0: Zwangsrückzug der Gegner (nicht im ersten Kampf: der Piratenmech gehört zur Geschichte)
 	opts["withdraw"] = [false, bool(cfg.get("withdraw", true)) and n["type"] != "start"]
 	opts["undo"] = int(meta_bon.get("undo", 0))
 	if not opts_rivals.is_empty():
@@ -2464,7 +2484,9 @@ func prepare_fight(n: Dictionary) -> Dictionary:
 	if n["type"] == "start":
 		var um: Mech = enemies[0]
 		um.zones["RB"]["armor"] = 0
-		um.limit_ammo("w_ac10", 2)
+		for weapon in um.weapons():
+			if Defs.WEAPONS[weapon.id].get("ammo", false):
+				um.limit_ammo(weapon.id, 2)
 		um.injuries = 2
 		opts["map"] = "spaceport"
 		opts["positions"] = [[Vector2i(7, 15), Vector2i(5, 15), Vector2i(9, 15), Vector2i(3, 15)].slice(0, mine.size()), [Vector2i(6, 3)]]
@@ -2802,11 +2824,18 @@ func _after_fight(c: Combat) -> Dictionary:
 		_intro_salvage(c, out)
 	else:
 		out["salvage"] = salvage_list(c)
+		if kills > 0 and c.salvage_allowed:
+			out.bonus_seed = hash([rng.seed, act, n.id, n.get("stage", 0), n.get("map_seed", 0), "bonus_salvage"])
+			out.bonus_count = 1 + out.bonus_seed % 3
+		if kills > 0 and c.salvage_allowed and picks >= 1:
+			var axe := axe_find(n)
+			if not axe.is_empty():
+				out.salvage.push_front(axe)
 		if kills > 0 and c.salvage_allowed and picks >= 2:
 			var rare := rare_find(n)
 			if not rare.is_empty():
 				out.salvage.push_front(rare)
-				out.lines.append("Seltener Fund · " + rare.text)
+				out.lines.append("Seltener Fund · " + Defs.COMPONENTS[rare.id].name)
 		if c.salvage_window:
 			out["wreck_cost"] = WRECK_PICKS - 1
 			out["lines"].append("Bergungsfenster · Wracks kosten je zwei Bergungsrechte.")
@@ -3431,7 +3460,7 @@ func _give_xp(gain: Dictionary, out: Dictionary) -> void:
 	out["xp"] = total
 
 
-## Nach dem ersten Kampf: der UrbanMech gehört dir (seit 3.0.2 von Voss geflickt), dazu ein zweiter Pilot
+## Nach dem ersten Kampf: der Piratenmech gehört dir (seit 3.0.2 von Voss geflickt), dazu ein zweiter Pilot
 func _intro_salvage(c: Combat, out: Dictionary) -> void:
 	out["salvage"] = []
 	out["picks"] = 0
@@ -3441,9 +3470,9 @@ func _intro_salvage(c: Combat, out: Dictionary) -> void:
 	um.unconscious_rounds = 0
 	um.knocked_out = false
 	um.prone = false
-	# Seit 3.0.2: Voss flickt den UrbanMech kostenlos bis zur Einsatzbereitschaft, ohne neue Panzerung
+	# Seit 3.0.2: Voss flickt den Piratenmech kostenlos bis zur Einsatzbereitschaft, ohne neue Panzerung
 	um.field_patch()
-	# Seit 3.12.0: und lädt die AK/10 nach (eine volle Tonne, 10 Schuss), sonst bliebe nur der kleine Laser
+	# Voss füllt alle vorhandenen Munitionsfächer wieder auf.
 	for z in um.zones:
 		for comp in um.zones[z]["comps"]:
 			var acd: Dictionary = Defs.COMPONENTS[comp["id"]]
@@ -3455,7 +3484,7 @@ func _intro_salvage(c: Combat, out: Dictionary) -> void:
 	p2["mech"] = hangar.size() - 1
 	_meta_morale(p2)
 	pilots.append(p2)
-	out["lines"].append("Bergungsrecht: Der UrbanMech gehört jetzt dir. Voss flickt ihn umsonst zusammen: Struktur und Bauteile heil, eine volle Tonne AK/10-Munition, aber kaum Panzerung. „Den Rest zahlst du, wenn du kannst.“")
+	out["lines"].append("Dein Bergungsrecht sichert dir den %s. Voss repariert Struktur und Bauteile kostenlos und füllt vorhandene Munitionsfächer auf. Um die Panzerung kümmerst du dich selbst." % um.name)
 	if pilot_alive:
 		out["lines"].append("Sein Pilot %s ergibt sich. Für einen Platz in der Truppe fährt er ab jetzt für dich: Grün, Schütze %d, Steuern %d, Lohn %s je Rate." %
 			[SECOND_PILOT, p2["gunnery"], p2["piloting"], money(pilot_wage())])
@@ -3476,9 +3505,20 @@ func rare_find(n: Dictionary) -> Dictionary:
 	r.seed = hash([rng.seed, act, n.id, n.get("map_seed", 0), "rare"])
 	if r.randf() >= (0.25 if n.type in ["elite", "boss"] else 0.08):
 		return {}
-	var id: String = ["w_glut", "w_frost", "w_donner"][r.randi_range(0, 2)]
-	return {"id": id, "kind": "part", "src": 0, "cost": 2, "text": "%s · %s · %s t" % [
-		Defs.COMPONENTS[id].name, Arsenal.bonus(id), _tons(item_tons(id))]}
+	var id: String = Arsenal.rare_weapon(r)
+	return {"id": id, "kind": "part", "src": 0, "cost": 2, "text": "%s · %s · %s" % [
+		Defs.COMPONENTS[id].name, Arsenal.bonus(id), Arsenal.stats(id)]}
+
+
+## Unabhängiger Depotfund, damit beide Varianten auch ohne umgebauten Gegner bergbar sind.
+func axe_find(n: Dictionary) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([rng.seed, act, n.id, n.get("map_seed", 0), "axes"])
+	if r.randf() >= 0.06:
+		return {}
+	var id := "hatchet_light" if r.randf() < 0.5 else "hatchet_heavy"
+	return {"id": id, "kind": "part", "src": 0, "cost": 1, "text": "%s · %s t Lager · %d Plätze · Hand + Unterarm" % [
+		Defs.COMPONENTS[id].name, _tons(item_tons(id)), Defs.COMPONENTS[id].slots]}
 
 
 ## Liste der bergbaren Teile aus den ausgeschalteten Gegnern. Ersatzteile werden sofort gutgeschrieben.
@@ -3618,12 +3658,47 @@ func _vehicle_salvage(m: Mech, src: int, out: Array) -> int:
 
 ## Ausgewählte Bergung übernehmen. picks: Indizes in der Liste. Gibt Meldungen zurück.
 ## Ein ganzer Mech schließt die Einzelteile desselben Gegners aus.
-func take_salvage(items: Array, picks: Array) -> Array:
+func take_salvage(items: Array, picks: Array, bonus_count := 0, bonus_seed := 0) -> Array:
 	var lines: Array = []
 	var mech_src: Array = []
 	for i in picks:
 		if items[i]["kind"] == "mech":
 			mech_src.append(items[i]["src"])
+	lines.append_array(_store_items(items, picks, mech_src))
+	# Erst die Auswahl einlagern. Nur noch verfügbare, vollständig passende Einzelposten ziehen.
+	if bonus_count > 0:
+		var pool := []
+		for i in items.size():
+			var item: Dictionary = items[i]
+			if i in picks or item.src in mech_src or item.cost != 1 or item.kind not in ["part", "ammo", "limb"]:
+				continue
+			pool.append(i)
+		var roll := RandomNumberGenerator.new()
+		roll.seed = bonus_seed
+		var extra := []
+		var space := storage_free()
+		while not pool.is_empty() and extra.size() < mini(3, bonus_count):
+			var i: int = pool.pop_at(roll.randi_range(0, pool.size() - 1))
+			var item: Dictionary = items[i]
+			var tons: float
+			match item.kind:
+				"part": tons = item_tons(item.id)
+				"limb": tons = stored_tons(item.item)
+				"ammo": tons = float(item.units) / AMMO_TYPES[item.type][1]
+			if tons <= space:
+				extra.append(i)
+				space -= tons
+		lines.append("Zufallsbergung · %d von %d zusätzlichen Teilen" % [extra.size(), bonus_count])
+		if not extra.is_empty():
+			lines.append_array(_store_items(items, extra))
+		if extra.size() < bonus_count:
+			lines.append("Keine weiteren passenden Teile oder zu wenig Lagerplatz.")
+	save()
+	return lines
+
+
+func _store_items(items: Array, picks: Array, mech_src := []) -> Array:
+	var lines := []
 	for i in picks:
 		var it: Dictionary = items[i]
 		match it["kind"]:
@@ -3698,7 +3773,6 @@ func take_salvage(items: Array, picks: Array) -> Array:
 					lines.append("%s: nur %d von %d Punkten passen ins Lager." % [sname, got, it["points"]])
 				else:
 					lines.append("%s: %d Punkte ins Lager." % [sname, got])
-	save()
 	return lines
 
 
@@ -3975,7 +4049,7 @@ static func item_text(item: Dictionary) -> String:
 		if item.shots == 0:
 			return "Leeres Fach · %s" % cd.name
 		return "%s (%d Schuss)" % [cd["name"], item["shots"]]
-	return cd["name"] + (" · " + item.quality if item.has("quality") else "")
+	return cd["name"] + (" · " + Arsenal.bonus(item.id) if Arsenal.BONUSES.has(item.id) else "") + (" · " + item.quality if item.has("quality") else "")
 
 
 # =====================================================================
@@ -4241,9 +4315,9 @@ func world_name() -> String:
 	return String(Act2.world(row)["name"]).to_upper()
 
 
-## Vertragsverhandlung gibt es in Akt II für Kontrakte, Feldzüge und Elite-Kämpfe
+## Vertragsverhandlung gibt es in Akt I und II für Kontrakte, Feldzüge und Elite-Kämpfe
 func negotiable(n: Dictionary) -> bool:
-	return act == 2 and n.get("type", "") in ["contract", "elite"] and int(n.get("reward", 0)) > 0
+	return act in [1, 2] and n.get("type", "") in ["contract", "elite"] and int(n.get("reward", 0)) > 0
 
 
 func terms(n: Dictionary) -> Dictionary:
@@ -4253,6 +4327,8 @@ func terms(n: Dictionary) -> Dictionary:
 
 ## Einen Punkt von from nach to schieben (nur vor dem Einsatz). Gibt eine Meldung zurück ("" = ok).
 func shift_term(n: Dictionary, from: String, to: String) -> String:
+	if not negotiable(n):
+		return "Kein verhandelbarer Vertrag."
 	if n.get("terms_locked", false):
 		return "Der Vertrag ist schon unterschrieben."
 	var t := terms(n).duplicate()
@@ -5061,20 +5137,22 @@ func buy_ammo(junk: bool) -> String:
 	return t
 
 
-func hatchet_purchase_blocked() -> String:
-	if credits < PRICE_HATCHET:
+func hatchet_purchase_blocked(id := "hatchet") -> String:
+	if not Defs.AXES.has(id):
+		return "Ungültiges Beil"
+	if credits < Defs.AXES[id].price:
 		return "Zu wenig Geld"
-	if storage_free() + 0.001 < item_tons("hatchet"):
+	if storage_free() + 0.001 < item_tons(id):
 		return "Lager voll"
 	return ""
 
 
-func buy_hatchet() -> String:
-	var why := hatchet_purchase_blocked()
+func buy_hatchet(id := "hatchet") -> String:
+	var why := hatchet_purchase_blocked(id)
 	if why != "":
 		return why
-	_book(-PRICE_HATCHET, "Beil")
-	storage.append({"id": "hatchet", "shots": 0})
+	_book(-Defs.AXES[id].price, Defs.COMPONENTS[id].name)
+	storage.append({"id": id, "shots": 0})
 	save()
 	return "Beil im Lager. Im Umbau einen Arm mit Hand und Unterarm wählen."
 
@@ -5403,15 +5481,15 @@ static func refit_movable(comp_id: String) -> bool:
 	if not Defs.COMPONENTS.has(comp_id):
 		return false
 	var cd: Dictionary = Defs.COMPONENTS[comp_id]
-	return cd.get("weapon", false) or cd.get("ammo", false) or comp_id in ["heat_sink", "jump_jet", "hatchet"]
+	return cd.get("weapon", false) or cd.get("ammo", false) or comp_id in ["heat_sink", "jump_jet"] or Defs.AXES.has(comp_id)
 
 
 ## Gewicht eines Bauteils in diesem Mech (Sprungdüsen je nach Tonnage)
 static func comp_tons(comp_id: String, mech_tons: int) -> float:
 	if comp_id == "jump_jet":
 		return 0.5 if mech_tons <= 55 else (1.0 if mech_tons <= 85 else 2.0)
-	if comp_id == "hatchet":
-		return float(ceili(mech_tons / 15.0))
+	if Defs.AXES.has(comp_id):
+		return float(ceili(float(mech_tons) / Defs.AXES[comp_id].tons))
 	if Defs.COMPONENTS[comp_id].get("ammo", false):
 		return item_tons(comp_id)
 	return PARTS[comp_id][0] if PARTS.has(comp_id) else 0.0
@@ -5454,6 +5532,11 @@ static func zone_armor_cap(m: Mech, z: String) -> int:
 	return 9 if z == "KO" else 2 * int(m.zones[z]["structure_max"])
 
 
+## Im MechLab darf der Entwurf bis zur Freigabe übergewichtig sein.
+func planning() -> bool:
+	return false
+
+
 ## Kann dieses Bauteil in diese Zone? Gibt "" oder den Grund zurück.
 func refit_check(index: int, z: String, comp_id: String) -> String:
 	var m := Mech.from_state(hangar[index])
@@ -5471,11 +5554,11 @@ func refit_check(index: int, z: String, comp_id: String) -> String:
 			return "höchstens %d Sprungdüsen (Gehen)" % m.base_walk
 	if Defs.COMPONENTS[comp_id].get("ammo", false) and z == "KO":
 		return "keine Munition im Kopf"
-	if comp_id == "hatchet":
+	if Defs.AXES.has(comp_id):
 		if not z in ["LA", "RA"] or not m.zone_has_intact(z, "hand") or not m.zone_has_intact(z, "lower_arm"):
 			return "Beil braucht einen intakten Unterarm- und Handaktivator"
 		for c in m.zones[z]["comps"]:
-			if c["id"] == "hatchet":
+			if Defs.AXES.has(c.id):
 				return "schon ein Beil in diesem Arm"
 	var slots: int = Defs.COMPONENTS[comp_id]["slots"]
 	var free := zone_slots_free(m, z)
@@ -5483,7 +5566,7 @@ func refit_check(index: int, z: String, comp_id: String) -> String:
 		return ("1 Kritplatz frei, braucht %d" % slots) if free == 1 else "%d Kritplätze frei, braucht %d" % [free, slots]
 	var tons := refit_tons(m)
 	var w := comp_tons(comp_id, m.tonnage)
-	if tons[0] + w > tons[1] + 0.001:
+	if not planning() and tons[0] + w > tons[1] + 0.001:
 		return "zu schwer: %s t frei, braucht %s t" % [_tons(tons[1] - tons[0]), _tons(w)]
 	return ""
 
@@ -5507,8 +5590,10 @@ func refit_options(index: int, z: String, field := false) -> Array:
 		var text := "%s aus dem Lager · %s t" % [Defs.COMPONENTS[id].name, _tons(comp_tons(id, m.tonnage))]
 		if Defs.COMPONENTS[id].get("ammo", false):
 			text = bin_label(id) + " · Lager"
-		elif id == "hatchet":
-			text += " · %d Schaden" % ceili(m.tonnage / 5.0)
+		elif Defs.AXES.has(id):
+			text += " · %d Schaden · Hand + Unterarm" % Defs.axe_damage(id, m.tonnage)
+		elif Arsenal.BONUSES.has(id):
+			text += " · " + Arsenal.bonus(id)
 		out.append({"id": id, "source": "storage", "cost": REFIT_LABOUR, "why": refit_check(index, z, id), "text": text})
 	if not field:
 		out.append({"id": "heat_sink", "source": "new", "cost": REFIT_LABOUR + PARTS["heat_sink"][2], "why": refit_check(index, z, "heat_sink"),
@@ -5628,7 +5713,7 @@ func refit_armor(index: int, z: String, rear: bool, delta: int) -> String:
 		if int(zd["armor_max"]) + int(zd["rear_max"]) + delta > zone_armor_cap(m, z):
 			return "Höchstens %d Panzerung in %s." % [zone_armor_cap(m, z), Defs.ZONE_NAMES[z]]
 		var tons := refit_tons(m)
-		if tons[0] + delta / ARMOR_PER_TON_REFIT > tons[1] + 0.001:
+		if not planning() and tons[0] + delta / ARMOR_PER_TON_REFIT > tons[1] + 0.001:
 			return "Zu schwer: nur %s t frei." % _tons(tons[1] - tons[0])
 	zd[key] = nv
 	if int(zd[cur_key]) > nv:
@@ -5690,7 +5775,7 @@ func mech_line(index: int) -> String:
 # =====================================================================
 
 func to_dict() -> Dictionary:
-	return {"v": 8, "home": home, "seed": rng.seed, "state": rng.state, "credits": credits, "debt": debt, "interest": interest,
+	return {"v": 8, "blueprints": blueprints, "home": home, "seed": rng.seed, "state": rng.state, "credits": credits, "debt": debt, "interest": interest,
 		"encounters": encounters, "rate_due_at": rate_due_at, "rows": rows, "position": position, "visited": visited,
 		"hangar": hangar, "active": active, "hangar_slots": hangar_slots, "staff": staff, "storage": storage, "spares": spares,
 		"deck": deck, "pilots": pilots, "armor_scrap": armor_scrap, "structure_scrap": structure_scrap,
@@ -5701,6 +5786,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
+	blueprints = d.get("blueprints", {})
 	rng.seed = d["seed"]
 	rng.state = d["state"]
 	credits = d["credits"]

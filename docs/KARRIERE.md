@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 4.2.0 · Vor dem Finale.** [Änderungen und Tests](#57-version-420) · [Umbauvorschlag aus 4.1.0](#55-version-410)
+**Stand 4.3.0 · MechLab und Gefechtsschäden.** [Änderungen und Tests](#58-version-430) · [Umbauvorschlag aus 4.1.0](#55-version-410)
 
 **[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42)** · Umbau, Startboni, Aktübersicht, Händler, Nahkampf und Schwierigkeit. Die Planung ist nach Minor-Releases und Unterversionen gegliedert.
 
@@ -3370,7 +3370,7 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 ## 56. Roadmap ab 4.2
 
-**Veröffentlicht ist [4.2.0](#57-version-420).** Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
+**Veröffentlicht ist [4.3.0](#58-version-430).** Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
 ### 4.2 · Umbau und Kampagnenalltag
 
@@ -3448,7 +3448,7 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 
 ### 4.3 · MechLab, Baupläne und Waffenvarianten
 
-**Vorschlag** für den [Planungsmodus aus Abschnitt 55](#55-version-410).
+Die sechs Teilziele aus der Planung sind zusammen in [4.3.0](#58-version-430) erschienen. Die Nummern in der Tabelle zeigen die ursprünglich vorgesehene Aufteilung.
 
 | Unterversion | Ziel |
 |---|---|
@@ -3461,32 +3461,32 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 
 #### 4.3.3 · Nahkampfvarianten
 
-Weitere Nahkampfwaffen sollen über denselben Handel, die Bergung und den Einbau in geeignete Arme verfügbar werden. Als Entwürfe bieten sich ein leichteres Beil mit weniger Schaden und eine schwerere Ausführung mit höherem Platzbedarf an. Vor der Auswahl Gewicht, Kritplätze, Schaden und nötige Aktivatoren für den jeweiligen Mech anzeigen. Die Wahl der Waffe ändert die Regeln für den anderen Arm nicht.
+Leichtbeil und Spaltbeil nutzen die Regeln des normalen Beils. Die Einbauoptionen berücksichtigen Tonnage, Plätze sowie Hand und Unterarm. Die zweite Hand bleibt frei.
 
 #### 4.3.4 · Seltene Waffen und Reichweiten
 
-Die folgenden zehn Verbesserungen bilden den Vorschlag für seltene Varianten. Glut, Frost und Donner zeigen bereits drei der Effekte. Die übrigen Einträge sind geplant.
+Alle zehn Effekte sind im Spiel. Jede dieser Waffen hat einen Vorteil gegenüber der Standardausführung.
 
 | Verbesserung | Wirkung | Stand |
 |---|---|---|
 | Mindestreichweite ändern | Den Mindestabstand der Waffe verkürzen. Bei Donner sinkt er von 3 auf 2 Felder. | Donner vorhanden |
-| Nahreichweite +1 | Die kurze Reichweite endet ein Feld später. | Geplant |
-| Mittlere Reichweite +2 | Die mittlere Reichweite endet zwei Felder später. | Geplant |
-| Lange Reichweite +4 | Die maximale Reichweite wächst um vier Felder. | Geplant |
+| Nahreichweite +1 | Die kurze Reichweite endet ein Feld später. | Funke |
+| Mittlere Reichweite +2 | Die mittlere Reichweite endet zwei Felder später. | Bogen |
+| Lange Reichweite +4 | Die maximale Reichweite wächst um vier Felder. | Horizont |
 | Schaden +1 | Ein zusätzlicher Schadenspunkt. Glut verursacht 6 statt 5. | Glut vorhanden |
-| Schaden +2 | Zwei zusätzliche Schadenspunkte. | Geplant |
-| Schaden +4 gegen bestimmte Zonen | Vier zusätzliche Punkte nur bei tatsächlichem Treffer der angegebenen Zone. | Geplant |
+| Schaden +2 | Zwei zusätzliche Schadenspunkte. | Brand |
+| Schaden +4 gegen bestimmte Zonen | Vier zusätzliche Punkte nur bei tatsächlichem Treffer der angegebenen Zone. | Sehne |
 | Wärme −1 | Die Waffe erzeugt pro Schuss einen Punkt weniger Hitze. Frost erzeugt 7 statt 8. | Frost vorhanden |
-| Trefferbonus +1 | Der W20-Zielwert sinkt um einen Punkt. | Geplant |
-| Trefferbonus +2 | Der W20-Zielwert sinkt um zwei Punkte. | Geplant |
+| Trefferbonus +1 | Der W20-Zielwert sinkt um einen Punkt. | Fokus |
+| Trefferbonus +2 | Der W20-Zielwert sinkt um zwei Punkte. | Adler |
 
-Für den ersten Test je Variante **einen** Vorteil vorsehen. Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/9 oder 3/6/13. Alle drei Reichweiten müssen in aufsteigender Reihenfolge bleiben. Der Mindestabstand und die Hitze dürfen nicht unter null fallen.
+Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/9 oder 3/6/13. Alle drei Reichweiten müssen in aufsteigender Reihenfolge bleiben. Der Mindestabstand und die Hitze dürfen nicht unter null fallen.
 
 #### 4.3.5 · Schadensboni, Trefferchance und Balance
 
-- [ ] Die zusätzlichen Schadens- und Trefferboni aus 4.3.4 umsetzen. Bei Raketen und Streuschaden den Bonus höchstens einmal je erfolgreichem Waffenangriff vergeben. Der Zonenbonus greift erst nach Ermittlung des Trefferorts und nur bei einer passenden Zone.
-- [ ] Die stärkeren Vorteile +2 Schaden, +2 Trefferbonus und +4 Zonenschaden als seltenere Funde testen. Zunächst mit Rumpf- oder Gliedmaßenzonen beginnen und Kopftreffer gesondert bewerten.
-- [ ] Im Lager, in der Bergung, vor dem Tausch und in der Schussvorschau dieselben Werte zeigen. Varianten müssen nach Ausbau, Wiedereinbau und Laden eindeutig erhalten bleiben.
+- [x] Die zusätzlichen Schadens- und Trefferboni aus 4.3.4 umsetzen. Bei Raketen und Streuschaden den Bonus höchstens einmal je erfolgreichem Waffenangriff vergeben. Der Zonenbonus greift erst nach Ermittlung des Trefferorts und nur bei einer passenden Zone.
+- [x] Die stärkeren Vorteile +2 Schaden, +2 Trefferbonus und +4 Zonenschaden als seltenere Funde testen. Zunächst mit Rumpf- oder Gliedmaßenzonen beginnen und Kopftreffer gesondert bewerten.
+- [x] Im Lager, in der Bergung, vor dem Tausch und in der Schussvorschau dieselben Werte zeigen. Varianten müssen nach Ausbau, Wiedereinbau und Laden eindeutig erhalten bleiben.
 
 ### 4.4 · Sternenkarte und Verträge
 
@@ -3529,3 +3529,66 @@ Die Werte stammen aus der von [MekBay](https://github.com/MegaMek/mekbay) verwen
 `tests/release_420.gd` prüft die drei Akte mit einer bis vier eigenen Maschinen, alle drei Vorbereitungen, einen älteren Pfad nach Speichern und Laden, den Wechsel zum Mechmarkt und die vier neuen Einheiten. Zusammen mit den acht Testsuiten für 3.15 bis 4.1, Kampagnenoberfläche, Munitionsfächer und Beil liefen 860 Prüfungen ohne Fehler. Die drei Ansichten oben stammen von einem virtuellen Display mit 540 × 960 Pixeln.
 
 Die Android-APK hat Versionscode 46 und dieselbe Debug-Signatur wie 4.1.0. SHA-256 des Downloads ist `785527fe69a45f7cc9a56c080970a91b3014651e13bd3b9a15c0af349ef9db9b`.
+
+## 58. Version 4.3.0
+
+### Schaden und Trefferseite
+
+In den [Kampfdetails](zustand-4.3.0.png) zeigt die Silhouette links Panzerung und Struktur jeder Zone. Rechts stehen die drei Heckpanzerungen. Ein Tipp auf einen Bereich zeigt die genauen Werte der Zone. Arme, Beine und Kopf haben jeweils nur eine Panzerung. Das Heck der drei Torsozonen hat eigene Panzerung, die Struktur ist mit der Vorderseite geteilt.
+
+- Die Ausrichtung der Beine bestimmt die Trefferseite. Eine Torsodrehung ändert den eigenen Feuerbogen. Die Grenzlinien bei 150° und 210° zählen zur rechten bzw. linken Flanke.
+- Wenn ein Treffer einen Arm oder ein Bein zerstört, bleibt beim Übertrag in den Torso die ursprüngliche Angriffsseite erhalten. Das Gefechtsprotokoll nennt die Angriffsseite, den weitergeleiteten Schaden und die Zielzone.
+- Gebäude schützen pro Treffergruppe um aufgerundete Festigkeit zu Phasenbeginn geteilt durch zehn, höchstens um den Schaden dieser Gruppe. Erst nach allen Angriffen zieht das Spiel die Summe vom Gebäude ab. Treffen Schüsse die von einem einstöckigen Gebäude geschützten Beine, nimmt dieses Haus den ganzen Treffer. Wenn vorgelagertes Gelände die Beine schützt, wird dieser Treffer dem Gebäude am Ziel nicht mehr angerechnet.
+
+Bei der Prüfung des Berichts aus 4.1.0 ergaben 58 protokollierte Abzüge zusammen 150 abgefangene Schadenspunkte. Die folgenden Fälle sind in `tests/release_430.gd` nachgestellt.
+
+| Fall | Abrechnung |
+|---|---|
+| Catapult K2, 20:01:10 | Festigkeit 33, bis zu 4 pro Gruppe. Die sieben Abzüge 2, 4, 2, 2, 2, 4 und 4 ergeben 20. Es bleiben 13. |
+| Ostroc, 20:02:23 | Festigkeit 4. Neun Gruppen verlieren je 1. Das Haus stürzt am Phasenende ein und verursacht 2 Schaden. |
+| Brakk, 20:14:48 | Festigkeit 32. Zwei Treffer verlieren je 4, zwei Beintreffer gehen mit 5 und 3 ganz in die Deckung. Es bleiben 16. |
+
+Der Bericht markiert 34 Torso-Treffer am Heck. Die vollständigen Positionen und Ausrichtungen zu jedem Schuss fehlen. Die beiden Fehler bei der Trefferseite und beim Übertrag sind im Programm reproduzierbar. Welche älteren Treffer davon betroffen waren, lässt sich aus dem Bericht allein nicht sicher bestimmen.
+
+### MechLab
+
+**Hangar → Umbau → MechLab** öffnet einen [Entwurf](entwurf-4.3.0.png). Unterwegs gelten die bisherigen Beschränkungen beim Teilekauf. Die Werkbank darf vorübergehend überlastet sein. Die Schaltfläche **Prüfen** öffnet die [Freigabe](freigabe-4.3.0.png). Dort stehen Kosten, Lagerplatz, freie Kritplätze und alle Änderungen. Ein Schritt lässt sich zurücknehmen, der ganze Entwurf verwerfen. Erst die Freigabe ändert Mech, Lager und Konto.
+
+Je Modell und Karriere gibt es drei Bauplanplätze. Sie speichern Bestückung und Panzerungsgrenzen. Beim Laden wird der Entwurf mit vorhandenem Material und den üblichen Kaufoptionen aufgebaut. Fehlt etwas, bleibt der bisherige Entwurf bestehen. Schäden bleiben erhalten. Aufgestockte Panzerung muss weiterhin in der Reparatur aufgefüllt werden.
+
+Der Vergleich simuliert drei stehende Frontsalven auf jeweils 3, 6 und 12 Felder. Er zeigt maximalen Schaden, Resthitze nach drei Kühlphasen und verbrauchte Schüsse. Waffen mit gemeinsamer Munition teilen sich den Vorrat. Würfel, Trefferorte, Bewegung, Abschaltung und Wetter bleiben in dieser Vorschau außen vor.
+
+### Ausrüstung und Einheiten
+
+| Beil | Preis | Kritplätze | Gewicht pro angefangene | 45-t-Mech |
+|---|---:|---:|---:|---|
+| Leichtbeil | 9.000 ₡ | 2 | 20 t | 3 t, 7 Schaden |
+| Beil | 12.000 ₡ | 3 | 15 t | 3 t, 9 Schaden |
+| Spaltbeil | 18.000 ₡ | 4 | 12 t | 4 t, 12 Schaden |
+
+Alle drei Beile benötigen Hand und Unterarm. Die zweite Hand bleibt frei. Die beiden neuen Beile sind im Handel, als intakte Teile und gelegentlich im Depot verfügbar. Ein Depotfund hat nach einem bergungsfähigen Abschuss bei mindestens einem Bergungsrecht eine Chance von 6 %.
+
+Die sieben neuen seltenen Waffen aus Abschnitt 56 basieren auf dem mittelschweren Laser. Die Chance auf einen seltenen Waffenfund bleibt 8 % bzw. 25 % bei Elite und Boss. Innerhalb des Angebots sind Brand, Sehne und Adler jeweils nur ein Viertel so häufig wie eine einzelne andere Variante. Sehne wirkt nur bei einem tatsächlichen Treffer auf einen vorhandenen Arm oder ein Bein. Weder Kopf noch Rumpf erhalten den Bonus. Keine der neuen Waffen verteilt einen Bonus auf mehrere Raketengruppen.
+
+[Neue Grafiken im Hangar](modelle-4.3.0.png) für Hunchback HBK-4SP, UrbanMech UM-R60L, Commando COM-3A und Locust LCT-1M. Im Scharmützel kommen vier Einheiten der Inneren Sphäre hinzu.
+
+| Einheit | Ausstattung | Quelldatei |
+|---|---|---|
+| Commando COM-3A | 25 t, zwei KSR 6, Flammenwerfer, ML | `meks/3039u/Commando COM-3A.mtf` |
+| Locust LCT-1M | 20 t, zwei LSR 5, ML | `meks/3039u/Locust LCT-1M.mtf` |
+| Scorpion ML | 25 t, zwei ML, MG | `vehicles/3039u/Scorpion Light Tank (ML).blk` |
+| Motorisierter MG-Zug | 28 Soldaten, 3 Bewegungspunkte | `infantry/TW/IS Platoons/Motorized Platoon (MG).blk` |
+
+Daten aus der von [MekBay](https://github.com/MegaMek/mekbay) verwendeten [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles) (© 2025–2026 The MegaMek Team, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). Die Umsetzung vereinfacht interne Komponenten und Infanteriewerte. Der Panzer und der Zug nutzen vorhandene Illustrationen.
+
+### Karriere
+
+Am Raumhafen zieht das Spiel für neue Karrieren einen vorgeschädigten 30-Tonner aus Spider SDR-5V und SDR-5K, Javelin JVN-10N und JVN-10F, Falcon FLC-4N und Valkyrie VLK-QA. Das Ergebnis ist pro Karriere fest. Nach dem Sieg erhältst du diesen Mech und Jory. Alte Karten behalten ihren gespeicherten Gegner.
+
+Die [Verhandlung](vertrag-4.3.0.png) über Vorschuss, Bergung und Siegprämie gilt auch für bezahlte normale und Eliteverträge in Akt I. Der Überfall am Raumhafen und das Bossfinale sind keine solchen Verträge.
+
+Bei einem bergungsfähigen Sieg mit mindestens einem Abschuss verteilst du alle Bergungspunkte selbst. Die Auszahlung für ungenutzte Rechte bleibt bestehen. Zusätzlich werden nach deiner Auswahl ein bis drei zufällige Posten für je einen Punkt aus der übrigen Beute eingelagert. Möglich sind Bauteile, Gliedmaßen und Munition, soweit sie vollständig ins Lager passen. Gewählte Einzelposten sowie Teile bereits geborgener Maschinen sind ausgeschlossen. Fehlen geeignete Posten oder Lagerplatz, kann der Bonus kleiner ausfallen. Prolog und Aufklärung bleiben ausgenommen.
+
+### Prüfungen
+
+Zehn automatisierte Testsuiten mit 1.111 Prüfungen, darunter 244 in `tests/release_430.gd`. Die Handyansichten wurden auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-APK trägt Versionscode 47 und die Debug-Signatur von 4.2.0. Ein Test auf einem physischen Android-Gerät steht aus.

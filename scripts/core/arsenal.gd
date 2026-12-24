@@ -3,10 +3,28 @@ extends RefCounted
 
 ## Zwei Bauteile direkt tauschen. Nur das Ergebnis muss in Mech und Lager passen.
 const BONUSES := {
+	"w_funke": "Nah +1",
+	"w_bogen": "Mittel +2",
+	"w_horizont": "Lang +4",
+	"w_brand": "+2 Schaden",
+	"w_sehne": "+4 gegen Arme und Beine",
+	"w_fokus": "Treffer +1",
+	"w_adler": "Treffer +2",
 	"w_glut": "+1 Schaden",
 	"w_frost": "−1 Hitze",
 	"w_donner": "Mindestreichweite 2 statt 3"
 }
+
+
+## Stärkere Varianten sind einzeln nur ein Viertel so häufig.
+const PREMIUM := ["w_brand", "w_sehne", "w_adler"]
+
+
+static func rare_weapon(rng: RandomNumberGenerator) -> String:
+	var pool := BONUSES.keys().filter(func(id): return id not in PREMIUM)
+	if rng.randi_range(1, pool.size() * 4 + PREMIUM.size()) <= PREMIUM.size():
+		pool = PREMIUM
+	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
 static func bonus(id: String) -> String:
@@ -76,7 +94,7 @@ static func preview(k: Career, index: int, zone: String, slot: int, stock_index:
 	if Career.zone_slots_used(m, zone) > maxi(previous_slots, Career.SLOTS[zone]):
 		return {"why": "Zu wenige Kritplätze."}
 	var tons := Career.refit_tons(m)
-	if tons[0] > tons[1] + 0.001:
+	if not k.planning() and tons[0] > tons[1] + 0.001:
 		return {"why": "%s t zu schwer." % Career._tons(tons[0] - tons[1])}
 	m.custom = true
 	var info := "%s%s\n%s · %s\n→ %s · %s\n\n%s\n→ %s\n%s" % [

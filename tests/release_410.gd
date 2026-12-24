@@ -89,7 +89,7 @@ func arsenal() -> void:
 				rares[r.id] = r
 		counts.append(hits)
 	check(counts[0] > 45 and counts[0] < 120 and counts[1] > 200 and counts[1] < 300, "Seltenheit")
-	check(rares.size() == 3, "Alle drei Varianten verfügbar")
+	check(rares.size() == Arsenal.BONUSES.size(), "Alle Varianten verfügbar")
 	k.storage.clear()
 	k.take_salvage([rares.w_glut], [0])
 	k.storage.append({"id": "w_donner", "shots": 0})

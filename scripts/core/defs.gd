@@ -181,6 +181,16 @@ const DFA_SELF_PSR := 8
 const DFA_MISS_LEVELS := 2
 ## Beil: −1 im Brettspiel
 const HATCHET_MOD := -2
+const AXES := {
+	"hatchet": {"tons": 15, "damage": 5, "price": 12000},
+	"hatchet_light": {"tons": 20, "damage": 7, "price": 9000},
+	"hatchet_heavy": {"tons": 12, "damage": 4, "price": 18000},
+}
+
+
+static func axe_damage(id: String, tons: int) -> int:
+	return ceili(float(tons) / AXES[id].damage)
+
 const PHYS_ACTUATOR_MOD := 4
 const PHYS_HAND_FOOT_MOD := 2
 ## Pilotenproben
@@ -483,10 +493,19 @@ const COMPONENTS := {
 	"heat_sink": {"name": "Wärmetauscher", "slots": 1, "hits": 1},
 	"jump_jet": {"name": "Sprungdüse", "slots": 1, "hits": 1},
 	## Seit 2.2.0: Beil (Nahkampfwaffe im Arm, Total Warfare S. 146): Schaden Tonnage ÷ 5, Gewicht Tonnage ÷ 15
+	"hatchet_light": {"name": "Leichtbeil", "slots": 2, "hits": 1},
+	"hatchet_heavy": {"name": "Spaltbeil", "slots": 4, "hits": 1},
 	"hatchet": {"name": "Beil", "slots": 3, "hits": 1},
 	"w_cl_er": {"name": "Clan-ER-Kleinlaser", "short": "ER-KL", "slots": 1, "hits": 1, "weapon": true},
 	"w_cl_pulse": {"name": "Clan-Mittelpulslaser", "short": "MPL", "slots": 1, "hits": 1, "weapon": true},
 	"w_sl": {"name": "Kleiner Laser", "short": "KL", "slots": 1, "hits": 1, "weapon": true},
+	"w_funke": {"name": "Funke · ML ★", "short": "Funke ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_bogen": {"name": "Bogen · ML ★", "short": "Bogen ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_horizont": {"name": "Horizont · ML ★", "short": "Horizont ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_brand": {"name": "Brand · ML ★", "short": "Brand ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_sehne": {"name": "Sehne · ML ★", "short": "Sehne ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_fokus": {"name": "Fokus · ML ★", "short": "Fokus ★", "slots": 1, "hits": 1, "weapon": true},
+	"w_adler": {"name": "Adler · ML ★", "short": "Adler ★", "slots": 1, "hits": 1, "weapon": true},
 	"w_glut": {"name": "Glut · ML ★", "short": "Glut ★", "slots": 1, "hits": 1, "weapon": true},
 	"w_frost": {"name": "Frost · GL ★", "short": "Frost ★", "slots": 2, "hits": 1, "weapon": true},
 	"w_donner": {"name": "Donner · PPK ★", "short": "Donner ★", "slots": 3, "hits": 1, "weapon": true},
@@ -545,6 +564,13 @@ const WEAPONS := {
 	"w_cl_er": {"damage": 5, "heat": 2, "range": [2, 4, 6]},
 	"w_cl_pulse": {"damage": 7, "heat": 4, "range": [4, 8, 12]},
 	"w_sl": {"damage": 3, "heat": 1, "range": [1, 2, 3]},
+	"w_funke": {"damage": 5, "heat": 3, "range": [4, 6, 9], "standard": "w_ml"},
+	"w_bogen": {"damage": 5, "heat": 3, "range": [3, 8, 9], "standard": "w_ml"},
+	"w_horizont": {"damage": 5, "heat": 3, "range": [3, 6, 13], "standard": "w_ml"},
+	"w_brand": {"damage": 7, "heat": 3, "range": [3, 6, 9], "standard": "w_ml"},
+	"w_sehne": {"damage": 5, "heat": 3, "range": [3, 6, 9], "standard": "w_ml", "limb_bonus": 4},
+	"w_fokus": {"damage": 5, "heat": 3, "range": [3, 6, 9], "standard": "w_ml", "accuracy": 1},
+	"w_adler": {"damage": 5, "heat": 3, "range": [3, 6, 9], "standard": "w_ml", "accuracy": 2},
 	"w_glut": {"damage": 6, "heat": 3, "range": [3, 6, 9], "standard": "w_ml"},
 	"w_frost": {"damage": 8, "heat": 7, "range": [5, 10, 15], "standard": "w_ll"},
 	"w_donner": {"damage": 10, "heat": 10, "range": [6, 12, 18], "min": 2, "standard": "w_ppc"},
@@ -679,9 +705,37 @@ const MECHS := {
 			"RB": {"armor": 8, "comps": ["hip", "upper_leg", "lower_leg", "foot"]},
 		},
 	},
+	"commando3a": {
+		"name": "Commando COM-3A", "short": "Commando 3A", "class": "Leicht", "tonnage": 25, "walk": 6, "heat_sinks": 10,
+		"image": "res://assets/mechs/commando3a.png",
+		"zones": {
+			"KO": {"armor": 4, "comps": ["cockpit", "sensors", "life_support"]},
+			"MT": {"armor": 6, "rear": 4, "comps": ["gyro", "reactor", "w_srm6"]},
+			"LT": {"armor": 4, "rear": 3, "comps": []},
+			"RT": {"armor": 4, "rear": 3, "comps": ["ammo_srm6"]},
+			"LA": {"armor": 4, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_ml"]},
+			"RA": {"armor": 4, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_srm6", "w_flamer"]},
+			"LB": {"armor": 6, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 6, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
+	"locust1m": {
+		"name": "Locust LCT-1M", "short": "Locust 1M", "class": "Leicht", "tonnage": 20, "walk": 8, "heat_sinks": 10,
+		"image": "res://assets/mechs/locust1m.png",
+		"zones": {
+			"KO": {"armor": 3, "comps": ["cockpit", "sensors", "life_support"]},
+			"MT": {"armor": 2, "rear": 1, "comps": ["gyro", "reactor", "w_ml", "ammo_lrm5"]},
+			"LT": {"armor": 2, "rear": 1, "comps": []},
+			"RT": {"armor": 2, "rear": 1, "comps": []},
+			"LA": {"armor": 1, "comps": ["shoulder", "upper_arm", "w_lrm5"]},
+			"RA": {"armor": 1, "comps": ["shoulder", "upper_arm", "w_lrm5"]},
+			"LB": {"armor": 1, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 1, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
 	"urbanmech60l": {
 		"name": "UrbanMech UM-R60L", "short": "Urbi 60L", "class": "Leicht", "tonnage": 30, "walk": 2, "heat_sinks": 11,
-		"image": "res://assets/mechs/urbanmech.svg",
+		"image": "res://assets/mechs/urbanmech60l.png",
 		"zones": {
 			"KO": {"armor": 6, "comps": ["cockpit", "heat_sink", "sensors", "life_support"]},
 			"MT": {"armor": 8, "rear": 4, "comps": ["gyro", "reactor", "jump_jet", "jump_jet"]},
@@ -2197,7 +2251,7 @@ const MECHS := {
 	},
 	"hunchback4sp": {
 		"name": "Hunchback HBK-4SP", "short": "Hunchback 4SP", "class": "Mittel", "tonnage": 50, "walk": 4, "heat_sinks": 19,
-		"image": "res://assets/mechs/hunchback.svg",
+		"image": "res://assets/mechs/hunchback4sp.png",
 		"zones": {
 			"KO": {"armor": 9, "comps": ["cockpit", "sensors", "life_support", "w_sl"]},
 			"MT": {"armor": 26, "rear": 5, "comps": ["gyro", "reactor", "ammo_srm6", "ammo_srm6"]},
@@ -2256,6 +2310,18 @@ const MECHS := {
 			"LS": {"armor": 24, "comps": []},
 			"RS": {"armor": 24, "comps": []},
 			"HE": {"armor": 16, "comps": ["w_flamer", "ammo_lrm20", "ammo_lrm20"]},
+		},
+	},
+	"scorpion_ml": {
+		"name": "Scorpion Laserpanzer", "short": "Scorpion ML", "class": "Fahrzeug", "tonnage": 25, "vehicle": true,
+		"motive": "tracked", "walk": 4, "heat_sinks": 10,
+		"image": "res://assets/vehicles/scorpion.svg",
+		"zones": {
+			"VO": {"armor": 16, "comps": []},
+			"LS": {"armor": 11, "comps": []},
+			"RS": {"armor": 11, "comps": []},
+			"HE": {"armor": 10, "comps": ["ammo_mg_half"]},
+			"TU": {"armor": 16, "comps": ["w_mg", "w_ml", "w_ml"]},
 		},
 	},
 	"scorpion": {
@@ -2402,6 +2468,12 @@ const MECHS := {
 			"RO": {"armor": 2, "comps": []},
 		},
 	},
+	"inf_motor_mg": {
+		"name": "Motorisierter MG-Zug", "short": "Mot. MG", "class": "Infanterie", "tonnage": 6, "vehicle": true,
+		"infantry": true, "motive": "motorized", "walk": 3, "heat_sinks": 0, "power": 21,
+		"image": "res://assets/vehicles/inf_rifle.svg",
+		"zones": {"TR": {"armor": 0, "troopers": 28, "comps": ["w_inf_mg"]}},
+	},
 	"inf_foot_mg": {
 		"name": "Fußzug (MG)", "short": "MG-Zug", "class": "Infanterie", "tonnage": 3, "vehicle": true,
 		"infantry": true, "motive": "foot", "walk": 1, "heat_sinks": 0, "power": 17,
@@ -2472,9 +2544,9 @@ const MOTIVE_NAMES := {"tracked": "Kette", "wheeled": "Räder", "hover": "Luftki
 	"motorized": "motorisiert"}
 ## Seit 3.0.0: Infanterie und VTOL (eigene Listen, nicht unter den Fahrzeugen der Gegnerwahl)
 const VTOL_CHOICES := ["ferret", "warrior"]
-const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm", "inf_foot_mg", "inf_jump_mg"]
+const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm", "inf_foot_mg", "inf_jump_mg", "inf_motor_mg"]
 
-## Seit 3.0.2: generisches Token für Einheiten ohne eigenes Bild (neue Mechs bekommen keins mehr)
+## Seit 3.0.2: generisches Token für Einheiten ohne eigenes Bild
 const GENERIC_IMAGE := "res://assets/mechs/_generic.svg"
 
 
@@ -2491,11 +2563,11 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser"]
+const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",
 	"hunchback", "hunchback4p", "hunchback4h", "enforcer", "trebuchet", "trebuchet5j", "griffin", "griffin1s", "wolverine", "wolverine6k", "wolverine6m", "shadowhawk", "shadowhawk2d", "shadowhawk2k", "kintaro", "dervish", "hoplite", "gladiator", "rifleman", "dragon", "dragon1c", "granddragon", "merlin", "ostsol",
 	"quickdraw", "ostroc", "catapult", "catapultc4", "thunderbolt", "thunderbolt5se", "crusader", "crusader3d", "jagermech", "archer", "archer2k", "cataphract", "warhammer", "warhammer6d", "warhammer6k", "grasshopper",
 	"marauder", "marauder3d", "orion", "orion1v", "hammerhands", "awesome", "awesome8t", "victor", "victor9a", "zeus", "charger", "charger1l", "strikermech", "battlemaster", "battlemaster1d", "stalker", "stalker3h", "cyclops", "longbow", "banshee", "banshee3q", "kingcrab", "annihilator", "imp", "atlas", "atlasrs",
-	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic", "wasp1w", "locust1s", "urbanmech60l", "hunchback4sp"]
+	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic", "wasp1w", "locust1s", "urbanmech60l", "hunchback4sp", "commando3a", "locust1m"]

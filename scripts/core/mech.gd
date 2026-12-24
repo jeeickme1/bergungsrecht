@@ -199,6 +199,13 @@ func has_intact(comp_id: String) -> bool:
 	return count_intact(comp_id) > 0
 
 
+func axe_in(arm: String) -> String:
+	for id in Defs.AXES:
+		if zone_has_intact(arm, id):
+			return id
+	return ""
+
+
 func zone_has_intact(zone: String, comp_id: String) -> bool:
 	for c in zones[zone]["comps"]:
 		if c["id"] == comp_id and not c["destroyed"]:
@@ -694,6 +701,8 @@ func apply_damage(zone: String, amount: int, rng: RandomNumberGenerator, direct 
 			events.append({"type": "head_hit"})
 	var rem := amount
 	var use_rear: bool = rear and target in Defs.REAR_ZONES
+	if not direct and (transfer or target != zone):
+		events.append({"type": "transfer", "zone": target, "rear": use_rear, "amount": amount})
 	if not direct:
 		var key := "rear" if use_rear else "armor"
 		var a := mini(z[key], rem)
@@ -707,7 +716,7 @@ func apply_damage(zone: String, amount: int, rng: RandomNumberGenerator, direct 
 	if z["structure"] <= 0:
 		_destroy_zone(target)
 		if rem > 0 and Defs.ZONE_INWARD.has(target):
-			apply_damage(Defs.ZONE_INWARD[target], rem, rng, false, true, use_rear)
+			apply_damage(Defs.ZONE_INWARD[target], rem, rng, false, true, rear)
 	else:
 		roll_crits(target)
 

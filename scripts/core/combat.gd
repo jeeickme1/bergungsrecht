@@ -742,9 +742,9 @@ static func range_band(weapon_id: String, d: int) -> int:
 	return 0
 
 
-## Von welcher Seite trifft attacker das Ziel? (Torso-Ausrichtung des Ziels)
+## Von welcher Seite trifft attacker das Ziel? (Beinausrichtung, unabhängig vom Feuerbogen)
 func side_of(attacker: Mech, target: Mech) -> int:
-	return HexMap.attack_side(target.pos, target.torso_facing(), attacker.pos)
+	return HexMap.attack_side(target.pos, target.facing, attacker.pos)
 
 
 static func target_tmm(t: Mech) -> int:
@@ -777,6 +777,8 @@ func attack_tn(a: Mech, t: Mech, w: Dictionary, primary_uid := -1, los: Dictiona
 	if not submerged(a) and zone_underwater(a, w["zone"]):
 		return _no("unter Wasser", "Waffe im Bein unter Wasser")
 	var parts: Array = [["Schütze", a.gunnery_base()]]
+	if wd.has("accuracy"):
+		parts.append([Defs.COMPONENTS[wid].short, -int(wd.accuracy)])
 	if w["id"] == "w_cl_pulse":
 		parts.append(["Pulslaser", -2 * Defs.STEP])
 	var labels := ["Kurze Reichweite", "Mittlere Reichweite", "Weite Reichweite"]
@@ -916,6 +918,8 @@ func weapon_options(a: Mech, t: Mech, primary_uid := -1) -> Array:
 		var wd: Dictionary = Defs.WEAPONS[w["id"]]
 		var r := attack_tn(a, t, w, primary_uid, los)
 		var dmg := ("%d×%d" % [wd["missiles"], wd["damage"]]) if wd.has("missiles") else str(wd["damage"])
+		if wd.has("limb_bonus"):
+			dmg += " (+4 Arm/Bein)"
 		if wd.has("infantry"):
 			dmg = "%d Soldaten" % a.troopers()
 		out.append({"key": w["key"], "id": w["id"], "zone": w["zone"], "rear": w["rear"],
@@ -1380,7 +1384,7 @@ func _resolve_weapons() -> void:
 		_cur_attacker = a.uid
 		var wid: String = d["wid"]
 		var wd: Dictionary = Defs.WEAPONS[wid]
-		var short: String = Defs.COMPONENTS[wid]["short"]
+		var short: String = Defs.COMPONENTS[wid]["short"] + " · " + HexMap.SIDE_NAMES[d.side]
 		var card: String = d.get("card", "")
 		a.heat_gen += shot_heat(a, wid, card)
 		var roll := _roll()
@@ -1436,7 +1440,7 @@ func _resolve_weapons() -> void:
 					_log("  Gezielt auf %s: Wurf %s (nötig %d) – sitzt." % [Defs.ZONE_NAMES[forced], Defs.roll_text(ar), need])
 				else:
 					_log("  Gezielt auf %s: Wurf %s (nötig %d) – verzogen, normale Trefferzone." % [Defs.ZONE_NAMES[d["aim"]], Defs.roll_text(ar), need])
-			_hit(t, d["side"], dmg, d["partial"], "  ", forced, card == "target_lock")
+			_hit(t, d["side"], dmg, d["partial"], "  ", forced, card == "target_lock", wd.get("limb_bonus", 0))
 	declarations.clear()
 	_cur_attacker = -1
 	_apply_building_damage()
@@ -1518,7 +1522,7 @@ func _roll_location(side: int) -> Array:
 
 ## Ein Treffer: Trefferzone auswürfeln, Teildeckung, Schaden, Krit-Chance bei einer 1.
 ## forced: feste Zone (Kopfschuss). lock: Zielerfassung, zwei Würfe, die schwächere Zone zählt.
-func _hit(t: Mech, side: int, dmg: int, partial: bool, indent: String, forced := "", lock := false) -> void:
+func _hit(t: Mech, side: int, dmg: int, partial: bool, indent: String, forced := "", lock := false, limb_bonus := 0) -> void:
 	if t.infantry:
 		_inf_loss(t, ceili(dmg / 10.0), indent)
 		return
@@ -1536,17 +1540,23 @@ func _hit(t: Mech, side: int, dmg: int, partial: bool, indent: String, forced :=
 	var bi := map.idx(t.pos)
 	var shielded := _cur_attacker >= 0 and in_building(t)
 	if partial and (zone == "LB" or zone == "RB"):
-		_log("%s%s: Treffer ins %s geht in die Deckung." % [indent, t.label, Defs.ZONE_NAMES[zone]])
-		if shielded:
+		# Bei vorgelagertem Gelände trifft der Schuss nicht das Haus des Ziels.
+		if shielded and map.bheight[bi] == 1:
 			_bld_pending[bi] = int(_bld_pending.get(bi, 0)) + dmg
+			_log("%s%s: Teildeckung schützt das Bein. Gebäude nimmt %d Schaden." % [indent, t.label, dmg])
+		else:
+			_log("%s%s: Beintreffer geht in die Deckung." % [indent, t.label])
 		return
+	if limb_bonus > 0 and zone in ["LA", "RA", "LB", "RB"] and not t.zones[zone].destroyed:
+		dmg += limb_bonus
+		_log("%sSehne: +%d Schaden an Arm oder Bein." % [indent, limb_bonus])
 	# Seit 2.5.0: Das Gebäude fängt je Treffer Festigkeit ÷ 10 ab und nimmt diesen Schaden selbst
 	if shielded:
 		var ab := mini(dmg, building_absorb(t.pos))
 		if ab > 0:
 			_bld_pending[bi] = int(_bld_pending.get(bi, 0)) + ab
 			dmg -= ab
-			_log("%s%s: Das Gebäude fängt %d Schaden ab." % [indent, t.label, ab])
+			_log("%s%s: Das Gebäude fängt %d Schaden ab (von %d, Rest %d)." % [indent, t.label, ab, dmg + ab, dmg])
 		if dmg <= 0:
 			return
 	_damage(t, zone, dmg, side == S.REAR, indent)
@@ -1717,7 +1727,7 @@ func physical_options(m: Mech) -> Array:
 			continue
 		for arm in ["LA", "RA"]:
 			out.append(_punch_option(m, t, arm))
-			if m.zone_has_intact(arm, "hatchet"):
+			if m.axe_in(arm) != "":
 				out.append(_hatchet_option(m, t, arm))
 		out.append(_kick_option(m, t))
 		out.append(_push_option(m, t))
@@ -1752,7 +1762,7 @@ func physical_blocked(m: Mech) -> Array:
 		else:
 			for arm in ["LA", "RA"]:
 				opts.append(_punch_option(m, t, arm))
-				if m.zone_has_intact(arm, "hatchet"):
+				if m.axe_in(arm) != "":
 					opts.append(_hatchet_option(m, t, arm))
 			opts.append(_kick_option(m, t))
 			opts.append(_push_option(m, t))
@@ -1834,14 +1844,17 @@ func _hatchet_option(m: Mech, t: Mech, arm: String) -> Dictionary:
 		return r
 	if not m.zone_has_intact(arm, "hand") or not m.zone_has_intact(arm, "lower_arm"):
 		return _phys_result(key, "hatchet", arm, t, [], 0, "", "Unterarm oder Hand zerstört")
-	var parts := _phys_base(m, t, Defs.HATCHET_MOD, "Beil")
-	parts[0][0] = "Beil: Pilot"
+	var axe := m.axe_in(arm)
+	var title: String = Defs.COMPONENTS[axe].name
+	var parts := _phys_base(m, t, Defs.HATCHET_MOD, title)
+	parts[0][0] = title + ": Pilot"
 	if m.zone_comp_destroyed(arm, "upper_arm"):
 		parts.append(["Oberarm zerstört", Defs.PHYS_ACTUATOR_MOD])
-	var dmg := ceili(m.tonnage / 5.0)
+	var dmg := Defs.axe_damage(axe, m.tonnage)
 	if t.vehicle:
 		dmg *= Defs.VEHICLE_MELEE_FACTOR
 	var h := _phys_result(key, "hatchet", arm, t, parts, dmg, r["table"])
+	h["axe"] = title
 	h["twhy"] = r.get("twhy", "")
 	return h
 
@@ -2035,7 +2048,7 @@ func _resolve_physical() -> void:
 			continue
 		var roll := _roll()
 		var hit := Defs.success(roll, d["tn"])
-		_log("%s → %s: %s, Zielwert %d, Wurf %s – %s" % [a.label, t.label, names[d["kind"]], d["tn"], Defs.roll_text(roll),
+		_log("%s → %s: %s, Zielwert %d, Wurf %s – %s" % [a.label, t.label, d.get("axe", names[d["kind"]]), d["tn"], Defs.roll_text(roll),
 			"TREFFER" if hit else "daneben"])
 		if not hit and a.fx.get("reroll", false):
 			a.fx.erase("reroll")
@@ -3354,6 +3367,8 @@ func _process_events(m: Mech) -> void:
 	m.events.clear()
 	for e in evs:
 		match e["type"]:
+			"transfer":
+				_log("    %s: %d Schaden weiter an %s%s." % [m.label, e.amount, Defs.ZONE_NAMES[e.zone], " (Heck)" if e.rear else ""])
 			"head_hit":
 				_pilot_hit(m, 1, "Kopftreffer")
 			"crit":
@@ -3421,7 +3436,7 @@ func _weapon_list(a: Mech) -> Array:
 			dmg = Defs.cluster_avg(wd["missiles"]) * wd["damage"]
 		if wd.has("infantry"):
 			dmg = Defs.inf_damage(wd["infantry"], roundi(a.troopers() * Defs.cluster_avg(20) / 20.0))
-		out.append([w["arc"], wid, a.weapon_damage_mod(w["zone"]), dmg, wd["heat"], wd["range"], wd.get("min", 0)])
+		out.append([w["arc"], wid, a.weapon_damage_mod(w["zone"]) - int(wd.get("accuracy", 0)), dmg, wd["heat"], wd["range"], wd.get("min", 0)])
 	return out
 
 
@@ -3558,7 +3573,7 @@ func ai_best_move(m: Mech, in_weight := 0.5, pull := 0.0) -> Dictionary:
 						var em: Mech = e
 						var v := _quick_expected(m, em, p, tf, em.pos, a_mod, foe_tmm[e], los_cache[Vector3i(p.x, p.y, em.uid)][0],
 							budget_base - mh, my_wl)
-						if HexMap.attack_side(em.pos, em.torso_facing(), p) == S.REAR:
+						if HexMap.attack_side(em.pos, em.facing, p) == S.REAR:
 							v *= 1.3
 						val = maxf(val, v)
 					out_cache[ck] = val

@@ -180,11 +180,12 @@ static func in_arc(from: Vector2i, facing: int, to: Vector2i, arc: String) -> bo
 	return false
 
 
-## Von welcher Seite trifft ein Angriff aus attacker_pos das Ziel (Ausrichtung des Ziel-Torsos)?
+## Von welcher Seite trifft ein Angriff aus attacker_pos das Ziel (Grundausrichtung des Ziels)?
 static func attack_side(target_pos: Vector2i, target_facing: int, attacker_pos: Vector2i) -> int:
 	if target_pos == attacker_pos:
 		return Side.FRONT
-	var fa := rel_angle(target_pos, target_facing, attacker_pos)
+	# Grenzlinien bei 150° und 210° gehören unabhängig von Rundungsfehlern zur Seite.
+	var fa := snappedf(rel_angle(target_pos, target_facing, attacker_pos), 0.001)
 	if fa > 90.0 and fa <= 150.0:
 		return Side.RIGHT
 	if fa > 150.0 and fa < 210.0:

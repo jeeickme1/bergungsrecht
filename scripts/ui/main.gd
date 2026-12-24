@@ -1254,12 +1254,33 @@ func _show_details(m: Mech, psr_base := -1) -> void:
 	vb.add_child(t)
 	var rt := RichTextLabel.new()
 	_rich_setup(rt, 17)
-	rt.custom_minimum_size = Vector2(628, 0)
 	rt.text = details_bbcode(m, psr_base)
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(628, 900)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.add_child(rt)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(content)
+	if not m.vehicle:
+		var view := MechView.new()
+		view.name = "DamageDiagram"
+		view.mech = m
+		view.detailed = true
+		view.custom_minimum_size.y = 444
+		content.add_child(view)
+		var summary := _label("Zone antippen · Panzerung | Struktur · Heck rechts", 18)
+		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		summary.add_theme_color_override("font_color", COL_INFO)
+		content.add_child(summary)
+		view.zone_tapped.connect(func(z):
+			view.highlight = [z]
+			view.queue_redraw()
+			var d: Dictionary = m.zones[z]
+			summary.text = "%s · Panzerung %d/%d · Struktur %d/%d" % [Defs.ZONE_NAMES[z], d.armor, d.armor_max, d.structure, d.structure_max]
+			if z in Defs.REAR_ZONES:
+				summary.text += " · Heck %d/%d" % [d.rear, d.rear_max])
+	content.add_child(rt)
 	vb.add_child(sc)
 	_ok_button(vb)
 
@@ -1640,6 +1661,8 @@ func _build_weapon_controls(s: Mech) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var where: String = o["zone"] + ("↩" if o["rear"] else "")
 		var status: String = "W20 %s · %s" % [Defs.need_text(r["tn"]), Defs.chance_text(r["tn"])] if r["ok"] else r["why"]
+		if Arsenal.BONUSES.has(o.id):
+			status += " · " + Arsenal.bonus(o.id)
 		if other:
 			var ot := combat.unit(assign[key])
 			status = "→ %s" % (_unit_tag(ot) if ot else "?")
