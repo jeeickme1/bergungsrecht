@@ -139,11 +139,11 @@ const START_TONS := [40, 45]
 const START_OFFERS := 3
 ## Ausgleich für einen 40-t-Startmech (seit 2.1.0): Geld oder Material
 const START_COMP_MONEY := 10000
-const START_COMP_SPARES := 4
-const START_COMP_ARMOR := 16
+const START_COMP_SPARES := 3
+const START_CREDIT := 5000
 const START_COMP := {
 	"geld": {"name": "Maras Notgroschen", "text": "+₡ 10.000"},
-	"material": {"name": "Maras Werkzeugkiste", "text": "+4 Ersatzteile und 1 t Munition je Waffentyp"},
+	"material": {"name": "Maras Werkzeugkiste", "text": "+3 Ersatzteile und 5.000 ₡ Guthaben für Panzerung, Struktur oder passende Munition"},
 }
 ## Symbol für ein Bergungsteil (seit 1.4.2)
 const PICK := "◆"
@@ -151,13 +151,13 @@ const PICK := "◆"
 const START_SUPPLIES := {"armor": 40, "structure": 10, "spares": 6, "ammo_tons": 1.0}
 const ORIGIN_ORDER := ["techniker", "adel", "bauer", "miliz"]
 const ORIGINS := {
-	"techniker": {"name": "Maras Techniker", "bonus": "+3 Ersatzteile",
+	"techniker": {"name": "Maras Techniker", "bonus": "+3 Ersatzteile und 8 Panzerpunkte",
 		"text": "Waisenkind vom Raumhafen. Mara hat dich aufgenommen, seitdem wartest du ihren alten {mech}.",
 		"intro": "Du bist Techniker im Voss-Wachdienst, einer Truppe mit genau einem Mech: Maras altem {mech}, den du seit Jahren wartest."},
 	"adel": {"name": "Spross eines verarmten Adelshauses", "bonus": "+₡ 10.000 aus dem Familienschmuck",
 		"text": "Deiner Familie blieb nur ein alter {mech}. Ihr habt ihn dem Voss-Wachdienst überlassen, damit Mara dich darauf ausbildet.",
 		"intro": "Deine Familie hat dem Voss-Wachdienst ihren letzten {mech} überlassen. Mara fährt ihn und bildet dich darauf aus."},
-	"bauer": {"name": "Agro-Mech-Fahrer von den Feldern", "bonus": "+16 Punkte Panzerungsschrott",
+	"bauer": {"name": "Agro-Mech-Fahrer von den Feldern", "bonus": "+16 Panzerpunkte und 5 Strukturteile",
 		"text": "Du hast schon als Kind Erntemechs gesteuert. Der Wachdienst kaufte der Miliz einen ausgemusterten {mech} ab, du hältst ihn am Laufen.",
 		"intro": "Du bist Fahrer und Schrauber im Voss-Wachdienst. Mara fährt einen ausgemusterten {mech} der Planetenmiliz, den du am Laufen hältst."},
 	"miliz": {"name": "Deserteur der Planetenmiliz", "bonus": "Start mit 2 XP",
@@ -414,13 +414,13 @@ func new_game(seed_value := -1, config: Dictionary = {}) -> void:
 ## b: Meta.bonuses() – Stufen je Freischaltung und wartende Legenden-XP
 func apply_meta(b: Dictionary) -> void:
 	meta_bon = b.duplicate()
+	storage_tons += 10.0 * int(b.get("lager", 0))
 	var v := int(b.get("vorrat", 0))
 	if v > 0:
-		armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + 10 * v
-		structure_scrap += 3 * v
+		add_scrap("armor", 10 * v)
+		add_scrap("structure", 3 * v)
 		spares += v
 	_book(10000 * int(b.get("geld", 0)), "Ehrenbaum")
-	storage_tons += 10.0 * int(b.get("lager", 0))
 	if int(b.get("angebot", 0)) > 0:
 		start_offers = make_start_offers(rng.seed, int(cfg["start_mech"]), 1)
 	var lx := int(b.get("legend_xp", 0))
@@ -537,26 +537,30 @@ func choose_start_mech(mech_id: String, comp := "") -> void:
 	if start_needs_comp(mech_id):
 		if comp == "material":
 			spares += START_COMP_SPARES
-			var types := ammo_types_needed()
-			for t in types:
-				add_ammo(t, int(AMMO_TYPES[t][1]))
-			if types.is_empty():
-				armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + START_COMP_ARMOR
+			flags.material_credit = START_CREDIT
 		else:
 			_book(START_COMP_MONEY, "Startausgleich")
 	_set_start_note()
 	save()
 
 
-## Text des Ausgleichs für diesen Mech (Material ohne Munitionswaffen: Panzerungsschrott)
-func start_comp_text(mech_id: String, comp: String) -> String:
-	if comp == "material":
-		var m := Mech.create(mech_id)
-		for w in m.weapons():
-			if Defs.WEAPONS[w["id"]].get("ammo", false):
-				return START_COMP["material"]["text"]
-		return "+4 Ersatzteile und 16 Punkte Panzerungsschrott"
-	return START_COMP["geld"]["text"]
+func start_comp_text(_mech_id: String, comp: String) -> String:
+	return START_COMP[comp].text
+
+
+func material_credit() -> int:
+	return int(flags.get("material_credit", 0))
+
+
+func material_price(price: int, eligible := true) -> int:
+	return maxi(0, price - material_credit()) if eligible else price
+
+
+func pay_material(price: int, eligible := true) -> void:
+	var cash := material_price(price, eligible)
+	if price > cash:
+		flags.material_credit = material_credit() - (price - cash)
+	_book(-cash, "Material")
 
 
 ## Herkunftstext mit dem Namen von Maras Mech
@@ -584,9 +588,13 @@ func origin_order() -> Array:
 func apply_origin(origin_id: String, training_id: String) -> void:
 	origin = origin_id
 	match origin_id:
-		"techniker": spares += 3
+		"techniker":
+			spares += 3
+			add_scrap("armor", 8)
 		"adel": _book(10000, "Herkunft")
-		"bauer": armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + 16
+		"bauer":
+			add_scrap("armor", 16)
+			add_scrap("structure", 5)
 		"miliz": add_xp(2)
 		"soeldner": pilots[0]["tactics"] = int(pilots[0].get("tactics", 0)) + 1
 		"garde": staff["tech"] = int(staff.get("tech", 0)) + 1
@@ -594,10 +602,10 @@ func apply_origin(origin_id: String, training_id: String) -> void:
 		# Seit 3.12.0 relativ, damit der Ehrenknoten „Veteran“ erhalten bleibt
 		"zielen": pilots[0]["gunnery"] = int(pilots[0]["gunnery"]) - 1
 		"steuern": pilots[0]["piloting"] = int(pilots[0]["piloting"]) - 1
-		"taktik": pilots[0]["tactics"] = int(pilots[0].get("tactics", 0)) + 1
+		"taktik": pilots[0]["tactics"] = mini(TACTICS_MAX, int(pilots[0].get("tactics", 0)) + 1)
 		"schrauben":
 			spares += 3
-			structure_scrap += 10
+			add_scrap("structure", 10)
 	_set_start_note()
 	save()
 
@@ -612,13 +620,34 @@ func pilot_text() -> String:
 	return "Schütze %d, Steuern %d, Taktik %d · Verletzungen %d/6 · %d XP" % [p["gunnery"], p["piloting"], int(p.get("tactics", 0)), p["injuries"], p["xp"]]
 
 
-## Vorteil einer Ausbildung als Text, passend zu den Startwerten der Einstellungen
-func training_bonus(id: String) -> String:
+## Dieselbe Vergabe wie im Spiel, ohne Spielstand, Konto oder Zufallsfolge anzutasten.
+func origin_bonus(id: String) -> String:
+	if id == "garde":
+		var pay := 0 if meta_bon.get("techniker", 0) > 0 else roundi(STAFF.tech.wage * float(cfg.wages) / 500.0) * 500
+		return "Ein Techniker · %s Lohn je Abrechnung" % money(pay)
+	if id == "bauer":
+		var armor := mini(16, floori(storage_free() * ARMOR_PER_TON + 0.001))
+		var structure := mini(5, floori((storage_free() - float(armor) / ARMOR_PER_TON) * STRUCTURE_PER_TON + 0.001))
+		return "+%d Panzerpunkte und %d Strukturteile" % [armor, structure]
+	if id == "techniker":
+		return "+3 Ersatzteile und %d Panzerpunkte" % mini(8, floori(storage_free() * ARMOR_PER_TON + 0.001))
+	return ORIGINS[id].bonus
+
+
+func training_bonus(id: String, background := "") -> String:
+	var p: Dictionary = pilots[0]
 	match id:
-		"zielen": return "Schütze %d statt %d" % [int(cfg["gunnery"]) - 1, int(cfg["gunnery"])]
-		"steuern": return "Steuern %d statt %d" % [int(cfg["piloting"]) - 1, int(cfg["piloting"])]
-		"taktik": return "Taktik %d statt %d: +1 auf jede Zahl deiner Aktionskarten" % [int(cfg["tactics"]) + 1, int(cfg["tactics"])]
-	return TRAININGS[id]["bonus"]
+		"zielen": return "Schütze %d → %d" % [p.gunnery, p.gunnery - 1]
+		"steuern": return "Steuern %d → %d" % [p.piloting, p.piloting - 1]
+		"taktik":
+			var before := int(p.tactics) + int(background == "soeldner")
+			if before >= TACTICS_MAX:
+				return "Taktik %d · Höchstwert erreicht" % before
+			return "Taktik %d → %d · +1 auf jede Kartenzahl" % [before, before + 1]
+		"schrauben":
+			var space := storage_free() - float({"bauer": 1.5, "techniker": 0.5}.get(background, 0.0))
+			return "+3 Ersatzteile und %d Strukturteile" % clampi(floori(space * STRUCTURE_PER_TON + 0.001), 0, 10)
+	return TRAININGS[id].bonus
 
 
 ## Wie viele Verbesserungen ein Wert schon hat (gegenüber dem Start)
@@ -1415,7 +1444,7 @@ func _enemies_for(row: int, elite: bool, env := "normal", leader := {}, transpor
 			if x < p_inf + p_vtol:
 				out.append(_pick_special(part, lvl, Defs.VTOL_CHOICES))
 				continue
-		out.append(_pick_enemy(part, lvl, max_t, kinds[i]))
+		out.append(_pick_enemy(part, lvl, max_t, kinds[i], row))
 	if not leader.is_empty():
 		out.push_front(leader)
 		_trim_escort(out, budget)
@@ -1477,7 +1506,7 @@ func _random_env(row: int) -> String:
 
 
 ## Ein Gegner mit etwa dieser Kampfkraft: passender Mech, Rest über Vorschaden (höchstens 50 %)
-func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Dictionary:
+func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false, row := -1) -> Dictionary:
 	var f := unit_strength(1.0, 1.0, PILOT[lvl][1]) * (VEHICLE_FACTOR if vehicle else 1.0)
 	var want := target / f
 	var cands: Array = []
@@ -1504,6 +1533,8 @@ func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Di
 	var id: String = cands[rng.randi_range(0, cands.size() - 1)] if not cands.is_empty() else best
 	var tons: float = Defs.MECHS[id]["tonnage"]
 	var pd := float(cfg["predamage"])
+	if act == 1 and row >= 6 and row < BOSS_ROW and cfg.late_damage:
+		pd = minf(pd, 0.2)
 	var dmg := clampf(1.0 - want / tons, 0.0, pd)
 	if dmg > 0.0:
 		dmg = clampf(dmg + rng.randf_range(-0.05, 0.05), 0.0, pd)
@@ -1538,7 +1569,7 @@ func _fill_enemies(n: Dictionary) -> void:
 				"hold":
 					# Stellung halten: ein Gegner mehr, die zweite Hälfte kommt später (siehe prepare_fight)
 					var extra: float = lance_strength(true) * ROW_BUDGET[r] * float(cfg["enemy"]) * 0.35
-					n["enemies"].append(_pick_enemy(maxf(10.0, extra), "green", max_tons(r), rng.randf() < float(cfg["vehicles"])))
+					n["enemies"].append(_pick_enemy(maxf(10.0, extra), "green", max_tons(r), rng.randf() < float(cfg["vehicles"]), r))
 				"assassinate":
 					# Attentat: der schwerste Mech ist das Ziel und hat einen besseren Piloten
 					var best := -1
@@ -3905,14 +3936,21 @@ func add_ammo(type: String, units: int) -> int:
 	return fit
 
 
-## Munition je Tonne kaufen (Werkstatt, Schwarzmarkt, Händler)
+func uses_ammo(type: String) -> bool:
+	for state in hangar:
+		for w in Mech.from_state(state).weapons():
+			if Defs.WEAPONS[w.id].get("ammo", false) and ammo_type(w.id) == type:
+				return true
+	return false
+
+
 func buy_ammo_type(type: String) -> String:
 	var price: int = AMMO_TYPES[type][2]
-	if credits < price:
+	if credits < material_price(price, uses_ammo(type)):
 		return "Zu teuer."
 	if storage_free() < 1.0 - 0.001:
 		return "Kein Platz im Lager."
-	_book(-price, "Material")
+	pay_material(price, uses_ammo(type))
 	add_ammo(type, AMMO_TYPES[type][1])
 	save()
 	return "1 t %s gekauft für %s." % [AMMO_TYPES[type][0], money(price)]
@@ -4248,7 +4286,7 @@ func _act2_reinforcement() -> void:
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([rng.seed, "verstaerkung"])
-	var pool: Array = Defs.MECH_CHOICES.filter(func(id): return not Defs.MECHS[id].get("clan", false) \
+	var pool: Array = Defs.MECH_CHOICES.filter(func(id): return era_available(id) and not Defs.MECHS[id].get("clan", false) \
 		and int(Defs.MECHS[id]["tonnage"]) >= REINFORCE_TONS[0] \
 		and int(Defs.MECHS[id]["tonnage"]) <= REINFORCE_TONS[1])
 	var id: String = pool[r.randi_range(0, pool.size() - 1)]
@@ -4279,6 +4317,8 @@ func boss_title() -> String:
 func era_available(id: String) -> bool:
 	if Defs.MECHS[id].get("clan", false):
 		return act == 3 and home.get("invasion", false) and int(home.get("year", 3050)) >= 3050
+	if Defs.MECHS[id].has("year"):
+		return act == 3 and int(home.get("year", 3030)) >= Defs.MECHS[id].year
 	return act >= int(Defs.MECHS[id].get("first_act", 1))
 
 
@@ -5177,12 +5217,12 @@ func buy_spares() -> String:
 
 func buy_scrap(kind: String) -> String:
 	var pack: Array = SCRAP_PACK[kind]
-	if credits < pack[1]:
+	if credits < material_price(pack[1]):
 		return "Zu teuer."
 	var per := ARMOR_PER_TON if kind == "armor" else STRUCTURE_PER_TON
 	if storage_free() * per < pack[0] - 0.001:
 		return "Kein Platz im Lager."
-	_book(-pack[1], "Material")
+	pay_material(pack[1])
 	add_scrap(kind, pack[0])
 	save()
 	return "%d %s gekauft." % [pack[0], "Punkte Panzerungsschrott" if kind == "armor" else "Punkte Strukturteile"]

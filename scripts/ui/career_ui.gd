@@ -52,6 +52,11 @@ const AMMO_ICON := {"lrm": "w_lrm", "srm": "w_srm", "ac2": "w_ac", "ac5": "w_ac"
 const STAFF_ICON := {"tech": "ui_tech", "medic": "ui_medic"}
 const TYPE_TITLE := {"start": "ÜBERFALL", "contract": "KONTRAKT", "elite": "ELITE-KONTRAKT", "boss": "BOSS", "random": "HINTERHALT", "event": "HINTERHALT"}
 var _preview_id := ""
+var _path_scroll: ScrollContainer
+var _path_y := -1
+var _hangar_y := 0
+var _at_dealer := false
+var _dealer_y := 0
 var _workshop_tab := 0
 var _msg := ""
 var _repair_zone := ""
@@ -89,7 +94,7 @@ func new_game() -> void:
 
 
 ## Seit 2.0.0: Voreinstellung wählen (Leicht, Normal, Hart, Eigene), bei „Eigene“ jeden Wert einzeln
-func show_setup(cfg: Dictionary, preset: String) -> void:
+func show_setup(cfg: Dictionary, preset: String, scroll_y := 0) -> void:
 	ui.tutorial.step("career_new")
 	var root: VBoxContainer = ui._menu_page(40)
 	_page_title(root, "NEUE KARRIERE")
@@ -105,6 +110,28 @@ func show_setup(cfg: Dictionary, preset: String) -> void:
 			ui._style_button(b, Color("584c30"), COL_ACCENT, 3)
 	root.add_child(_text(CareerConfig.PRESET_TEXT[preset]))
 	var sc := _scroll(root)
+	var scroll := sc.get_parent() as ScrollContainer
+	scroll.set_deferred("scroll_vertical", scroll_y)
+	var areas: Dictionary = ui._section(sc, "SCHWIERIGKEIT", COL_INFO)
+	var effective := CareerConfig.preset_of(cfg)
+	areas.name.text = "Ehre ×" + str(Meta.PRESET_FACTOR[effective]).replace(".", ",")
+	for area in CareerConfig.AREAS:
+		var line := HBoxContainer.new()
+		areas.body.add_child(line)
+		var heading := _label(area, 18)
+		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(heading)
+		var active := CareerConfig.area_level(cfg, area)
+		for level in ["leicht", "normal", "hart"]:
+			var b := _small(line, CareerConfig.PRESET_NAMES[level], func():
+				show_setup(CareerConfig.apply_area(cfg, area, level), "eigene", scroll.scroll_vertical))
+			b.name = area + "_" + level
+			b.custom_minimum_size = Vector2(114, 54)
+			if level == active:
+				ui._style_button(b, Color("2d5947"), Color("62ca95"), 2)
+		if active == "eigene":
+			heading.text += " · Eigene"
 	var group := ""
 	var body: VBoxContainer = null
 	for it in CareerConfig.ITEMS:
@@ -128,7 +155,7 @@ func show_setup(cfg: Dictionary, preset: String) -> void:
 			var b := _small(line, "ändern" if dir == 0 else ("−" if dir < 0 else "+"), func():
 				var c2 := cfg.duplicate()
 				CareerConfig.step(c2, key, dir)
-				show_setup(c2, "eigene"))
+				show_setup(c2, "eigene", scroll.scroll_vertical))
 			b.custom_minimum_size = Vector2(96 if dir == 0 else 56, 48)
 	_button(root, "Karriere starten · %s" % CareerConfig.PRESET_NAMES[CareerConfig.preset_of(cfg)], true, func(): _start_career(cfg))
 	_button(root, "‹ Hauptmenü", false, func(): ui._show_title())
@@ -253,14 +280,14 @@ func show_origin(origin_id := "") -> void:
 	if origin_id == "":
 		for id in career.origin_order():
 			var o: Dictionary = Career.ORIGINS[id]
-			var b := _small(sc, "%s\n%s\nVorteil: %s" % [o["name"], career.origin_text(id, "text"), o["bonus"]], func(): show_origin(id))
+			var b := _small(sc, "%s\n%s\nVorteil: %s" % [o["name"], career.origin_text(id, "text"), career.origin_bonus(id)], func(): show_origin(id))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.custom_minimum_size = Vector2(0, 110)
 	else:
 		for id in Career.TRAINING_ORDER:
 			var t: Dictionary = Career.TRAININGS[id]
-			var b := _small(sc, "%s\n%s\n%s" % [t["name"], t["text"], career.training_bonus(id)], func():
+			var b := _small(sc, "%s\n%s\n%s" % [t["name"], t["text"], career.training_bonus(id, origin_id)], func():
 				career.apply_origin(origin_id, id)
 				# Seit 3.5.0: Wunschkarte aus der Ehrenhalle
 				var wish := career.wish_offer()
@@ -274,6 +301,7 @@ func show_origin(origin_id := "") -> void:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.custom_minimum_size = Vector2(0, 96)
+			b.disabled = id == "taktik" and career.pilots[0].tactics + int(origin_id == "soeldner") >= Career.TACTICS_MAX
 		_button(root, "‹ Zurück", false, func(): show_origin())
 
 
@@ -297,6 +325,9 @@ func continue_game() -> void:
 		career.save()
 	RunLog.line(career.log_state())
 	var res := career.resume()
+	if res.get("kind", "") == "finish" and career.current().has("salvage_pending"):
+		show_salvage(career.current().salvage_pending, [])
+		return
 	if res.is_empty():
 		show_path()
 	else:
@@ -343,6 +374,7 @@ func show_prologue(page: int) -> void:
 # =====================================================================
 
 func show_path() -> void:
+	_at_dealer = false
 	if career.game_over != "":
 		show_game_over()
 		return
@@ -364,6 +396,10 @@ func show_path() -> void:
 	root.add_child(_header())
 	# Seit 1.4.0: der Akt ist länger als der Bildschirm, der Pfad scrollt
 	var psc := ScrollContainer.new()
+	psc.name = "CampaignScroll"
+	_path_scroll = psc
+	var restore_y := _path_y
+	_path_y = -1
 	psc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	psc.custom_minimum_size = Vector2(0, 420)
 	psc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -411,7 +447,8 @@ func show_path() -> void:
 	var cur_row: int = int(first["row"])
 	(func():
 		await ui.get_tree().process_frame
-		psc.scroll_vertical = int(pv.row_y(cur_row) - psc.size.y * 0.6)).call()
+		if is_instance_valid(psc):
+			psc.scroll_vertical = restore_y if restore_y >= 0 else int(pv.row_y(cur_row) - psc.size.y * 0.6)).call()
 	if _msg != "":
 		var m := _msg
 		_msg = ""
@@ -419,9 +456,38 @@ func show_path() -> void:
 
 
 func _header() -> Control:
-	var sec: Dictionary = ui._section(null, "AKT %d · %s" % [career.act, career.world_name()] + (" · " + career.unit_name.to_upper() if career.unit_name != "" and career.act != 3 else ""), COL_ACCENT)
-	sec["name"].text = Career.money(career.credits)
-	var body: VBoxContainer = sec["body"]
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", ui._panel_style(Color("28281f"), COL_ACCENT))
+	var body := VBoxContainer.new()
+	panel.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	var menu := _small(row, "⚙", func(): ui._show_title())
+	menu.name = "CareerMenu"
+	menu.tooltip_text = "Hauptmenü"
+	menu.custom_minimum_size = Vector2(60, 56)
+	menu.add_theme_font_size_override("font_size", 28)
+	var title := _label("AKT %d · %s" % [career.act, career.world_name()] + (" · " + career.unit_name.to_upper() if career.unit_name != "" else ""), 19)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color", COL_ACCENT)
+	row.add_child(title)
+	var balance := _label(Career.money(career.credits), 20)
+	balance.add_theme_color_override("font_color", COL_ACCENT)
+	row.add_child(balance)
+	var stock := HBoxContainer.new()
+	body.add_child(stock)
+	for entry in [["armor", "Panzerung", career.armor_scrap_total()], ["spares", "Ersatzteile", career.spares], ["struct", "Struktur", career.structure_scrap]]:
+		var icon := TextureRect.new()
+		icon.texture = load("res://assets/icons/ui_" + entry[0] + ".svg")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(28, 28)
+		stock.add_child(icon)
+		var count := _label("%s  %d" % [entry[1], entry[2]], 17)
+		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stock.add_child(count)
 	var r := career.rate() + career.wages()
 	var due := career.rate_due_in()
 	var debt_l := _label("Schulden %s · Rate %s%s fällig in %d %s" % [Career.money(career.debt), Career.money(r),
@@ -439,17 +505,11 @@ func _header() -> Control:
 		debt_l.add_theme_color_override("font_color", COL_WARN)
 		debt_l.text += "\n⚠ Für die nächste Abrechnung fehlen noch %s." % Career.money(r - career.credits)
 	body.add_child(debt_l)
-	var m := career.active_mech()
-	var ml := _label("%s · %d %% heil · %s" % [m.name, int(m.condition() * 100), career.pilot_text()], 16)
-	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ml.add_theme_color_override("font_color", COL_DIM)
-	body.add_child(ml)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	body.add_child(grid)
-	_small(grid, "Mech", func(): show_mech(career.active))
 	var xp := 0
 	for p in career.pilots:
 		xp += int(p["xp"])
@@ -463,7 +523,11 @@ func _header() -> Control:
 		h_txt += "\n%d Reparatur%s offen" % [open, "" if open == 1 else "en"]
 	if not career.jobs.is_empty():
 		h_txt += ("\n" if open == 0 else " · ") + "%d %s" % [career.jobs.size(), "Auftrag" if career.jobs.size() == 1 else "Aufträge"]
-	var hb := _small(grid, h_txt, func(): show_hangar())
+	var hb := _small(grid, h_txt, func():
+		_hangar_y = 0
+		show_hangar())
+	hb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if open > 0 or not career.jobs.is_empty():
 		hb.custom_minimum_size = Vector2(0, 64)
 	_small(grid, "Lager %s/%s t" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons)], func(): show_storage())
@@ -476,15 +540,13 @@ func _header() -> Control:
 			ui._show_text("Ruf", lines, false))
 	else:
 		_small(grid, "Sondertilgung", func(): show_payment())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	body.add_child(row)
-	# Seit 3.12.0: Umbau jederzeit (unterwegs mit Lagerteilen und leeren Munitionsfächern)
-	var ub := _small(row, "Umbau", func(): _pick_refit())
-	ub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var menu := _small(row, "‹ Menü", func(): ui._show_title())
-	menu.custom_minimum_size = Vector2(110, 50)
-	return sec["panel"]
+	_small(grid, "Schwierigkeit", func():
+		var lines := ["Ehre ×" + str(Meta.PRESET_FACTOR[career.flags.get("preset", "normal")]).replace(".", ",")]
+		for area in CareerConfig.AREAS:
+			lines.append(area + " · " + CareerConfig.PRESET_NAMES[CareerConfig.area_level(career.cfg, area)])
+		lines.append(CareerConfig.summary(career.cfg))
+		ui._show_text("Schwierigkeit", lines, false))
+	return panel
 
 
 # =====================================================================
@@ -888,6 +950,8 @@ func _supply_panel(parent: VBoxContainer, again: Callable, upgrade := true) -> v
 	_sec_info(sec, "Lager und Munition", "Munition kaufst du tonnenweise in den Vorrat, je Typ (alle LSR, alle KSR, AK je Kaliber, MG). Jede Tonne braucht 1 t Platz im Lager.\n\nNachladen (↻) füllt die Munitionsfächer eines Mechs aus dem Vorrat. Das kostet nichts und geht auch unterwegs im Reparatur-Bildschirm. Die Zahl zeigt Schuss im Vorrat / fehlende Schuss.")
 	var body: VBoxContainer = sec["body"]
 	body.add_child(_text("Vorrat: %s" % career.ammo_text()))
+	if career.material_credit() > 0:
+		body.add_child(_text("Materialguthaben %s · Preise nach Abzug" % Career.money(career.material_credit())))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
@@ -895,9 +959,9 @@ func _supply_panel(parent: VBoxContainer, again: Callable, upgrade := true) -> v
 	body.add_child(grid)
 	for t in career.ammo_types_needed():
 		var d: Array = Career.AMMO_TYPES[t]
-		_act(grid, AMMO_ICON.get(t, "ui_crate"), "%s ×%d · %s" % [str(d[0]).split("-")[0], d[1], Career.money(d[2])], func():
+		_act(grid, AMMO_ICON.get(t, "ui_crate"), "%s ×%d · %s" % [str(d[0]).split("-")[0], d[1], Career.money(career.material_price(d[2], career.uses_ammo(t)))], func():
 			_msg = career.buy_ammo_type(t)
-			again.call(), "", "", career.credits < int(d[2]) or career.storage_free() < 0.999)
+			again.call(), "", "", career.credits < career.material_price(d[2], career.uses_ammo(t)) or career.storage_free() < 0.999)
 	for i in career.hangar.size():
 		var pv := career.reload_preview(i)
 		if pv[1] <= 0:
@@ -1471,9 +1535,9 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 			again.call(), "", "", career.credits < Career.PRICE_SPARES)
 		for kind in ["armor", "structure"]:
 			var pack: Array = Career.SCRAP_PACK[kind]
-			_act(sp["body"], "ui_armor" if kind == "armor" else "ui_struct", "%d P %s · %s" % [pack[0], "Panzerungsschrott" if kind == "armor" else "Strukturteile", Career.money(pack[1])], func():
+			_act(sp["body"], "ui_armor" if kind == "armor" else "ui_struct", "%d P %s · %s" % [pack[0], "Panzerungsschrott" if kind == "armor" else "Strukturteile", Career.money(career.material_price(pack[1]))], func():
 				_msg = career.buy_scrap(kind)
-				again.call(), "", "", career.credits < int(pack[1]))
+				again.call(), "", "", career.credits < career.material_price(pack[1]) or career.storage_free() < 0.999)
 	var melee: Dictionary = ui._section(sc, "NAHKAMPFWAFFEN", COL_INFO)
 	for id in Defs.AXES:
 		var why := career.hatchet_purchase_blocked(id)
@@ -1530,6 +1594,8 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 
 func after_fight(c: Combat) -> void:
 	var out := career.after_fight(c)
+	if out.won and career.game_over == "":
+		career.current().salvage_pending = out
 	career.save()
 	if out.get("retreat", false):
 		show_retreat(out)
@@ -1543,15 +1609,12 @@ func after_fight(c: Combat) -> void:
 func show_retreat(out: Dictionary) -> void:
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "RÜCKZUG")
-	root.add_child(_text("Du brichst den Kampf ab und schlägst dich zurück zum Tieflader durch. Die Gegner lassen dich ziehen."))
+	var sc := _scroll(root)
 	for l in out["lines"]:
-		root.add_child(_text(l))
+		sc.add_child(_text(l))
 	for e in career.lance():
-		root.add_child(_text("%s: %s" % [career.pilots[e[0]]["name"], career.mech_line(e[1])]))
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(sp)
-	_button(root, "Weiter", true, func(): finish())
+		sc.add_child(_text("%s: %s" % [career.pilots[e[0]]["name"], career.mech_line(e[1])]))
+	_button(root, "Weiter", true, func(): finish()).name = "AfterRetreat"
 
 
 func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
@@ -1627,6 +1690,7 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 		if out.get("taken", false):
 			return
 		out.taken = true
+		career.current().erase("salvage_pending")
 		var lines := career.take_salvage(items, picks, out.get("bonus_count", 0), out.get("bonus_seed", 0))
 		for line in lines:
 			RunLog.line("Bergung · " + str(line))
@@ -1642,7 +1706,7 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 		if lines.is_empty():
 			after.call()
 		else:
-			_info_page("BERGUNG", lines, after))
+			_info_page("BERGUNG", lines, after)).name = "TakeSalvage"
 
 
 func show_card_choice(offer: Array, then: Callable) -> void:
@@ -1663,11 +1727,84 @@ func show_card_choice(offer: Array, then: Callable) -> void:
 		then.call())
 
 
+func _trade_offer() -> void:
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "NACH DEM GEFECHT")
+	root.add_child(_money_line())
+	var sc := _scroll(root)
+	var sec: Dictionary = ui._section(sc, "NACHSCHUB", COL_ACCENT)
+	sec.body.add_child(_text("Ein Händler bietet vor dem Aufbruch Munition, Material und Standardausrüstung an. Der Besuch kostet keine Station."))
+	sec.body.add_child(_text(career.scrap_text() + "\n" + career.ammo_text()))
+	if career.rate_due_in() == 1:
+		var due := (HomeBase.upkeep(career) if career.act == 3 else career.rate()) + career.wages()
+		sec.body.add_child(_text("Bei der nächsten Abrechnung fällig · " + Career.money(due)))
+	_button(root, "Händler", true, func():
+		_dealer_y = 0
+		_show_dealer()).name = "VisitDealer"
+	_button(root, "Weiter", false, _leave_dealer).name = "SkipDealer"
+
+
+func _show_dealer() -> void:
+	var d := FieldDealer.open(career)
+	if d.is_empty() or d.closed:
+		return
+	_at_dealer = true
+	var root: VBoxContainer = ui._menu_page(28)
+	_page_title(root, "FELDHÄNDLER")
+	root.add_child(_money_line())
+	root.add_child(_text("Lager %s / %s t · Materialguthaben %s" % [
+		Career._tons(career.storage_used()), Career._tons(career.storage_tons), Career.money(career.material_credit())]))
+	var sc := _scroll(root)
+	var scroll := sc.get_parent() as ScrollContainer
+	scroll.set_deferred("scroll_vertical", _dealer_y)
+	for category in ["MATERIAL", "MUNITION", "UMBAU"]:
+		var sec: Dictionary = ui._section(sc, category, COL_INFO)
+		for id in d.stock:
+			var group := "MATERIAL" if FieldDealer.MATERIAL.has(id) else ("MUNITION" if Career.AMMO_TYPES.has(id) else "UMBAU")
+			if group != category:
+				continue
+			var why := FieldDealer.blocked(career, id)
+			var price := FieldDealer.price(id)
+			var cash := career.material_price(price, FieldDealer.eligible(career, id))
+			var cost := Career.money(cash)
+			if cash < price:
+				cost = (cost + " + " if cash > 0 else "") + Career.money(price - cash) + " Guthaben"
+			var text := "%d × %s · je %s\nLager +%s t · %s" % [d.stock[id], FieldDealer.label(id), cost, Career._tons(FieldDealer.weight(id)), FieldDealer.fits(career, id)]
+			var b := _small(sec.body, text + (" · " + why if why != "" else ""), func():
+				_dealer_y = scroll.scroll_vertical
+				_msg = FieldDealer.buy(career, id)
+				_show_dealer())
+			b.name = "Trade_" + id
+			b.disabled = why != ""
+			b.custom_minimum_size.y = 68
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_msg_line(root)
+	_small(root, "Hangar · Umbau und Nachladen", func():
+		_dealer_y = scroll.scroll_vertical
+		_hangar_y = 0
+		show_hangar()).name = "DealerHangar"
+	_button(root, "Weiter", true, _leave_dealer).name = "LeaveDealer"
+
+
+func _leave_dealer() -> void:
+	var d := FieldDealer.open(career)
+	if d.is_empty() or d.closed:
+		return
+	d.closed = true
+	_at_dealer = false
+	finish()
+
+
 ## Station abschließen: Begegnung zählen, Rate abbuchen, weiter zum Pfad
 func finish() -> void:
 	# Eine wieder geöffnete Werkstatt (oder ein Markt) ist schon abgeschlossen: nur zurück zum Pfad
 	if career.encounters >= career.visited.size():
 		show_path()
+		return
+	var d := FieldDealer.open(career)
+	if not d.is_empty() and not d.closed:
+		_trade_offer()
 		return
 	# Seit 3.0.0: Feldzug, die nächste Etappe folgt ohne Werkstatt
 	if career.campaign_next():
@@ -1974,10 +2111,10 @@ func _show_base() -> void:
 	_button(root, "Sternenkarte · Verträge", true, func(): _show_contracts(0))
 
 
-func _show_contracts(index: int) -> void:
+func _show_contracts(index: int, freight := false, command := false) -> void:
 	var root: VBoxContainer = ui._menu_page(32, 3)
 	_page_title(root, "VERTRÄGE  ·  %d / 3" % (career.home.period + 1))
-	var options := Act3.offers(career)
+	var options := Act3.offers(career, freight, command)
 	var d: Dictionary = options[index]
 	var chart := ContractMap.new()
 	chart.current = d.world
@@ -1986,19 +2123,29 @@ func _show_contracts(index: int) -> void:
 		for step in range(1, options.size() + 1):
 			var target := (index + step) % options.size()
 			if options[target].world == world:
-				_show_contracts(target)
+				_show_contracts(target, freight, command)
 				return)
 	root.add_child(chart)
 	var sc := _scroll(root)
 	for i in options.size():
 		var offer: Dictionary = options[i]
 		var b := _small(sc, "%s%s    ·    %s    ·    %s je Sieg" % ["›  " if index == i else "", offer.world, offer.name, Career.money(offer.pay)],
-			func(): _show_contracts(i))
+			func(): _show_contracts(i, freight, command))
 		b.custom_minimum_size.y = 58
 		if i == index:
 			ui._style_button(b, Color("453721"), COL_ACCENT, 3)
 	var sec: Dictionary = ui._section(sc, d.name.to_upper(), COL_INFO)
 	sec["name"].text = d.world + " · " + Defs.ENV[d.env].name
+	var travel := "Vor Ort · kein Flug nötig" if d.days == 0 else "%d Tage · %s für Hin- und Rückflug · Ausfallzeit −%d" % [d.days, Career.money(d.fare), floori(d.days / 7.0)]
+	sec.body.add_child(_text("%s\nGuthaben %s · nach Buchung %s" % [travel, Career.money(career.credits), Career.money(career.credits - d.fare)]))
+	var capacity := _small(sec.body, "%s · %d t im zweiten Einsatz" % ["✓ Zusatzfracht" if freight else "Standardtransport", d.capacity],
+		func(): _show_contracts(index, not freight, command))
+	capacity.name = "Freight"
+	sec.body.add_child(_text("Zusatzfracht bringt %d t mehr für %s weniger je Vertragssieg." % [Act3.EXTRA_TONS, Career.money(Act3.FREIGHT_PAY)]))
+	var order := _small(sec.body, "✓ Eigenes Kommando · Reihenfolge getauscht" if command else "Kommando beim Auftraggeber",
+		func(): _show_contracts(index, freight, not command))
+	order.name = "Command"
+	sec.body.add_child(_text("Mit Kommandorecht tauschst du die ersten beiden Aufträge und gibst je Einsatz 1 ◆ ab."))
 	var stages := [Combat.MISSION_NAMES[d.missions[0]], Combat.MISSION_NAMES[d.missions[1]],
 		"Werkstatt und Markt" if career.home.invasion else "Werkstatt oder Markt",
 		"Verteidigung von Voss" if career.home.period == 2 else Combat.MISSION_NAMES[d.missions[2]]]
@@ -2011,9 +2158,13 @@ func _show_contracts(index: int) -> void:
 	if not career.cfg.retreat:
 		penalty += " In diesem Schwierigkeitsgrad beendet auch Rückzug die Karriere."
 	sec.body.add_child(_text(penalty))
-	_button(root, "Vertrag auf %s annehmen" % d.world, true, func():
-		if Act3.sign_contract(career, index):
+	var accept := _button(root, "Annehmen · %s · %s Flugkosten" % [d.world, Career.money(d.fare)], true, func():
+		if Act3.sign_contract(career, index, freight, command):
 			show_path())
+	accept.name = "SignContract"
+	if d.fare > career.credits:
+		accept.text = "Für den Flug fehlen " + Career.money(d.fare - career.credits)
+		accept.disabled = true
 	_small(root, "‹ Heimatbasis", _show_base)
 
 
@@ -2026,6 +2177,8 @@ func _show_orders() -> void:
 	var panel: Dictionary = ui._section(sc, d.name.to_upper(), COL_INFO)
 	panel["name"].text = "Station %d / 4" % (career.encounters % 4 + 1)
 	panel.body.add_child(_text("%s · %s" % [d.client, "Prämie verfallen" if d.broken else "Prämie " + Career.money(d.bonus)]))
+	if d.has("days"):
+		panel.body.add_child(_text("%s · %d Reisetage · %s bezahlt\nTransport %d t · %s" % [d.world, d.days, Career.money(d.fare), d.capacity, "Eigenes Kommando" if d.command else "Kommando beim Auftraggeber"]))
 	for row in range(career.home.period * 4, career.rows.size()):
 		var options: Array = career.rows[row]
 		var labels := []
@@ -2229,7 +2382,7 @@ func show_mech(index: int) -> void:
 		m.piloting = p["piloting"]
 		m.tactics = int(p.get("tactics", 0))
 		m.injuries = p["injuries"]
-	ui._show_details(m, int(career.cfg["psr_base"]))
+	ui._show_details(m, int(career.cfg["psr_base"]), show_hangar)
 
 
 func show_hangar() -> void:
@@ -2255,8 +2408,12 @@ func show_hangar() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 10)
 	sc.add_child(list)
+	sc.name = "HangarScroll"
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	for i in career.hangar.size():
 		list.add_child(_hangar_card(i))
+	sc.set_deferred("scroll_vertical", _hangar_y)
+	sc.get_v_scroll_bar().value_changed.connect(func(y): _hangar_y = int(y))
 	ui._ok_button(vb)
 
 
@@ -2346,14 +2503,16 @@ func _hangar_card(i: int) -> Control:
 			ui._show_info("Reparieren", Career.PROLOGUE_MSG)
 			return
 		ui._close_overlay()
+		_remember_map()
 		_repair_zone = ""
 		show_repair(i, true, _back_to_hangar))
 	if career.prologue_lock():
 		rb.modulate = Color(1, 1, 1, 0.45)
 	_small(btns, "Umbau", func():
 		ui._close_overlay()
+		_remember_map()
 		_repair_zone = ""
-		show_refit(i, true, _back_to_hangar))
+		show_refit(i, true, _back_to_hangar)).name = "Refit%d" % i
 	_small(btns, "Pilot …", func(): _pick_pilot(i))
 	if i != career.active:
 		var manage := GridContainer.new()
@@ -2432,29 +2591,17 @@ func _recruit_button(parent: Control, hi: int, back: Callable) -> void:
 	ui._style_button(recruit_btn, Color("34331d"), COL_ACCENT, 2)
 
 
-## Seit 3.12.0: Umbau unterwegs: Mech wählen
-func _pick_refit() -> void:
-	if career.hangar.size() == 1:
-		_repair_zone = ""
-		show_refit(0, true, func(): show_path())
-		return
-	var vb: VBoxContainer = ui._open_overlay()
-	_title(vb, "UMBAU UNTERWEGS")
-	vb.add_child(_text("Ausbauen, Panzerung verteilen und Teile aus dem Lager einbauen geht überall. Neue Teile gibt es nur in einer Werkstatt."))
-	for i in career.hangar.size():
-		var m := Mech.from_state(career.hangar[i])
-		var b := _small(vb, "%s%s\n%s" % ["★ " if i == career.active else "", m.name, Career.refit_summary(m)], func():
-			ui._close_overlay()
-			_repair_zone = ""
-			show_refit(i, true, func(): show_path()))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 60)
-	ui._ok_button(vb)
+func _remember_map() -> void:
+	if not _at_dealer and is_instance_valid(_path_scroll) and _path_scroll.is_inside_tree():
+		_path_y = _path_scroll.scroll_vertical
 
 
-## Seit 3.12.0: aus Reparatur und Umbau zurück in den Hangar (auf dem Pfad)
 func _back_to_hangar() -> void:
-	show_path()
+	if _at_dealer:
+		_show_dealer()
+	else:
+		_remember_map()
+		show_path()
 	show_hangar()
 
 
@@ -2537,7 +2684,7 @@ func _pick_pilot(hi: int, back := Callable()) -> void:
 
 
 func show_storage() -> void:
-	var lines: Array = ["Belegt %s von %s t · Ersatzteile %d (wiegen nichts)" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons), career.spares], ""]
+	var lines: Array = ["Materialguthaben " + Career.money(career.material_credit()), "Belegt %s von %s t · Ersatzteile %d (wiegen nichts)" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons), career.spares], ""]
 	for t in Career.AMMO_TYPES:
 		if int(career.ammo.get(t, 0)) > 0:
 			lines.append("• " + Career.ammo_amount_text(t, career.ammo[t]))
@@ -3139,4 +3286,5 @@ func _show_refit(index: int) -> void:
 			return
 		_workshop_tab = 2
 		show_workshop())
+	bk.name = "BackFromRefit"
 	bk.size_flags_horizontal = Control.SIZE_EXPAND_FILL

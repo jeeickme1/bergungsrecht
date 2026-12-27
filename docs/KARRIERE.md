@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 4.5.0 · Beginn der Clan-Invasion.** [Änderungen und Tests](#59-version-450) · [MechLab und Gefechtsschäden](#58-version-430) · [Umbauvorschlag aus 4.1.0](#55-version-410)
+**Stand 4.6.0 · Nachschub und Verträge.** [Änderungen und Tests](#60-version-460) · [Clan-Invasion](#59-version-450) · [MechLab und Gefechtsschäden](#58-version-430) · [Umbauvorschlag aus 4.1.0](#55-version-410)
 
 **[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42)** · Umbau, Startboni, Aktübersicht, Händler, Nahkampf und Schwierigkeit. Die Planung ist nach Minor-Releases und Unterversionen gegliedert.
 
@@ -3255,7 +3255,7 @@ Nach Brakks Fall geht die laufende Karriere zwei Jahre später in der [Werkstatt
 | 3042 | Zweiter Vertrag | Der Ruf bei den Auftraggebern beeinflusst die Abschlussprämie. Die Akademie bildet den Nachwuchs zwischen den Verträgen weiter aus. |
 | 3050 | Invasion | Beim Erstkontakt begegnet die Truppe einem Locust IIC. Haus Kurita nutzt die Unruhe für einen Angriff auf die Werkstatt. |
 
-Die [Sternenkarte](sternenkarte-4.0.0.png) dient der Vertragsauswahl. Reisezeit und Reisekosten bleiben offen. Garnison, Schutzvertrag und Überfall unterscheiden sich bei Sold, Bergungsrechten und Aufgaben. Der Kommandostand erweitert die Vorschau, schaltet einen vierten Vertrag frei und erhöht auf Stufe drei die Abschlussprämie um 20 %.
+Die [Sternenkarte](sternenkarte-4.0.0.png) dient der Vertragsauswahl. Reisezeit und Reisekosten sind seit [4.6.0](#60-version-460) enthalten. Garnison, Schutzvertrag und Überfall unterscheiden sich bei Sold, Bergungsrechten und Aufgaben. Der Kommandostand erweitert die Vorschau, schaltet einen vierten Vertrag frei und erhöht auf Stufe drei die Abschlussprämie um 20 %.
 
 Jede Periode umfasst zwei Einsätze, einen Halt in Feldwerkstatt oder Mechmarkt und ein Abschlussgefecht. Beim zweiten Einsatz begrenzt die Transportkapazität die Tonnage. Geleit erfordert vier gesicherte Etappen, bei der Evakuierung müssen Verletzte bis zum unteren Kartenrand gelangen und bei Sabotage müssen beide Sender fallen. Auch die Ausschaltung aller Gegner zählt als Sieg.
 
@@ -3362,7 +3362,7 @@ MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten steh
 
 Ein **Planungsmodus** soll mehrere Änderungen gemeinsam berechnen. Bei einem Feuerunterstützer mit Hitzeproblemen könnte man einen großen Laser gegen zwei mittlere Laser und drei Wärmetauscher tauschen. Der Entwurf darf während der Bearbeitung zu schwer sein. Vor dem Einbau prüft die Werkstatt Tonnage, Kritplätze, Panzerungsgrenzen, Lager und Materialkosten zusammen.
 
-Die Vergleichsansicht sollte Schaden auf 3, 6 und 12 Feldern sowie die Hitze nach drei Salven zeigen. So wird beim Beispiel der Verlust an Reichweite sichtbar, bevor der Spieler den Umbau bestätigt. Zusätzlich wären „Alles verwerfen“ und speicherbare Vorlagen je Modell sinnvoll. Diese Planung, einzigartige Mechs und die ältere Idee einer Reisekarte mit Flugkosten sind noch offen.
+Die Vergleichsansicht sollte Schaden auf 3, 6 und 12 Feldern sowie die Hitze nach drei Salven zeigen. So wird beim Beispiel der Verlust an Reichweite sichtbar, bevor der Spieler den Umbau bestätigt. Zusätzlich wären „Alles verwerfen“ und speicherbare Vorlagen je Modell sinnvoll. Das MechLab folgte in 4.3.0, die Reisekarte mit Flugkosten in 4.6.0.
 
 ### Prüfung
 
@@ -3370,18 +3370,18 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 ## 56. Roadmap ab 4.2
 
-**Veröffentlicht ist [4.5.0](#59-version-450).** Die Invasion wurde vorgezogen. Reisezeit und erweiterte Vertragsverhandlungen aus der Planung für 4.4 bleiben offen. Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
+**Veröffentlicht ist [4.6.0](#60-version-460).** Die offenen Punkte der 4.2-Reihe und die Vertragsplanung aus 4.4 sind darin zusammengeführt. Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
 ### 4.2 · Umbau und Kampagnenalltag
 
 | Unterversion | Schwerpunkt | Stand |
 |---|---|---|
 | 4.2.0 | Werkstatt vor dem Finale, volle Boss-Mechs, Munitionsfächer und freie Kritplätze | Veröffentlicht |
-| 4.2.1 | Startboni und korrekte Vorschau | Geplant |
-| 4.2.2 | Aktübersicht und Hangar | Geplant |
-| 4.2.3 | Händler nach jedem Gefecht | Geplant |
+| 4.2.1 | Startboni und korrekte Vorschau | In 4.6.0 enthalten |
+| 4.2.2 | Aktübersicht und Hangar | In 4.6.0 enthalten |
+| 4.2.3 | Händler nach jedem Gefecht | In 4.6.0 enthalten |
 | 4.2.4 | Beil kaufen, bergen und nachrüsten | Vorgezogen auf 4.2.0 |
-| 4.2.5 | Getrennte Schwierigkeitsbereiche und Balancetest | Geplant |
+| 4.2.5 | Getrennte Schwierigkeitsbereiche und Balancetest | In 4.6.0 enthalten |
 
 #### 4.2.0 · Munitionsfächer und freie Kritplätze
 
@@ -3393,7 +3393,7 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 #### 4.2.1 · Startboni am tatsächlichen Bedarf ausrichten
 
-Auf Normal beginnt die Truppe mit 20.000 ₡, 40 Panzerpunkten, 10 Strukturteilen, 6 Ersatzteilen und einer Tonne Munition je benötigtem Typ. Die Materialwahl für 40-Tonner gibt zusätzlich vier Ersatzteile und eine weitere Tonne je Typ oder bei reinen Energiemechs 16 Panzerpunkte. Der Gegenwert schwankt stark. Gerade bei zwei Munitionsarten füllt der Bonus das Lager, bevor der erste Bedarf bekannt ist.
+Vor 4.6.0 begann die Truppe mit 20.000 ₡, 40 Panzerpunkten, 10 Strukturteilen, 6 Ersatzteilen und einer Tonne Munition je benötigtem Typ. Die Materialwahl für 40-Tonner gab zusätzlich vier Ersatzteile und eine weitere Tonne je Typ oder bei reinen Energiemechs 16 Panzerpunkte. Der Gegenwert schwankt stark. Gerade bei zwei Munitionsarten füllt der Bonus das Lager, bevor der erste Bedarf bekannt ist.
 
 | Geprüfter Startmech | Wert von Maras Werkzeugkiste zu heutigen Einkaufspreisen |
 |---|---:|
@@ -3405,22 +3405,22 @@ Auf Normal beginnt die Truppe mit 20.000 ₡, 40 Panzerpunkten, 10 Strukturteile
 
 Die Rechnung setzt drei Ersatzteile mit 6.000 ₡ an, 16 Panzerpunkte mit 5.000 ₡ und die Tonne MG-Munition mit 1.500 ₡, andere Munition mit 3.000 ₡. Die Werte beschreiben den Einkaufspreis. Wie viel davon die Truppe wirklich braucht, zeigen die ersten Gefechte.
 
-- [ ] **40-Tonnen-Ausgleich** als Wahl zwischen 10.000 ₡ Bargeld und einer flexiblen Werkzeugkiste testen. Vorschlag für die Kiste sind drei Ersatzteile und 5.000 ₡ Materialguthaben. Das Guthaben gilt für Panzerung, Struktur und passende Munition beim Händler. Restbeträge bleiben erhalten, Zuzahlung ist möglich. Der kleine Mehrwert gleicht die Zweckbindung aus.
-- [ ] **Herkunft und Ausbildung** zusammen mit Ehrenbaum und Startmech prüfen. Der Agro-Mech-Fahrer bringt Material für 5.000 ₡, Maras Techniker für 6.000 ₡ und der Adel 10.000 ₡ in bar. Als ersten Versuch dem Fahrer zusätzlich fünf Strukturteile und dem Techniker acht Panzerpunkte geben. Bis zur ersten Rate verbrauchte und übrig gebliebene Teile, Munitionsmangel, Reparaturkosten und Zahlungsfähigkeit vergleichen. Dabei auch „Selbst schrauben“, die laufenden Löhne der Hausgarde und den Nutzen der XP- und Taktikboni einbeziehen.
-- [ ] **Vorschau korrigieren.** Aus den tatsächlichen Pilotenwerten nach Freischaltungen und gewählter Herkunft rechnen. Auf Normal mit „Veteran“ muss „Ruhig zielen“ den Wechsel von 3 auf 2 anzeigen. 4.1.0 zeigt 4 auf 3, vergibt aber korrekt 2. Auch Taktik mit Söldnerkind, eigene Startwerte und Lagergrenzen prüfen. Vorschau, eingebuchte Werte und geladener Spielstand müssen übereinstimmen.
+- [x] **40-Tonnen-Ausgleich** als Wahl zwischen 10.000 ₡ Bargeld und einer flexiblen Werkzeugkiste testen. Vorschlag für die Kiste sind drei Ersatzteile und 5.000 ₡ Materialguthaben. Das Guthaben gilt für Panzerung, Struktur und passende Munition beim Händler. Restbeträge bleiben erhalten, Zuzahlung ist möglich. Der kleine Mehrwert gleicht die Zweckbindung aus.
+- [x] **Herkunft und Ausbildung** zusammen mit Ehrenbaum und Startmech prüfen. Der Agro-Mech-Fahrer bringt Material für 5.000 ₡, Maras Techniker für 6.000 ₡ und der Adel 10.000 ₡ in bar. Als ersten Versuch dem Fahrer zusätzlich fünf Strukturteile und dem Techniker acht Panzerpunkte geben. Bis zur ersten Rate verbrauchte und übrig gebliebene Teile, Munitionsmangel, Reparaturkosten und Zahlungsfähigkeit vergleichen. Dabei auch „Selbst schrauben“, die laufenden Löhne der Hausgarde und den Nutzen der XP- und Taktikboni einbeziehen.
+- [x] **Vorschau korrigieren.** Aus den tatsächlichen Pilotenwerten nach Freischaltungen und gewählter Herkunft rechnen. Auf Normal mit „Veteran“ muss „Ruhig zielen“ den Wechsel von 3 auf 2 anzeigen. 4.1.0 zeigt 4 auf 3, vergibt aber korrekt 2. Auch Taktik mit Söldnerkind, eigene Startwerte und Lagergrenzen prüfen. Vorschau, eingebuchte Werte und geladener Spielstand müssen übereinstimmen.
 
 #### 4.2.2 · Mehr Platz für die Aktkarte
 
-- [ ] Das Menü als kleines Zahnrad oben links mit ausreichend großer Berührungsfläche platzieren. Der Titel bekommt eigenen Platz und darf bei langen Truppen- oder Weltnamen umbrechen.
-- [ ] Geld, verfügbare Panzerpunkte, Ersatzteile und Strukturteile in einer kompakten Ressourcenzeile zeigen. Kontostand nur einmal anzeigen. Fälligkeit, Löhne und Warnungen bei fehlendem Geld erhalten. Werte nach Reparatur, Handel und Bergung sofort aktualisieren.
-- [ ] Die Schaltflächen „Mech“ und „Umbau“ sowie die Zeile zum aktiven Mech und Piloten aus der Aktübersicht entfernen. Zustand, Details und Umbau pro Mech im Hangar bündeln. Unterwegs gelten die bisherigen Werkstattgrenzen. Zurück führt zum zuvor gewählten Mech und anschließend zur bisherigen Kartenposition.
-- [ ] In Akt I und II sowie bei Basis und Aufträgen in Akt III mit 540 × 960 und 576 × 1280 Pixeln prüfen. Auch lange Namen, volle Lager, offene Reparaturen und eine fällige Rate dürfen weder Karte noch Menü verdecken.
+- [x] Das Menü als kleines Zahnrad oben links mit ausreichend großer Berührungsfläche platzieren. Der Titel bekommt eigenen Platz und darf bei langen Truppen- oder Weltnamen umbrechen.
+- [x] Geld, verfügbare Panzerpunkte, Ersatzteile und Strukturteile in einer kompakten Ressourcenzeile zeigen. Kontostand nur einmal anzeigen. Fälligkeit, Löhne und Warnungen bei fehlendem Geld erhalten. Werte nach Reparatur, Handel und Bergung sofort aktualisieren.
+- [x] Die Schaltflächen „Mech“ und „Umbau“ sowie die Zeile zum aktiven Mech und Piloten aus der Aktübersicht entfernen. Zustand, Details und Umbau pro Mech im Hangar bündeln. Unterwegs gelten die bisherigen Werkstattgrenzen. Zurück führt zum zuvor gewählten Mech und anschließend zur bisherigen Kartenposition.
+- [x] In Akt I und II sowie bei Basis und Aufträgen in Akt III mit 540 × 960 und 576 × 1280 Pixeln prüfen. Auch lange Namen, volle Lager, offene Reparaturen und eine fällige Rate dürfen weder Karte noch Menü verdecken.
 
 #### 4.2.3 · Ein Händler nach jedem Kampf
 
-- [ ] Nach der Gefechtsabrechnung und einer möglichen Bergung immer **„Händler“** und **„Weiter“** anbieten, solange die Karriere fortgesetzt werden kann. Das gilt auch nach Prolog, Rückzug, gescheitertem Auftrag, bei Feldzugetappen und vor dem Aktwechsel. Der Besuch ist freiwillig und verbraucht keine weitere Station.
-- [ ] Jeder Händler führt eine kleine Auswahl an Standardausrüstung für den Umbau und Munition. Bei Munitionswaffen in der Lanze mindestens eine passende Sorte anbieten. Je nach Händler wechseln Waffen, Wärmetauscher, Sprungdüsen, Munitionsfächer, Sorten und Mengen. Panzerung, Struktur und Ersatzteile für frühe Engpässe vorsehen. Seltene Waffen bleiben besondere Funde, Clan-Technik bleibt bis zur Invasion gesperrt.
-- [ ] Vor dem Kauf Preis, Stückzahl, Gewicht, Lagerplatz und passende Mechs zeigen. Direkt vom Händler in den Hangar zum Umbau und wieder zurück wechseln können. Bestand und Käufe pro Gefecht speichern. Erneutes Öffnen oder Laden darf weder nachfüllen noch doppelt abbuchen. Bei vollem Lager den Kauf ohne Kosten blockieren.
+- [x] Nach der Gefechtsabrechnung und einer möglichen Bergung immer **„Händler“** und **„Weiter“** anbieten, solange die Karriere fortgesetzt werden kann. Das gilt auch nach Prolog, Rückzug, gescheitertem Auftrag, bei Feldzugetappen und vor dem Aktwechsel. Der Besuch ist freiwillig und verbraucht keine weitere Station.
+- [x] Jeder Händler führt eine kleine Auswahl an Standardausrüstung für den Umbau und Munition. Bei Munitionswaffen in der Lanze mindestens eine passende Sorte anbieten. Je nach Händler wechseln Waffen, Wärmetauscher, Sprungdüsen, Munitionsfächer, Sorten und Mengen. Panzerung, Struktur und Ersatzteile für frühe Engpässe vorsehen. Seltene Waffen bleiben besondere Funde, Clan-Technik bleibt bis zur Invasion gesperrt.
+- [x] Vor dem Kauf Preis, Stückzahl, Gewicht, Lagerplatz und passende Mechs zeigen. Direkt vom Händler in den Hangar zum Umbau und wieder zurück wechseln können. Bestand und Käufe pro Gefecht speichern. Erneutes Öffnen oder Laden darf weder nachfüllen noch doppelt abbuchen. Bei vollem Lager den Kauf ohne Kosten blockieren.
 
 #### 4.2.4 · Beil kaufen, bergen und nachrüsten
 
@@ -3442,9 +3442,9 @@ Die vorhandenen Einzelwerte unter „Eigene“ bleiben zugänglich. Darüber vie
 | Versorgung | Händlerbestand, Bergungsrechte, Reparaturpreise und -dauer |
 | Entwicklung | XP je Einsatz, Abschuss und Ereignis |
 
-- [ ] Bestehende Gesamtprofile als Schnellwahl erhalten. Einzeländerungen als „Eigene“ mit sichtbarem Ehrenfaktor behandeln. Die Werte im Spielstand sichern und laufende Karrieren unverändert fortsetzen.
-- [ ] **Erster Vergleich auf Normal** ab der zweiten Hälfte von Akt I den maximalen Vorschaden gewöhnlicher Gegner von 25 auf 20 % senken. Damit treten sie etwas intakter an. Prolog, Bosse, Gegnerzahl, Preise und XP für diesen Versuch gleich lassen.
-- [ ] Mit identischen Startbedingungen erst 4.1.0, dann die neue Versorgung und zuletzt die schwierigere Variante vergleichen. Siegquote, Rückzüge, Reparaturkosten, leere Munitionslager und Pleiten bis zur ersten Rate erfassen. Mit und ohne Ehrenbaum getrennt auswerten. Die [Zielwerte aus Abschnitt 49.3](#493-messungen-und-spieltests) für normale Verträge liegen bei 80 % und für Elite bei 65 % auf Normal. Erst nach Spieltests entscheiden, ob die Erhöhung zum Standard wird.
+- [x] Bestehende Gesamtprofile als Schnellwahl erhalten. Einzeländerungen als „Eigene“ mit sichtbarem Ehrenfaktor behandeln. Die Werte im Spielstand sichern und laufende Karrieren unverändert fortsetzen.
+- [x] **Erster Vergleich auf Normal** ab der zweiten Hälfte von Akt I den maximalen Vorschaden gewöhnlicher Gegner von 25 auf 20 % senken. Damit treten sie etwas intakter an. Prolog, Bosse, Gegnerzahl, Preise und XP für diesen Versuch gleich lassen.
+- [x] Mit identischen Startbedingungen erst 4.1.0, dann die neue Versorgung und zuletzt die schwierigere Variante vergleichen. Siegquote, Rückzüge, Reparaturkosten, leere Munitionslager und Pleiten bis zur ersten Rate erfassen. Mit und ohne Ehrenbaum getrennt auswerten. Die [Zielwerte aus Abschnitt 49.3](#493-messungen-und-spieltests) für normale Verträge liegen bei 80 % und für Elite bei 65 % auf Normal. Erst nach Spieltests entscheiden, ob die Erhöhung zum Standard wird.
 
 ### 4.3 · MechLab, Baupläne und Waffenvarianten
 
@@ -3490,7 +3490,7 @@ Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/
 
 ### 4.4 · Sternenkarte und Verträge
 
-**Vorschlag** zur Aufteilung der offenen Punkte aus Abschnitt 46.
+Beide Teilziele aus Abschnitt 46 sind in [4.6.0](#60-version-460) enthalten.
 
 | Unterversion | Ziel |
 |---|---|
@@ -3500,6 +3500,10 @@ Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/
 ### 4.5 · Beginn der Clan-Invasion
 
 [4.5.0](#59-version-450) erweitert den Vertrag von 3050 um die zweite Welle und die Herausforderung des Sternkommandanten.
+
+### 4.6 · Nachschub und Verträge
+
+[4.6.0](#60-version-460) verbindet Händler, Startboni, Aktübersicht und getrennte Schwierigkeitsbereiche mit der Reiseplanung aus 4.4. Die strengere Vorschadensgrenze bleibt optional.
 
 ### Weiterer Ausblick
 
@@ -3626,3 +3630,58 @@ Quelle ist die von [MekBay](https://github.com/MegaMek/mekbay) verwendete [MegaM
 ### Prüfungen
 
 Elf automatisierte Testsuiten mit 1.352 Prüfungen. Die 241 Prüfungen in `tests/release_450.gd` decken unter anderem die Zeitlinie, alle vier Lanzengrößen, die gespeicherte Herausforderung, den Bergungsbonus und gemischte LSR-Munition ab. Hinzu kommen sechs KI-Gefechte und die Ansichten bei 540 × 960 und 576 × 1280 Pixeln. Die APK hat Versionscode 48 und dieselbe Debug-Signatur wie 4.3.0. Ein Test auf einem physischen Android-Gerät steht aus.
+
+## 60. Version 4.6.0
+
+### Nachschub im Feld
+
+Nach der Bergung oder einem überstandenen Rückzug kannst du den [Feldhändler](dealer-4.6.0.png) besuchen oder direkt weiterziehen. Das gilt auch am Raumhafen, nach gescheiterten Aufträgen mit fortgesetzter Karriere, zwischen Feldzugsetappen und vor dem Aktabschluss. Es vergeht keine zusätzliche Station. Im Hangar kannst du sofort umbauen und im Reparaturbildschirm nachladen.
+
+Jede Etappe hat einen eigenen gespeicherten Bestand. Der Händler bietet Material, Standardwaffen, Kühlung oder Sprungdüsen, Munition und ein Munitionsfach an. Bei einer Lanze mit Munitionswaffen führt er mindestens eine passende Sorte. Der Preis gilt je Paket. Leere Fächer belegen erst mit geladener Munition Lagergewicht. Die Anzeige zum Tausch prüft Gewicht und Plätze. Die konkrete Einbauzone prüfst du im MechLab.
+
+### Start, Übersicht und Schwierigkeit
+
+- Bei 40 t wählst du 10.000 ₡ oder drei Ersatzteile und 5.000 ₡ Materialguthaben. Beim Kauf von Panzerung, Struktur und passender Vorratsmunition wird das Guthaben zuerst verbraucht. Der Rest bleibt für spätere Einkäufe.
+- Der Agro-Mech-Fahrer bringt 16 Panzerpunkte und fünf Strukturteile mit. Maras Techniker gibt drei Ersatzteile und acht Panzerpunkte. Die Vorschau berücksichtigt Platz, Veteran und Taktikboni.
+- Die [Aktübersicht](akt2-4.6.0.png) zeigt Kontostand, Vorräte, Fälligkeit und offene Reparaturen. Über das Zahnrad oben links erreichst du das Menü. Details, Reparatur und Umbau liegen bei den jeweiligen Mechs im Hangar.
+- Bei einer [neuen Karriere](setup-4.6.0.png) lassen sich Kampf, Wirtschaft, Versorgung und Entwicklung getrennt einstellen. Die drei Gesamtprofile und alle Einzelwerte bleiben verfügbar. Mischungen gelten als „Eigene“ mit Ehrenfaktor 0,75. Gespeicherte Einzelwerte und der Ehrenfaktor laufender Karrieren bleiben erhalten.
+
+### Flüge und Vertragswahl in Akt III
+
+Auf der [Sternenkarte](route-4.6.0.png) werden Kosten und Reisezeit vor der Unterschrift angezeigt. Die Pauschale für Hin- und Rückflug wird beim Abschluss des Vertrags einmalig abgezogen. Pro sieben Reisetagen sinkt die verbleibende Ausfallzeit verletzter Piloten um eine Station. Bereits unterschriebene Altverträge werden nicht nachberechnet.
+
+| Ziel | Tage | Flugkosten | Kürzere Ausfallzeit |
+|---|---:|---:|---:|
+| Hesper IV | 0 | 0 ₡ | 0 |
+| Valdris | 7 | 6.000 ₡ | 1 |
+| Ostara | 14 | 12.000 ₡ | 2 |
+
+**Zusatzfracht** erhöht das Transportlimit der zweiten Mission um 60 t. Dafür sinkt der Grundsold je Sieg um 4.000 ₡. **Eigenes Kommando** vertauscht die ersten beiden Aufträge und kostet ein Bergungsrecht je Einsatz. Beide Optionen lassen sich kombinieren. Die Reihenfolge der Clan-Wellen, die Werkstatt und der Schlusskampf um Voss bleiben erhalten. Für die Schlussverteidigung zahlt der Rat weiterhin 90.000 ₡ Grundsold.
+
+### Vier neue Einheiten
+
+| Einheit | Ausstattung | Quelldatei |
+|---|---|---|
+| Warhammer WHM-6L | 70 t, zwei PPK, zwei Flammenwerfer, je zwei kleine und mittlere Laser, KSR 6 | `meks/3039u/Warhammer WHM-6L.mtf` |
+| Griffin GRF-1E „Sparky“ | 55 t, PPK, fünf mittlere Laser, fünf Sprungdüsen | `meks/3039u/Griffin GRF-1E Sparky.mtf` |
+| Vedette AK/2 | 50 t, AK/2, KSR 2 und MG | `vehicles/3039u/Vedette Medium Tank (AC2).blk` |
+| Motorisierter Laserzug | 28 Soldaten mit Lasergewehren, drei Bewegungspunkte | `infantry/TW/IS Platoons/Motorized Platoon (Laser).blk` |
+
+Alle vier sind im Scharmützel frei wählbar. Der Griffin stammt aus dem Jahr 3035 und erscheint in der Karriere frühestens in der Periode 3042. [Neue Bilder im Hangar](modelle-4.6.0.png). Quelle ist die von [MekBay](https://github.com/MegaMek/mekbay) verwendete [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles). MegaMek Data © 2025–2026 The MegaMek Team. Die an die Spielregeln angepassten Einheitsdaten stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Balancetest und Prüfung
+
+`tests/balance_460.gd` vergleicht vier feste Startfolgen mit Clint, Werkzeugkiste und Ausbildung „Ruhig zielen“, jeweils mit und ohne Veteran und Vorrat auf Stufe 1. Für den Vergleich beginnt jede Folge gegen einen UrbanMech wie in 4.1.0. Es folgen bis zu drei Verträge ohne zusätzliche Werkstatt. Die KI zahlt freie Bergungsrechte aus, kauft bei knappem Vorrat Material und repariert im Feld. Der Vergleich umfasst 63 frühe Gefechte in drei Durchläufen. Die Option für den späteren Vorschaden wirkt erst ab Station 7 und liefert bis zur ersten Rate dieselben Werte wie die neue Versorgung.
+
+| Durchlauf | Ehrenbaum | Siege / Gefechte | Feldreparatur je Start Ø | Nicht ganz nachgeladen | Erste Rate erreicht |
+|---|---|---:|---:|---:|---:|
+| 4.1.0 | ohne | 7/11 | 51.194 ₡ | 2 | 0/4 |
+| 4.1.0 | mit | 6/10 | 37.288 ₡ | 2 | 0/4 |
+| 4.6.0 | ohne | 8/11 | 71.488 ₡ | 3 | 1/4 |
+| 4.6.0 | mit | 6/10 | 41.319 ₡ | 1 | 0/4 |
+
+Es gab keine Rückzüge und keine registrierten Pleiten. Viele Läufe endeten im Kampf vor der Abrechnung. Die Daten erlauben daher keine verlässliche Aussage zur Zahlungsfähigkeit. Die [Rohdaten](balance-4.6.0.csv) enthalten auch die verbliebenen Materialien. Die historische Version ist Commit `3b5c8b9`. Für die Wiederholung im jeweiligen Projekt das Skript mit einem eigenen temporären HOME und `-- baseline`, `-- supply` oder `-- trial` starten.
+
+In 32 weiteren KI-Gefechten auf Station 8 gewannen die eigenen Einheiten pro Variante sechs von acht normalen und vier von acht Eliteverträgen. Die Begrenzung auf 20 % Vorschaden änderte bei diesen Seeds keinen Ausgang. Die Stichprobe ist klein. Normal bleibt bei maximal 25 %. Unter „Eigene“ kann man die strengere Grenze ab Station 7 in Akt I zuschalten.
+
+Zwölf Testsuiten mit 1.464 Prüfungen, darunter 112 für 4.6.0. Die Handyansichten und die Rückkehr zur vorherigen Scrollposition wurden auf 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-APK trägt Versionscode 49 und dieselbe Debug-Signatur wie 4.5.0. Ein Test auf einem physischen Android-Gerät steht aus.

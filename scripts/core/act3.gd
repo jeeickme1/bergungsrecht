@@ -5,6 +5,11 @@ const CHALLENGE_RIGHTS := 2
 const BOSS := "Oberst Lehnert"
 const YEARS := [3030, 3042, 3050]
 const WORLDS := ["Hesper IV", "Valdris", "Ostara"]
+## Vom Stützpunkt Voss aus. Die Pauschale umfasst auch die Rückreise.
+const DAYS := [0, 7, 14]
+const FARES := [0, 6000, 12000]
+const EXTRA_TONS := 60
+const FREIGHT_PAY := 4000
 const ENVS := ["city", "ice", "desert"]
 const KINDS := [
 	{"name": "Garnison", "client": "Rat von Hesper", "pay": 48000, "rights": 2, "bonus": 42000,
@@ -24,7 +29,7 @@ const BRIEF := {
 }
 
 
-static func offers(k: Career) -> Array:
+static func offers(k: Career, freight := false, command := false) -> Array:
 	var result := []
 	if not k.at_base():
 		return result
@@ -33,6 +38,21 @@ static func offers(k: Career) -> Array:
 		var d: Dictionary = KINDS[i].duplicate(true)
 		var world: int = (i + int(k.home.period)) % 3
 		d.world = WORLDS[world]
+		d.days = DAYS[world]
+		d.fare = FARES[world]
+		d.freight = freight
+		d.command = command
+		d.capacity = maxi(160, k.heaviest_ready() + 120)
+		d.rights = maxi(1, d.rights + int(k.cfg.salvage))
+		if freight:
+			d.capacity += EXTRA_TONS
+			d.pay -= FREIGHT_PAY
+		if command:
+			d.rights -= 1
+			for key in ["missions", "titles"]:
+				var first: String = d[key][0]
+				d[key][0] = d[key][1]
+				d[key][1] = first
 		d.env = ENVS[world]
 		d.party = Career.party_of(d.client)
 		d.reputation = k.rep_of(d.party)
@@ -42,11 +62,20 @@ static func offers(k: Career) -> Array:
 	return result
 
 
-static func sign_contract(k: Career, index: int) -> bool:
-	var available := offers(k)
+static func sign_contract(k: Career, index: int, freight := false, command := false) -> bool:
+	var available := offers(k, freight, command)
 	if index < 0 or index >= available.size() or k.encounters != k.home.period * 4:
 		return false
 	var d: Dictionary = available[index]
+	if d.fare > k.credits:
+		return false
+	k._book(-d.fare, "Flug nach " + d.world + " und zurück")
+	k.home.travel_days = int(k.home.get("travel_days", 0)) + int(d.days)
+	if d.days >= 7:
+		for p in k.pilots:
+			if p.get("down", 0) > 0:
+				p.down = maxi(0, p.down - floori(d.days / 7.0))
+				p.erase("down_fresh")
 	k.home.contract = d
 	var previous := k.node(k.position)
 	for step in 4:
@@ -71,7 +100,7 @@ static func sign_contract(k: Career, index: int) -> bool:
 				n.salvage = d.rights
 				n.mandatory = true
 				if step == 1:
-					n.transport = maxi(160, k.heaviest_ready() + 120)
+					n.transport = d.capacity
 				if k.home.invasion and step < 2:
 					n.clan = true
 					if step == 0:
@@ -182,7 +211,8 @@ static func settle(k: Career, out: Dictionary) -> void:
 	k._book(bonus, "Vertragsabschluss")
 	out.lines.append("%s · %s auf %s" % [d.name, "Vertragsbruch" if d.broken else "erfüllt", d.world])
 	out.lines.append("Prämie %s · Unterhalt %s · Löhne %s" % [Career.money(bonus), Career.money(rent), Career.money(wages)])
-	k.home.history.append({"name": d.name, "world": d.world, "bonus": bonus, "cost": rent + wages, "broken": d.broken})
+	k.home.history.append({"name": d.name, "world": d.world, "bonus": bonus, "cost": rent + wages, "broken": d.broken,
+		"days": d.get("days", 0), "fare": d.get("fare", 0), "command": d.get("command", false), "freight": d.get("freight", false)})
 	if k.credits < rent + wages:
 		out.paid = false
 		k.game_over = "Pleite auf Hesper IV. Für Unterhalt und Löhne fehlen %s." % Career.money(rent + wages - k.credits)

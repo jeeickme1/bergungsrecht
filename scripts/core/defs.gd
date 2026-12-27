@@ -2229,6 +2229,34 @@ const MECHS := {
 			"RB": {"armor": 33, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
 		},
 	},
+	"warhammer6l": {
+		"name": "Warhammer WHM-6L", "short": "Warhammer 6L", "class": "Schwer", "tonnage": 70, "walk": 4, "heat_sinks": 18,
+		"image": "res://assets/mechs/warhammer6l.png",
+		"zones": {
+			"KO": {"armor": 9, "comps": ["cockpit", "sensors", "life_support", "heat_sink"]},
+			"MT": {"armor": 22, "rear": 9, "comps": ["gyro", "reactor", "heat_sink", "heat_sink"]},
+			"LT": {"armor": 17, "rear": 8, "comps": ["w_ml", "w_sl", "w_flamer"]},
+			"RT": {"armor": 17, "rear": 8, "comps": ["w_ml", "w_sl", "w_flamer", "w_srm6", "ammo_srm6"]},
+			"LA": {"armor": 20, "comps": ["shoulder", "upper_arm", "lower_arm", "w_ppc"]},
+			"RA": {"armor": 20, "comps": ["shoulder", "upper_arm", "lower_arm", "w_ppc"]},
+			"LB": {"armor": 15, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+			"RB": {"armor": 15, "comps": ["hip", "upper_leg", "lower_leg", "foot", "heat_sink", "heat_sink"]},
+		},
+	},
+	"griffin1e": {
+		"name": "Griffin „Sparky“ GRF-1E", "short": "Sparky", "class": "Mittel", "tonnage": 55, "walk": 5, "heat_sinks": 13,
+		"image": "res://assets/mechs/griffin1e.png", "year": 3035,
+		"zones": {
+			"KO": {"armor": 9, "comps": ["cockpit", "sensors", "life_support", "heat_sink"]},
+			"MT": {"armor": 24, "rear": 7, "comps": ["gyro", "reactor", "jump_jet", "heat_sink"]},
+			"LT": {"armor": 20, "rear": 6, "comps": ["jump_jet", "jump_jet", "w_ml"]},
+			"RT": {"armor": 20, "rear": 6, "comps": ["jump_jet", "jump_jet", "w_ml"]},
+			"LA": {"armor": 18, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_ml", "w_ml"]},
+			"RA": {"armor": 18, "comps": ["shoulder", "upper_arm", "lower_arm", "hand", "w_ppc", "w_ml"]},
+			"LB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot"]},
+			"RB": {"armor": 20, "comps": ["hip", "upper_leg", "lower_leg", "foot"]},
+		},
+	},
 	"nova": {
 		"name": "Nova Prime", "short": "Nova", "class": "Mittel", "tonnage": 50, "walk": 5, "heat_sinks": 36,
 		"clan": true, "power": 95, "image": "res://assets/mechs/nova.png",
@@ -2443,6 +2471,18 @@ const MECHS := {
 			"HE": {"armor": 5, "comps": ["ammo_ac20", "ammo_ac20", "ammo_ac20"]},
 		},
 	},
+	"vedette2": {
+		"name": "Vedette AK/2", "short": "Vedette 2", "class": "Fahrzeug", "tonnage": 50, "vehicle": true,
+		"motive": "tracked", "walk": 5, "heat_sinks": 10,
+		"image": "res://assets/vehicles/vedette.svg",
+		"zones": {
+			"VO": {"armor": 20, "comps": ["w_mg"]},
+			"LS": {"armor": 18, "comps": []},
+			"RS": {"armor": 18, "comps": []},
+			"HE": {"armor": 20, "comps": ["ammo_mg", "ammo_ac2", "ammo_srm2"]},
+			"TU": {"armor": 20, "comps": ["w_ac2", "w_srm2"]},
+		},
+	},
 	"vedette": {
 		"name": "Vedette Mittelschwerer Panzer", "short": "Vedette", "class": "Fahrzeug", "tonnage": 50, "vehicle": true,
 		"motive": "tracked", "walk": 5, "heat_sinks": 10,
@@ -2515,6 +2555,12 @@ const MECHS := {
 			"HE": {"armor": 6, "comps": ["ammo_srm4", "ammo_ac2"]},
 			"RO": {"armor": 2, "comps": []},
 		},
+	},
+	"inf_motor_laser": {
+		"name": "Motorisierter Laserzug", "short": "Mot. Laser", "class": "Infanterie", "tonnage": 6, "vehicle": true,
+		"infantry": true, "motive": "motorized", "walk": 3, "heat_sinks": 0, "power": 22,
+		"image": "res://assets/vehicles/inf_laser.svg",
+		"zones": {"TR": {"armor": 0, "troopers": 28, "comps": ["w_inf_laser"]}},
 	},
 	"inf_motor_mg": {
 		"name": "Motorisierter MG-Zug", "short": "Mot. MG", "class": "Infanterie", "tonnage": 6, "vehicle": true,
@@ -2598,7 +2644,7 @@ const MOTIVE_NAMES := {"tracked": "Kette", "wheeled": "Räder", "hover": "Luftki
 	"motorized": "motorisiert"}
 ## Seit 3.0.0: Infanterie und VTOL (eigene Listen, nicht unter den Fahrzeugen der Gegnerwahl)
 const VTOL_CHOICES := ["ferret", "warrior"]
-const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm", "inf_foot_mg", "inf_jump_mg", "inf_motor_mg", "inf_clan_laser"]
+const INFANTRY_CHOICES := ["inf_rifle", "inf_laser", "inf_srm", "inf_foot_laser", "inf_foot_srm", "inf_foot_mg", "inf_jump_mg", "inf_motor_mg", "inf_clan_laser", "inf_motor_laser"]
 
 ## Seit 3.0.2: generisches Token für Einheiten ohne eigenes Bild
 const GENERIC_IMAGE := "res://assets/mechs/_generic.svg"
@@ -2617,11 +2663,11 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona"]
+const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",
 	"hunchback", "hunchback4p", "hunchback4h", "enforcer", "trebuchet", "trebuchet5j", "griffin", "griffin1s", "wolverine", "wolverine6k", "wolverine6m", "shadowhawk", "shadowhawk2d", "shadowhawk2k", "kintaro", "dervish", "hoplite", "gladiator", "rifleman", "dragon", "dragon1c", "granddragon", "merlin", "ostsol",
 	"quickdraw", "ostroc", "catapult", "catapultc4", "thunderbolt", "thunderbolt5se", "crusader", "crusader3d", "jagermech", "archer", "archer2k", "cataphract", "warhammer", "warhammer6d", "warhammer6k", "grasshopper",
 	"marauder", "marauder3d", "orion", "orion1v", "hammerhands", "awesome", "awesome8t", "victor", "victor9a", "zeus", "charger", "charger1l", "strikermech", "battlemaster", "battlemaster1d", "stalker", "stalker3h", "cyclops", "longbow", "banshee", "banshee3q", "kingcrab", "annihilator", "imp", "atlas", "atlasrs",
-	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic", "wasp1w", "locust1s", "urbanmech60l", "hunchback4sp", "commando3a", "locust1m", "nova", "timberwolf"]
+	"commando1d", "centurionah", "quickdraw5a", "crusader3k", "catapultk2", "hunchback4j", "awesome8v", "locustiic", "wasp1w", "locust1s", "urbanmech60l", "hunchback4sp", "commando3a", "locust1m", "nova", "timberwolf", "warhammer6l", "griffin1e"]

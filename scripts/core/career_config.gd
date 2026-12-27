@@ -38,6 +38,8 @@ const ITEMS := [
 	["trade", "Geld je verzichtetem Teil", "Bergung und Geld", 0.6, 0.2, 1.0, 0.1, "pct"],
 	["sell", "Verkaufspreise", "Bergung und Geld", 1.0, 0.5, 1.5, 0.1, "pct"],
 	["wages", "Löhne", "Bergung und Geld", 1.0, 0.0, 2.0, 0.25, "pct"],
+	["stock", "Händlerbestand nach Gefechten", "Versorgung", 2, 1, 3, 1, "int"],
+	["late_damage", "Akt I ab Station 7 · höchstens 20 % Vorschaden", "Gegner", false, false, true, 1, "bool"],
 	["repair", "Reparaturpreise", "Reparatur", 1.0, 0.5, 2.0, 0.25, "pct"],
 	["field", "Aufschlag unterwegs", "Reparatur", 2.0, 1.0, 3.0, 0.5, "x"],
 	["job_zone", "Neuaufbau unterwegs (Begegnungen)", "Reparatur", 2, 1, 4, 1, "int"],
@@ -65,12 +67,37 @@ const PRESET_TEXT := {
 const PRESETS := {
 	"leicht": {"kill_xp": 2, "event_xp": 1.5, "credits": 40000, "armor": 64, "structure": 20, "spares": 10, "ammo_tons": 2.0,
 		"debt": 200000, "interest": 0.03, "enemy": 0.8, "max_tons": 50, "skilled": 0.3, "predamage": 0.3, "trade": 0.8,
+		"stock": 3, "job_zone": 1, "salvage": 1, "wages": 0.75, "principal": 20000, "sell": 1.1,
 		"repair": 0.75, "field": 1.5, "main_death": false},
 	"normal": {},
 	"hart": {"part_xp": 0, "credits": 10000, "armor": 16, "structure": 5, "spares": 2, "ammo_tons": 0.5, "debt": 400000,
 		"interest": 0.08, "enemy": 1.3, "max_tons": 60, "skilled": 0.7, "predamage": 0.15, "trade": 0.5, "sell": 0.8,
+		"stock": 1, "job_zone": 3, "job_comp": 2, "salvage": -1, "wages": 1.25, "principal": 30000,
 		"repair": 1.25, "field": 2.5, "retreat": false},
 }
+
+
+const AREAS := {
+	"Kampf": ["enemy", "max_tons", "skilled", "predamage", "late_damage"],
+	"Wirtschaft": ["credits", "debt", "interest", "principal", "wages", "sell", "trade"],
+	"Versorgung": ["armor", "spares", "structure", "ammo_tons", "stock", "salvage", "repair", "field", "job_zone", "job_comp"],
+	"Entwicklung": ["part_xp", "kill_xp", "event_xp"],
+}
+
+
+static func apply_area(cfg: Dictionary, area: String, level: String) -> Dictionary:
+	var result := cfg.duplicate()
+	var values := preset(level)
+	for key in AREAS[area]:
+		result[key] = values[key]
+	return result
+
+
+static func area_level(cfg: Dictionary, area: String) -> String:
+	for level in ["leicht", "normal", "hart"]:
+		if apply_area(cfg, area, level) == cfg:
+			return level
+	return "eigene"
 
 
 static func item(key: String) -> Array:

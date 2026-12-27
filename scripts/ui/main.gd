@@ -1245,7 +1245,7 @@ func _unit_header(s: Mech) -> Control:
 
 
 ## Detailfenster eines Mechs oder Fahrzeugs: Zonen, Bauteile, Waffen, Munition, Bewegung, Pilot (seit 1.1.0)
-func _show_details(m: Mech, psr_base := -1) -> void:
+func _show_details(m: Mech, psr_base := -1, back := Callable()) -> void:
 	if psr_base < 0:
 		psr_base = combat.psr_base if combat != null else Combat.PSR_BASE
 	var vb := _open_overlay()
@@ -1282,7 +1282,10 @@ func _show_details(m: Mech, psr_base := -1) -> void:
 				summary.text += " · Heck %d/%d" % [d.rear, d.rear_max])
 	content.add_child(rt)
 	vb.add_child(sc)
-	_ok_button(vb)
+	if back.is_valid():
+		_ok_button(vb, "‹ Hangar", back)
+	else:
+		_ok_button(vb)
 
 
 const _OK := "#7fd18b"
@@ -2050,12 +2053,12 @@ func _close_overlay() -> void:
 		_after_action.call_deferred()
 
 
-func _ok_button(vb: VBoxContainer, text := "OK") -> void:
+func _ok_button(vb: VBoxContainer, text := "OK", back := Callable()) -> void:
 	var ok := Button.new()
 	ok.text = text
 	ok.custom_minimum_size = Vector2(0, 62)
 	_style_button(ok, Color("403f30"), COL_INFO, 2)
-	ok.pressed.connect(_close_overlay)
+	ok.pressed.connect(back if back.is_valid() else _close_overlay)
 	vb.add_child(ok)
 
 
