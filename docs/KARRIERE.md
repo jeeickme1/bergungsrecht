@@ -3083,7 +3083,7 @@ Tests: `_test_v3120` (27 Prüfungen: Mechs, Baum, Ehre, Initiative, Zugfolge, La
 
 ## 49. Roadmap ab 3.12.1
 
-**Stand 4.3.0 · MechLab und Gefechtsschäden.** [Änderungen und Tests](#58-version-430) · [Umbauvorschlag aus 4.1.0](#55-version-410)
+**Stand 4.5.0 · Beginn der Clan-Invasion.** [Änderungen und Tests](#59-version-450) · [MechLab und Gefechtsschäden](#58-version-430) · [Umbauvorschlag aus 4.1.0](#55-version-410)
 
 **[Aktuelle Roadmap ab 4.2](#56-roadmap-ab-42)** · Umbau, Startboni, Aktübersicht, Händler, Nahkampf und Schwierigkeit. Die Planung ist nach Minor-Releases und Unterversionen gegliedert.
 
@@ -3370,7 +3370,7 @@ Sechs Testläufe unter Godot 4.7.2 mit 575 bestandenen Prüfungen, darunter 101 
 
 ## 56. Roadmap ab 4.2
 
-**Veröffentlicht ist [4.3.0](#58-version-430).** Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
+**Veröffentlicht ist [4.5.0](#59-version-450).** Die Invasion wurde vorgezogen. Reisezeit und erweiterte Vertragsverhandlungen aus der Planung für 4.4 bleiben offen. Die Beile aus der Planung für 4.2.4 sind bereits enthalten. Die folgenden Unterversionen beschreiben die geplante Reihenfolge. Die älteren Versionsvorschläge in Abschnitt 46 bleiben als Entwurf erhalten.
 
 ### 4.2 · Umbau und Kampagnenalltag
 
@@ -3497,6 +3497,10 @@ Bei einer Standardreichweite von 3/6/9 ergeben sich je nach Variante 4/6/9, 3/8/
 | 4.4.0 | Reisezeit und Flugkosten auf der Sternenkarte von Akt III vor der Auswahl anzeigen. |
 | 4.4.1 | Transport und Kommandorecht in die Vertragsverhandlung aufnehmen. |
 
+### 4.5 · Beginn der Clan-Invasion
+
+[4.5.0](#59-version-450) erweitert den Vertrag von 3050 um die zweite Welle und die Herausforderung des Sternkommandanten.
+
 ### Weiterer Ausblick
 
 Einzigartige Mechs und Flashpoints bleiben ohne feste Versionsnummer. **5.0.0** bleibt das langfristige Ziel für Akt IV, der an das Vermächtnis aus Akt III anknüpft. Für neue Einheiten gilt weiterhin die [Planung aus Abschnitt 49.4](#494-weitere-planung-bis-akt-iii).
@@ -3592,3 +3596,33 @@ Bei einem bergungsfähigen Sieg mit mindestens einem Abschuss verteilst du alle 
 ### Prüfungen
 
 Zehn automatisierte Testsuiten mit 1.111 Prüfungen, darunter 244 in `tests/release_430.gd`. Die Handyansichten wurden auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-APK trägt Versionscode 47 und die Debug-Signatur von 4.2.0. Ein Test auf einem physischen Android-Gerät steht aus.
+
+## 59. Version 4.5.0
+
+### Beginn der Clan-Invasion
+
+In Akt III zeigt die [Heimatbasis 3050](basis-4.5.0.png) die drei Clan-Mechs mit Namen, Gewicht und Erkennungsmerkmal. Für vor dem Update unterschriebene Verträge bleibt der gespeicherte Einsatzplan bestehen. Wer die neuen Einheiten sofort ausprobieren will, kann sie im Scharmützel wählen.
+
+1. Beim Erstkontakt führt ein Locust IIC die Patrouille an. Auf mehr als sechs Feldern können seine acht ER-Kleinlaser nicht feuern. Der mittlere Pulslaser reicht bis zwölf Felder.
+2. In der zweiten Welle rückt eine Nova Prime an. Bei geringer Kampfkraft übernimmt der Locust IIC. Stärke der Lanze, Schwierigkeit und Transportgrenze bestimmen die Begleitung.
+3. Im [Briefing](gebot-4.5.0.png) kannst du die Vorhut abfangen oder die Herausforderung annehmen. Der Timber Wolf ersetzt dann ihren Anführer. Eskorte, Transportlimit und Vertragsziel bleiben gleich. Ein Sieg bringt zwei zusätzliche Bergungsrechte. Die Wahl bleibt bis zum Start änderbar.
+4. Danach folgen Werkstatt und Markt auf der vorletzten Station sowie die Verteidigung von Voss gegen Oberst Lehnert.
+
+### Modelle und Technik
+
+Der [Centurion CN9-AH](hangar-4.5.0.png) trägt die sandfarbene Lackierung der Inneren Sphäre, eine AK/20 und einen LSR-10-Werfer. Die dunklen Clan-Mechs haben jeweils eine Akzentfarbe. Der Locust IIC trägt Grün, die Nova Blau und der Timber Wolf Rot.
+
+| Neue Einheit | Ausstattung im Spiel | Quelldatei |
+|---|---|---|
+| Nova Prime (Black Hawk) | 50 t, zwölf ER-Mittellaser, fünf Sprungdüsen, Kühlung 36 | `meks/3050U/Black Hawk (Nova) Prime.mtf` |
+| Timber Wolf Prime (Mad Cat) | 75 t, zwei Clan-LSR-20, zwei schwere und zwei mittlere ER-Laser, mittlerer Pulslaser, zwei MG, Kühlung 34 | `meks/3050U/Mad Cat (Timber Wolf) Prime.mtf` |
+| Epona Prime | 50 t, Schwebepanzer mit vier mittleren Pulslasern und KSR 4 | `vehicles/3060u/Epona Pursuit Tank Prime.blk` |
+| Clan-Fußtrupp | 25 Soldaten mit Lasergewehren | `infantry/TW/Clan Points/Clan Foot Point (Laser).blk` |
+
+Ein Clan-Doppelwärmetauscher belegt zwei Plätze, wiegt eine Tonne und kühlt zwei Punkte. Clan-LSR-20 haben keine Mindestreichweite und nutzen die vorhandenen LSR-20-Fächer. Die Epona verwendet die normale KSR-4-Mechanik für die Streak-KSR. Die Umsetzung vereinfacht interne Komponenten und Infanterieregeln.
+
+Quelle ist die von [MekBay](https://github.com/MegaMek/mekbay) verwendete [MegaMek-Datenbasis](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles). MegaMek Data © 2025–2026 The MegaMek Team. Die angepassten Einheitsdaten stehen unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+### Prüfungen
+
+Elf automatisierte Testsuiten mit 1.352 Prüfungen. Die 241 Prüfungen in `tests/release_450.gd` decken unter anderem die Zeitlinie, alle vier Lanzengrößen, die gespeicherte Herausforderung, den Bergungsbonus und gemischte LSR-Munition ab. Hinzu kommen sechs KI-Gefechte und die Ansichten bei 540 × 960 und 576 × 1280 Pixeln. Die APK hat Versionscode 48 und dieselbe Debug-Signatur wie 4.3.0. Ein Test auf einem physischen Android-Gerät steht aus.

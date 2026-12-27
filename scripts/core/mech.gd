@@ -52,6 +52,10 @@ func piloting_base() -> int:
 func model_code() -> String:
 	if vehicle:
 		return String(Defs.MECHS[id].short).left(7)
+	if id == "timberwolf":
+		return "MAD CAT"
+	if id == "nova":
+		return "NOVA"
 	if id == "locustiic":
 		return "LCT-IIC"
 	return String(Defs.MECHS[id].name).rsplit(" ", true, 1)[-1]
@@ -154,8 +158,7 @@ static func create(template_id: String) -> Mech:
 			var entry := {"id": c, "hits": 0, "destroyed": false, "shots": 0, "rear": rear}
 			if Defs.COMPONENTS[c].get("ammo", false):
 				entry["shots"] = Defs.COMPONENTS[c]["shots"]
-			if c == "heat_sink":
-				zone_hs += 1
+			zone_hs += sink_capacity(c)
 			comps.append(entry)
 		var s: int
 		match z:
@@ -276,7 +279,13 @@ func torso_facing() -> int:
 	return posmod(facing + twist, 6)
 
 
+## Clan- und Standard-LSR-20 teilen sich die gleichen Munitionsfächer.
+static func ammo_pool(weapon_id: String) -> String:
+	return Defs.WEAPONS.get(weapon_id, {}).get("standard", weapon_id)
+
+
 func ammo_left(weapon_id: String) -> int:
+	weapon_id = ammo_pool(weapon_id)
 	var n := 0
 	for z in zones:
 		for c in zones[z]["comps"]:
@@ -286,6 +295,7 @@ func ammo_left(weapon_id: String) -> int:
 
 
 func use_ammo(weapon_id: String) -> void:
+	weapon_id = ammo_pool(weapon_id)
 	for z in zones:
 		for c in zones[z]["comps"]:
 			if not c["destroyed"] and Defs.COMPONENTS[c["id"]].get("for", "") == weapon_id and c["shots"] > 0:
@@ -311,8 +321,12 @@ func can_fire_weapon(weapon_id: String) -> bool:
 
 
 ## 10 Wärmetauscher im Reaktor, jeder intakte Zusatz-Wärmetauscher +1.
+static func sink_capacity(id: String) -> int:
+	return 2 if id == "double_sink" else int(id == "heat_sink")
+
+
 func cooling() -> int:
-	return engine_heat_sinks + count_intact("heat_sink")
+	return engine_heat_sinks + count_intact("heat_sink") + 2 * count_intact("double_sink")
 
 
 ## Zusätzliche Kühlung im Wasser: Wärmetauscher unter Wasser kühlen doppelt,
@@ -325,8 +339,8 @@ func water_cooling(submerged := false) -> int:
 	var n := 0
 	for z in ["LB", "RB"]:
 		for c in zones[z]["comps"]:
-			if c["id"] == "heat_sink" and not c["destroyed"]:
-				n += 1
+			if not c["destroyed"]:
+				n += sink_capacity(c.id)
 	return mini(6, n)
 
 
@@ -986,6 +1000,7 @@ func predamage(rng: RandomNumberGenerator, fraction: float) -> void:
 
 ## Munition einer Waffe auf n Schuss begrenzen (Vorgabe für Gefechte)
 func limit_ammo(weapon_id: String, n: int) -> void:
+	weapon_id = ammo_pool(weapon_id)
 	for z in zones:
 		for c in zones[z]["comps"]:
 			if Defs.COMPONENTS[c["id"]].get("for", "") == weapon_id:

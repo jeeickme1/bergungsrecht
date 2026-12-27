@@ -10,6 +10,7 @@ var act := 1
 
 func _init(art: Texture2D, is_event: bool, campaign_act := 1):
 	act = campaign_act
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 	custom_minimum_size = Vector2(0, 360) if is_event else Vector2(166, 136)

@@ -172,6 +172,7 @@ func show_start_mech() -> void:
 		sc.add_child(row)
 		var img := TextureRect.new()
 		img.texture = load(Defs.mech_image(id))
+		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		img.custom_minimum_size = Vector2(110, 130)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -238,6 +239,7 @@ func show_origin(origin_id := "") -> void:
 		root.add_child(row)
 		var img := TextureRect.new()
 		img.texture = load(Defs.mech_image(career.start_mech))
+		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		img.custom_minimum_size = Vector2(90, 100)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -313,6 +315,7 @@ func show_prologue(page: int) -> void:
 	root.add_child(t)
 	var img := TextureRect.new()
 	img.texture = load(Defs.mech_image(career.intro_enemy() if p[1] == "raider" else (p[1] if p[1] != "" else career.active_mech().id)))
+	img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	img.custom_minimum_size = Vector2(0, 340)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -552,12 +555,74 @@ func _reopen() -> void:
 # =====================================================================
 
 ## Vor jedem Kampf: Umgebung und Gegner im Detail, welche Mechs mitkommen und wer sie steuert
+const CLAN_INTEL := {
+	"locustiic": ["Späher", "81e947"],
+	"nova": ["12 ER-Mittellaser", "55aaff"],
+	"timberwolf": ["2 Clan-LSR-20", "ff5656"],
+}
+
+
+func _clan_intel(parent: Control, models: Array, selected := "") -> void:
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 8)
+	parent.add_child(strip)
+	for id in models:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip.add_child(col)
+		var art := TextureRect.new()
+		art.texture = load(Defs.mech_image(id))
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size.y = 120
+		col.add_child(art)
+		var title := _label(("✓ " if selected == id else "") + Defs.MECHS[id].short, 19)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_color_override("font_color", Color(CLAN_INTEL[id][1]))
+		col.add_child(title)
+		var detail := _label("%d t · %s" % [Defs.MECHS[id].tonnage, CLAN_INTEL[id][0]], 15)
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(detail)
+
+
+func _clan_briefing(sc: Control, n: Dictionary) -> void:
+	if not n.has("vanguard"):
+		var intel: Dictionary = ui._section(sc, "CLAN-INVASION  ·  3050", COL_WARN)
+		var models := []
+		for unit in n.enemies:
+			if CLAN_INTEL.has(unit.mech) and not models.has(unit.mech):
+				models.append(unit.mech)
+		_clan_intel(intel.body, models)
+		return
+	var sec: Dictionary = ui._section(sc, "HERAUSFORDERUNG", COL_WARN)
+	sec.name.text = "Clan-Funk  ·  3050"
+	var accepted: bool = n.get("challenge", false)
+	_clan_intel(sec.body, [n.vanguard, "timberwolf"], n.enemies[0].mech)
+	sec.body.add_child(_text("Der Sternkommandant bietet einen Kampf gegen seinen Timber Wolf an. Er ersetzt die Vorhut. Eskorte und Missionsziel bleiben gleich."))
+	var row := HBoxContainer.new()
+	sec.body.add_child(row)
+	for choice in [false, true]:
+		var text := "Annehmen  ·  +%d ◆ bei Sieg" % Act3.CHALLENGE_RIGHTS if choice else "Vorhut abfangen"
+		var b := _small(row, ("✓  " if choice == accepted else "") + text, func():
+			if Act3.set_challenge(career, n, choice):
+				show_briefing(n))
+		b.name = "ClanAccept" if choice else "ClanDecline"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 56
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if choice == accepted:
+			ui._style_button(b, Color("503032") if choice else Color("273e52"), COL_WARN if choice else COL_INFO, 2)
+
+
 func show_briefing(n: Dictionary) -> void:
 	ui.tutorial.step("briefing")
 	career.briefing(n)
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "EINSATZBESPRECHUNG")
 	var sc := _scroll(root)
+	if n.get("clan", false):
+		_clan_briefing(sc, n)
 	var info: Dictionary = ui._section(sc, TYPE_TITLE.get(n["type"], "KAMPF"), COL_WARN if n["type"] in ["elite", "boss"] else COL_INFO)
 	info["body"].add_child(_text(career.briefing_text(n)))
 	if career.negotiable(n) and not n.get("terms_locked", false):
@@ -609,6 +674,7 @@ func show_briefing(n: Dictionary) -> void:
 		ls["body"].add_child(row)
 		var img := TextureRect.new()
 		img.texture = load(Defs.mech_image(m.id))
+		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		img.custom_minimum_size = Vector2(48, 56)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1330,6 +1396,7 @@ func show_mechmarket() -> void:
 		buy["body"].add_child(row)
 		var img := TextureRect.new()
 		img.texture = load(Defs.mech_image(m.id))
+		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		img.custom_minimum_size = Vector2(64, 72)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1837,6 +1904,7 @@ func _codex_entry(id: String) -> void:
 	vb.add_child(row)
 	var img := TextureRect.new()
 	img.texture = load(Defs.mech_image(id))
+	img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	img.custom_minimum_size = Vector2(150, 180)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1870,7 +1938,8 @@ func _show_base() -> void:
 	var sec: Dictionary = ui._section(sc, "HEIMATBASIS", COL_ACCENT)
 	sec["name"].text = "Periode %d / 3" % (career.home.period + 1)
 	if career.home.invasion:
-		sec.body.add_child(_text("Die Clans sind durchgebrochen. Haus Kurita zieht Truppen an der Grenze zu Hesper IV zusammen."))
+		_clan_intel(sec.body, CLAN_INTEL.keys())
+		sec.body.add_child(_text("Die Clans sind durchgebrochen. Unsere Aufklärung hat drei Mechtypen identifiziert. Haus Kurita zieht Truppen vor Hesper IV zusammen."))
 	sec.body.add_child(_text("Nach vier Stationen sind %s für Unterhalt und Löhne fällig. Jede Ausbaustufe erhöht den Unterhalt um %s." % [Career.money(cost), Career.money(HomeBase.UPKEEP)]))
 	var tools := GridContainer.new()
 	tools.columns = 2
@@ -1930,13 +1999,14 @@ func _show_contracts(index: int) -> void:
 			ui._style_button(b, Color("453721"), COL_ACCENT, 3)
 	var sec: Dictionary = ui._section(sc, d.name.to_upper(), COL_INFO)
 	sec["name"].text = d.world + " · " + Defs.ENV[d.env].name
-	var stages := [Combat.MISSION_NAMES[d.missions[0]], Combat.MISSION_NAMES[d.missions[1]], "Werkstatt oder Markt",
+	var stages := [Combat.MISSION_NAMES[d.missions[0]], Combat.MISSION_NAMES[d.missions[1]],
+		"Werkstatt und Markt" if career.home.invasion else "Werkstatt oder Markt",
 		"Verteidigung von Voss" if career.home.period == 2 else Combat.MISSION_NAMES[d.missions[2]]]
 	sec.body.add_child(_text("%s · Ruf %+d\n%s\n\nGrundsold %s je Sieg · %d ◆ je Einsatz\nAbschlussprämie %s · Kosten %s" % [
 		d.client, d.reputation, " → ".join(stages), Career.money(d.pay), d.rights, Career.money(d.bonus),
 		Career.money(HomeBase.upkeep(career) + career.wages())]))
 	if career.home.period == 2:
-		sec.body.add_child(_text("Das Finale findet auf Hesper IV statt. Für die Verteidigung zahlt der Rat 90.000 ₡."))
+		sec.body.add_child(_text("Zwei Einsätze gegen die Clans. Im zweiten kannst du den Timber Wolf herausfordern. Für die anschließende Verteidigung von Hesper IV zahlt der Rat 90.000 ₡."))
 	var penalty := "Bei Rückzug oder verfehltem Pflichtziel entfallen Sold und Bergung dieses Einsatzes sowie die Abschlussprämie. Der Ruf sinkt. Zahlungsunfähigkeit beendet die Karriere."
 	if not career.cfg.retreat:
 		penalty += " In diesem Schwierigkeitsgrad beendet auch Rückzug die Karriere."

@@ -79,6 +79,7 @@ var anim_playing := false
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	add_child(heat_gauge)

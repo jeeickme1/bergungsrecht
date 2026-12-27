@@ -95,6 +95,8 @@ const PARTS := {
 	"w_adler": [1.0, 9000, 5500],
 	"hatchet_light": [2.0, 4500, 4000], "hatchet_heavy": [4.0, 9000, 7000],
 	"w_glut": [1.0, 9000, 5500], "w_frost": [5.0, 19000, 13000], "w_donner": [7.0, 30000, 21000],
+	"w_cl_erm": [1.0, 15000, 11500], "w_cl_erl": [4.0, 30000, 24000],
+	"w_lrm20_cl": [5.0, 33000, 26000], "double_sink": [1.0, 7000, 5000],
 	"w_cl_er": [0.5, 8000, 6500], "w_cl_pulse": [2.0, 18000, 14000],
 	"w_sl": [0.5, 2000, 1500], "w_ml": [1.0, 5000, 4000], "w_ll": [5.0, 12000, 10000],
 	"w_ppc": [7.0, 20000, 16000], "w_ac5": [8.0, 12000, 10000], "w_ac2": [6.0, 10000, 8000], "w_ac10": [12.0, 18000, 15000],
@@ -1437,6 +1439,8 @@ func _pick_special(target: float, lvl: String, pool: Array) -> Dictionary:
 	var best: String = pool[0]
 	var best_d := 9999.0
 	for id in pool:
+		if Defs.MECHS[id].get("clan", false) or not era_available(id):
+			continue
 		var d := absf(float(Defs.MECHS[id]["power"]) - want) + rng.randf() * 4.0
 		if d < best_d:
 			best_d = d
@@ -1495,7 +1499,7 @@ func _pick_enemy(target: float, lvl: String, max_t: int, vehicle := false) -> Di
 	# leichte Fahrzeuge: lieber verschiedene, dafür angeschlagen
 	if vehicle and cands.size() < 2 and want < 30.0:
 		for id2 in Defs.VEHICLE_CHOICES:
-			if era_available(id2) and Defs.MECHS[id2]["tonnage"] <= mini(35, max_t) and not cands.has(id2):
+			if era_available(id2) and not Defs.MECHS[id2].get("clan", false) and Defs.MECHS[id2]["tonnage"] <= mini(35, max_t) and not cands.has(id2):
 				cands.append(id2)
 	var id: String = cands[rng.randi_range(0, cands.size() - 1)] if not cands.is_empty() else best
 	var tons: float = Defs.MECHS[id]["tonnage"]
@@ -1573,6 +1577,10 @@ func _fill_enemies(n: Dictionary) -> void:
 	_put_rival(n)
 	_ready_boss_mechs(n)
 	n["lance_n"] = lance().size()
+	_update_opposition(n)
+
+
+func _update_opposition(n: Dictionary) -> void:
 	n["risk"] = risk(n["enemies"])
 	if n["type"] == "contract" or n["type"] == "elite":
 		var pv := salvage_pick_value(n["enemies"])
@@ -3229,7 +3237,7 @@ func _rival_upgrade(rv: Dictionary, better_pilot := true) -> void:
 	var t: int = Defs.MECHS[rv["mech"]]["tonnage"]
 	var cands: Array = []
 	for id in Defs.MECH_CHOICES:
-		if not era_available(id):
+		if not era_available(id) or Defs.MECHS[id].get("clan", false):
 			continue
 		var d: Dictionary = Defs.MECHS[id]
 		if d.get("vehicle", false) or d.get("infantry", false) or d.get("motive", "") == "vtol":
@@ -3292,7 +3300,7 @@ func _rival_after(c: Combat, n: Dictionary, out: Dictionary) -> void:
 
 ## Neuer Erzfeind: wer sich zurückgezogen hat, oder wer dich vom Feld gejagt hat (der schwerste Überlebende)
 func _rival_birth(c: Combat, n: Dictionary, out: Dictionary) -> void:
-	if not n["type"] in ["contract", "elite"] or active_rivals().size() >= RIVAL_MAX or not bool(cfg.get("rivals", true)):
+	if n.get("clan", false) or not n["type"] in ["contract", "elite"] or active_rivals().size() >= RIVAL_MAX or not bool(cfg.get("rivals", true)):
 		return
 	var fights := int(chron.get("fights", 0))
 	if fights - int(flags.get("rival_born", -99)) < RIVAL_COOLDOWN:
@@ -4240,7 +4248,8 @@ func _act2_reinforcement() -> void:
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([rng.seed, "verstaerkung"])
-	var pool: Array = Defs.MECH_CHOICES.filter(func(id): return int(Defs.MECHS[id]["tonnage"]) >= REINFORCE_TONS[0] \
+	var pool: Array = Defs.MECH_CHOICES.filter(func(id): return not Defs.MECHS[id].get("clan", false) \
+		and int(Defs.MECHS[id]["tonnage"]) >= REINFORCE_TONS[0] \
 		and int(Defs.MECHS[id]["tonnage"]) <= REINFORCE_TONS[1])
 	var id: String = pool[r.randi_range(0, pool.size() - 1)]
 	if hangar.size() >= hangar_slots:
@@ -4269,7 +4278,7 @@ func boss_title() -> String:
 
 func era_available(id: String) -> bool:
 	if Defs.MECHS[id].get("clan", false):
-		return act == 3 and home.invasion
+		return act == 3 and home.get("invasion", false) and int(home.get("year", 3050)) >= 3050
 	return act >= int(Defs.MECHS[id].get("first_act", 1))
 
 
@@ -5481,7 +5490,7 @@ static func refit_movable(comp_id: String) -> bool:
 	if not Defs.COMPONENTS.has(comp_id):
 		return false
 	var cd: Dictionary = Defs.COMPONENTS[comp_id]
-	return cd.get("weapon", false) or cd.get("ammo", false) or comp_id in ["heat_sink", "jump_jet"] or Defs.AXES.has(comp_id)
+	return cd.get("weapon", false) or cd.get("ammo", false) or comp_id in ["heat_sink", "double_sink", "jump_jet"] or Defs.AXES.has(comp_id)
 
 
 ## Gewicht eines Bauteils in diesem Mech (Sprungdüsen je nach Tonnage)
@@ -5601,7 +5610,7 @@ func refit_options(index: int, z: String, field := false) -> Array:
 	var ammo_for := {}
 	for w in m.weapons():
 		if Defs.WEAPONS[w.id].get("ammo", false):
-			ammo_for[w.id] = true
+			ammo_for[Mech.ammo_pool(w.id)] = true
 	for comp_id in Defs.COMPONENTS:
 		var cd: Dictionary = Defs.COMPONENTS[comp_id]
 		if cd.get("ammo", false) and ammo_for.has(cd["for"]) and not seen.has(comp_id):

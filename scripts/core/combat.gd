@@ -779,8 +779,6 @@ func attack_tn(a: Mech, t: Mech, w: Dictionary, primary_uid := -1, los: Dictiona
 	var parts: Array = [["Schütze", a.gunnery_base()]]
 	if wd.has("accuracy"):
 		parts.append([Defs.COMPONENTS[wid].short, -int(wd.accuracy)])
-	if w["id"] == "w_cl_pulse":
-		parts.append(["Pulslaser", -2 * Defs.STEP])
 	var labels := ["Kurze Reichweite", "Mittlere Reichweite", "Weite Reichweite"]
 	parts.append(["%s (%d Felder)" % [labels[rb], d], Defs.RANGE_MOD[rb]])
 	if d <= 3 and a.get_meta("specialty", "") == "close":
@@ -1317,8 +1315,9 @@ func _declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> Str
 		if not r["ok"]:
 			return "%s auf %s: %s." % [Defs.COMPONENTS[w["id"]]["short"], t.label, r["why"]]
 		if Defs.WEAPONS[w["id"]].get("ammo", false):
-			ammo_need[w["id"]] = ammo_need.get(w["id"], 0) + 1
-			if ammo_need[w["id"]] > m.ammo_left(w["id"]):
+			var pool := Mech.ammo_pool(w.id)
+			ammo_need[pool] = ammo_need.get(pool, 0) + 1
+			if ammo_need[pool] > m.ammo_left(pool):
 				return "Nicht genug Munition für %s." % Defs.COMPONENTS[w["id"]]["short"]
 		decl.append({"kind": "weapon", "a": m.uid, "t": t.uid, "key": key, "wid": w["id"], "tn": r["tn"],
 			"side": r["side"], "partial": r["partial"]})

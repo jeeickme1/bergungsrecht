@@ -1,6 +1,7 @@
 class_name Act3
 extends RefCounted
 
+const CHALLENGE_RIGHTS := 2
 const BOSS := "Oberst Lehnert"
 const YEARS := [3030, 3042, 3050]
 const WORLDS := ["Hesper IV", "Valdris", "Ostara"]
@@ -71,10 +72,14 @@ static func sign_contract(k: Career, index: int) -> bool:
 				n.mandatory = true
 				if step == 1:
 					n.transport = maxi(160, k.heaviest_ready() + 120)
-				if r == 8:
-					n.title = "Erstkontakt · Fremde Signaturen"
-					n.note = "3050 · Die Clans durchbrechen die Grenze. Eine Aufklärungseinheit hat euren Auftrag abgefangen."
+				if k.home.invasion and step < 2:
 					n.clan = true
+					if step == 0:
+						n.title = "Erstkontakt · Fremde Signaturen"
+						n.note = "3050 · Ein Späher der Clans markiert die Landezone. Der Locust IIC trägt acht ER-Kleinlaser. Halte mehr als sechs Felder Abstand."
+					else:
+						n.title = "Die zweite Welle"
+						n.note = "Die Landungsschiffe sind durchgebrochen. Der Sternkommandant bietet an, die Spitze des Angriffs selbst zu übernehmen."
 				if r == Career.BOSS_ROW:
 					n.title = "Die Tore von Voss"
 					n.client = "Rat von Hesper"
@@ -104,14 +109,50 @@ static func opposition(k: Career, n: Dictionary) -> Array:
 		if troops.size() > 2:
 			troops.back().wave = true
 		return troops
-	var scout := {"mech": "locustiic", "pilot": "regular", "damage": 0.0} if n.has("clan") else {}
-	var group := k._enemies_for(n.row, false, n.env, scout, int(n.get("transport", 0)))
+	var invasion: bool = n.get("clan", false) and k.era_available("locustiic")
+	var group := _clan_patrol(k, n) if invasion else k._enemies_for(n.row, false, n.env, {}, int(n.get("transport", 0)))
 	if n.mission == "assassinate":
 		group[0].target = true
 		group[0].pilot = "veteran"
-	if n.mission == "hold" and group.size() == 1:
+	if not invasion and n.mission == "hold" and group.size() == 1:
 		group.append({"mech": "inf_foot_srm", "pilot": "regular", "damage": 0.0})
 	return group
+
+
+## Der Transport begrenzt den Kampfwert. Das freiwillige Gebot ersetzt nur den
+## Anführer, damit die Annahme keine Eskorte aus dem Budget verdrängt.
+static func _clan_patrol(k: Career, n: Dictionary) -> Array:
+	var budget: float = k.lance_strength(true) * Career.ROW_BUDGET[n.row] * 1.27 * float(k.cfg.enemy)
+	var limit := int(n.get("transport", 0))
+	if limit > 0 and k.lance_tons() > limit:
+		budget *= float(limit) / k.lance_tons()
+	var second: bool = n.row == 9
+	var lead := "nova" if second and budget >= 90.0 else "locustiic"
+	var group := [{"mech": lead, "pilot": "regular", "damage": 0.0}]
+	var escorts := ["epona", "locustiic", "inf_clan_laser"] if second else ["nova", "epona", "inf_clan_laser"]
+	for id in escorts:
+		if id == lead:
+			continue
+		var escort := {"mech": id, "pilot": "regular", "damage": 0.0}
+		if k.enemy_strength(group + [escort]) <= budget:
+			group.append(escort)
+	if second:
+		n.vanguard = lead
+		if n.get("challenge", false):
+			group[0].mech = "timberwolf"
+	return group
+
+
+static func set_challenge(k: Career, n: Dictionary, accepted: bool) -> bool:
+	if not n.has("vanguard") or not k.era_available("timberwolf") or n.id != k.position \
+			or n.get("fought", false) or not k.pending_fight.is_empty():
+		return false
+	n.challenge = accepted
+	n.enemies[0].mech = "timberwolf" if accepted else n.vanguard
+	n.salvage = int(k.home.contract.rights) + (CHALLENGE_RIGHTS if accepted else 0)
+	k._update_opposition(n)
+	k.save()
+	return true
 
 
 static func record_result(k: Career, n: Dictionary, won: bool, out: Dictionary) -> void:

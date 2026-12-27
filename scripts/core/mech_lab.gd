@@ -200,11 +200,12 @@ static func salvo(m: Mech, distance: int) -> Dictionary:
 				continue
 			var d: Dictionary = Defs.WEAPONS[w.id]
 			if d.get("ammo", false):
-				if not rounds.has(w.id):
-					rounds[w.id] = m.ammo_left(w.id)
-				if rounds[w.id] <= 0:
+				var pool := Mech.ammo_pool(w.id)
+				if not rounds.has(pool):
+					rounds[pool] = m.ammo_left(w.id)
+				if rounds[pool] <= 0:
 					continue
-				rounds[w.id] -= 1
+				rounds[pool] -= 1
 				totals.shots += 1
 			totals.damage += d.damage * d.get("missiles", 1)
 			totals.heat += d.heat
