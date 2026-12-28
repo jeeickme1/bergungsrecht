@@ -130,8 +130,9 @@ func campaign() -> void:
 		Act3.set_challenge(k, second, true)
 		var loaded := Career.new()
 		check(loaded.load_game() and loaded.current().challenge, "Gebot gespeichert")
-		if loaded.lance_tons() > second.transport:
-			loaded.toggle_deploy(size - 1)
+		for i in range(size - 1, 0, -1):
+			if loaded.lance_tons() > second.get("transport", 999):
+				loaded.toggle_deploy(i)
 		var f := loaded.prepare_fight(loaded.current())
 		check(f.enemies[0].id == "timberwolf" and not Act3.set_challenge(loaded, loaded.current(), false), "Start bindend")
 		var c := Combat.new()

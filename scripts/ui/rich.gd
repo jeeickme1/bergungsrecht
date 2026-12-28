@@ -133,7 +133,7 @@ static func escape(text: String) -> String:
 
 
 ## Klartext → BBCode. terms: Fachbegriffe markieren (erstes Vorkommen).
-static func fmt(text: String, terms := true) -> String:
+static func fmt(text: String, terms := true, weapon_names := false) -> String:
 	_init_re()
 	var s := escape(text)
 	# Umgebungsmarke aus dem Spielkern: {env:snow} → Symbol mit Namen
@@ -153,6 +153,8 @@ static func fmt(text: String, terms := true) -> String:
 		if before.count("[url=") > before.count("[/url]"):
 			continue
 		out += s.substr(pos, m.get_start() - pos) + weapon(_weapon_lookup[m.get_string(1)])
+		if weapon_names:
+			out += " " + m.get_string(1)
 		pos = m.get_end()
 	out += s.substr(pos)
 	return out

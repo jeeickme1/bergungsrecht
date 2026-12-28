@@ -2230,7 +2230,7 @@ func _on_retreat() -> void:
 	_ok_button(vb, "Weiterkämpfen")
 
 
-func _show_text(title: String, lines: Array, follow_end: bool) -> void:
+func _show_text(title: String, lines: Array, follow_end: bool, weapon_names := false) -> void:
 	if not follow_end:
 		RunLog.line("✉ %s: %s" % [title, "\n".join(lines)])
 	var vb := _open_overlay()
@@ -2240,7 +2240,7 @@ func _show_text(title: String, lines: Array, follow_end: bool) -> void:
 	var rt := RichTextLabel.new()
 	_rich_setup(rt, 17)
 	rt.custom_minimum_size = Vector2(628, 0)
-	rt.text = Rich.fmt("\n".join(lines))
+	rt.text = Rich.fmt("\n".join(lines), true, weapon_names)
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(628, mini(960, 26 * lines.size() + 30))
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

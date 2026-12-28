@@ -217,7 +217,9 @@ func campaign(main) -> void:
 					await pause_frame("finale")
 				if n.has("transport") and k.lance_tons() > n.transport:
 					check(k.prepare_fight(n).kind == "blocked", "Transportlimit")
-					k.toggle_deploy(2)
+					for i in range(k.hangar.size() - 1, 0, -1):
+						if k.lance_tons() > n.transport and k.pilot_of(i) > 0:
+							k.toggle_deploy(i)
 				var f := k.prepare_fight(n)
 				var c := Combat.new()
 				c.setup_custom(44, f.mine, f.enemies, [true, true], f.opts)

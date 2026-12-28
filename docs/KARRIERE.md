@@ -3753,3 +3753,50 @@ Vor der Änderung wurden alle 20 Würfelergebnisse für Zielwerte 5, 7, 9, 13 un
 | [Patton](../assets/vehicles/patton.svg) | 65 t · 4 BP | Patton Tank  | 3027 | 2 |
 
 Die 14 Testsuiten umfassen 1.589 Prüfungen. Die Wiedergabe wird bei Start, im Flug, beim Einschlag und nach Abbruch sowie bei regulärem Ablauf mit der Simulation verglichen. Android-Versionscode 51, gleiche Debug-Signatur, kein physischer Gerätetest.
+
+## 63. Version 4.9.2
+
+**Rollende Versorgung und neue Aufträge.** Diese Ausgabe bündelt 4.9.0 bis 4.9.2. Die [Sternenkarte](vertraege-4.9.2.png) zeigt vor der Unterschrift Flug, Transportgrenze, Aufschlag, Zusatzauftrag und mögliche Sachprämien. Jeder Auftraggeber erhält je Karriere und Vertragsperiode einen eigenen, reproduzierbaren Wurf. Öffnen und Verhandeln verbrauchen keine Zufallszahlen der Karriere. Unterschriebene Altverträge behalten ihre Stationen und Leistungen.
+
+### 4.9.0 · Transport
+
+- Die Begrenzung betrifft höchstens einen Einsatz. In den ersten beiden Verträgen sind erster, zweiter und dritter Kampfeinsatz sowie kein Limit gleich wahrscheinlich. Der dritte Kampf folgt auf den Werkstattbesuch. Im letzten Vertrag kommen nur die ersten beiden Einsätze oder keine Grenze infrage. Die Verteidigung von Voss bleibt frei.
+- Der Auftraggeber reserviert anhand seines ursprünglichen Missionsplans, der Periode und der Auftragsart mindestens 100 t. Damit kann jeder einzelne Kommandomech mitfliegen. Engere Grenzen erhöhen die Vergütung des betroffenen Einsatzes um bis zu 13.000 ₡. Die zusätzliche Fracht kostet 4.000 ₡ pro regulärem Sieg und bringt 60 t. Bei freiem Transport ist der Schalter inaktiv.
+- Kommandorecht vertauscht die ersten beiden Aufgaben. Die gebuchte Landung bleibt an ihren Termin gebunden. Der Tausch kostet ein Bergungsrecht pro Einsatz und setzt mindestens zwei voraus. Der Gegneretat berücksichtigt das Tonnagelimit wie bisher.
+
+### 4.9.1 · Vergütung und Bonusziele
+
+Grundsold und Abschlussprämie streuen nach Auftraggeber und Periode. Die Anzahl der Bergungsrechte schwankt um bis zu eins, mit gegenläufigem Soldanteil. Der Gegnervergleich kann bis zu 22.500 ₡ Risikozuschlag bringen. Fraktionsruf und Kommandostand wirken auf die Abschlussprämie. Vorschuss, Siegprämie und Bergungsverhandlung der ersten Akte bleiben bestehen.
+
+Ein Zusatzauftrag knüpft an ein bestehendes Bonusziel im ersten oder zweiten Einsatz an. Möglich sind Gebäudeschutz, ein schneller Sieg, keine ausgeschiedene Maschine oder unverletzte Piloten. Bei Erfolg gibt es zusätzlich ein bis vier Ersatzteile, je nach Lage Ruf und gelegentlich Ausrüstung, eine seltene Waffenvariante oder ein Chassis. Der Griffin 1E kommt frühestens 3042, Clan-Technik erst 3050. Ist kein Platz, gibt es den Verkaufswert der Ausrüstung oder 30.000 ₡ für das Chassis. Diese Ersatzleistung gilt ausschließlich für die Sonderprämie. Die [Verschrottung bei der Bergung](bergung-4.9.2.png) bringt kein Geld.
+
+### 4.9.2 · Kartenprüfung und Korrekturen
+
+Das [Ergebnis der Kartenprüfung](#schauplätze-der-finalkämpfe) bleibt gültig. Nur Brakk und Lehnert nutzen Stadtumgebungen. Die vorgeschlagenen Schauplätze sind Optionen für später. Rückzugssperre, Werkstatt und intakte Gegner bleiben bestehen.
+
+In 4.8.0 konnten die Bilder der Wiedergabe die Festigkeit eines Gebäudes mit dem laufenden Gefecht teilen. Jetzt kopiert das Spiel die Kartendaten sowohl beim Sichern als auch beim Laden jedes Bildes. Im Test bleibt das Haus bis zum Treffer auf 40, danach auch bei mehrfacher Wiedergabe auf 36. **Für Gefechte mit Gebäuden auf 4.9.2 aktualisieren.**
+
+Das [Lager](lager-4.9.2.png) zeigt Namen neben den Waffensymbolen. Die Listen in Handel, Werkstatt, Vertragswahl und Umbau merken sich ihre Scrollposition. Bei der Bergung sind veraltete Bestätigungen gesperrt. Alle zwölf [neuen Fahrzeuge](fahrzeuge-4.9.2.png) haben eigene SVGs mit überarbeiteten Laufwerken, Aufbauten und Waffen.
+
+| Fahrzeug | Bewegung | Quelle wie in Abschnitt 61 | Baujahr | Frühester Akt |
+|---|---|---|---|---|
+| [Drillson](../assets/vehicles/drillson.svg) | 50 t · 9 BP | Drillson Heavy Hover Tank  | 3025 | 2 |
+| [Ontos](../assets/vehicles/ontos.svg) | 95 t · 3 BP | Ontos Heavy Tank  | 2832 | 3 |
+| [LSR-Träger](../assets/vehicles/lrmcarrier.svg) | 60 t · 3 BP | LRM Carrier  | 2470 | 3 |
+| [Harasser Laser](../assets/vehicles/laserharasser.svg) | 25 t · 10 BP | Harasser Laser Platform  | 2957 | 1 |
+
+### Vergleich über drei Akte
+
+[Messdaten](kampagnen-4.9.2.csv) aus `tests/balance_492.gd`. Pro Version vier Startwerte (4920 bis 4923) und drei Auftragsarten (0 Garnison, 1 Schutz, 2 Überfall) über je 36 Stationen. In der Vergleichsversion 4.6.0 wurde nur die dort fehlende Abfrage des Mechunterhalts im Test auf null gesetzt. Der Test verwendet den Clint, die Technikerherkunft und beide Wege durch Akt II. Er bevorzugt Verträge, setzt Siege in Runde neun, überspringt optionale Ereignisentscheidungen und verbucht nach dem Prolog bis zu 22.000 ₡ je Gefecht als Reparaturrücklage. Bis zu zwei Bergungsrechte werden als verwendet gerechnet, übrige werden ausgezahlt. Keine Käufe oder freiwilligen Ausbauten. Dadurch sind die Endstände günstiger als in einer verlustreichen Karriere.
+
+| Mittlerer Nettozuwachs in Akt III | 4.6.0 | 4.9.2 |
+|---|---:|---:|
+| Garnison | 477.500 ₡ | 546.550 ₡ |
+| Schutzvertrag | 583.000 ₡ | 597.875 ₡ |
+| Überfall | 680.250 ₡ | 729.650 ₡ |
+
+Alle 24 Läufe erreichten den Abschluss. Der mittlere Kontostand am Ende der Karriere stieg von 2.266.781 auf 2.313.648 ₡ (+2,1 %). Der Mechunterhalt kostete im kleinen Bestand insgesamt 6.300 bis 8.700 ₡. Der Überfall ist bei Auszahlung vieler Rechte weiterhin lukrativ. Ohne diese Auszahlung, bei Reparaturen und mit zwölf schweren Maschinen verändert sich der Vergleich. Die Simulation isoliert die Abrechnung. Siegchancen, Bedienbarkeit und langfristiger Schwierigkeitsgrad brauchen weitere Spieltests.
+
+### Freigabe
+
+Godot 4.7.2, 15 Testsuiten mit 3.709 bestandenen Prüfungen. Hochformat auf virtuellen Displays mit 540 × 960 und 576 × 1280 Pixeln. Zwei mit Tag v4.6.0 erzeugte Spielstände geprüft, darunter ein laufendes Gefecht mit unterschriebenem Schutzvertrag. 225 t, Runde und Zufallszustand blieben erhalten. APK für ARMv7 und ARM64, Versionscode 52, gleiche Debug-Signatur wie 4.6.0. Ein physisches Android-Gerät stand nicht zur Verfügung.

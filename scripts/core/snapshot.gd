@@ -72,6 +72,10 @@ static func _kind(v: Object) -> String:
 
 static func _enc(v, reg: Dictionary, objs: Array):
 	match typeof(v):
+		# HexMap hält Gelände, Festigkeit und Rauch in referenzierten Arrays.
+		# Auch beim Lesen kopieren, damit wiederholte Wiedergaben isoliert sind.
+		TYPE_PACKED_INT32_ARRAY:
+			return v.duplicate()
 		TYPE_OBJECT:
 			if v == null:
 				return null
@@ -116,6 +120,10 @@ static func _enc(v, reg: Dictionary, objs: Array):
 
 static func _dec(v, made: Array):
 	match typeof(v):
+		# HexMap hält Gelände, Festigkeit und Rauch in referenzierten Arrays.
+		# Auch beim Lesen kopieren, damit wiederholte Wiedergaben isoliert sind.
+		TYPE_PACKED_INT32_ARRAY:
+			return v.duplicate()
 		TYPE_ARRAY:
 			var out: Array = []
 			for x in v:

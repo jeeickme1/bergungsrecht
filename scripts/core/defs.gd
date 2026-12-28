@@ -2436,6 +2436,53 @@ const MECHS := {
 			"TU": {"armor": 51, "comps": ["w_lrm5", "w_ac10"]},
 		},
 	},
+	"drillson": {
+		"name": "Drillson Schwebepanzer", "short": "Drillson", "class": "Fahrzeug", "tonnage": 50, "vehicle": true,
+		"first_act": 2, "motive": "hover", "walk": 9, "heat_sinks": 10,
+		"image": "res://assets/vehicles/drillson.svg",
+		"zones": {
+			"VO": {"armor": 24, "comps": ["w_lrm10", "w_mg", "w_mg"]},
+			"LS": {"armor": 19, "comps": []},
+			"RS": {"armor": 19, "comps": []},
+			"HE": {"armor": 18, "comps": ["ammo_srm2", "ammo_lrm10", "ammo_mg_half"]},
+			"TU": {"armor": 24, "comps": ["w_srm2", "w_srm2", "w_ll"]},
+		},
+	},
+	"ontos": {
+		"name": "Ontos Kettenpanzer", "short": "Ontos", "class": "Fahrzeug", "tonnage": 95, "vehicle": true,
+		"first_act": 3, "motive": "tracked", "walk": 3, "heat_sinks": 10,
+		"image": "res://assets/vehicles/ontos.svg",
+		"zones": {
+			"VO": {"armor": 28, "comps": []},
+			"LS": {"armor": 24, "comps": []},
+			"RS": {"armor": 24, "comps": []},
+			"HE": {"armor": 24, "comps": ["ammo_lrm5"]},
+			"TU": {"armor": 28, "comps": ["w_lrm5", "w_lrm5", "w_ml", "w_ml", "w_ml", "w_ml", "w_ml", "w_ml", "w_ml", "w_ml"]},
+		},
+	},
+	"lrmcarrier": {
+		"name": "LSR-Träger Kettenpanzer", "short": "LSR-Träger", "class": "Fahrzeug", "tonnage": 60, "vehicle": true,
+		"first_act": 3, "motive": "tracked", "walk": 3, "heat_sinks": 10,
+		"image": "res://assets/vehicles/lrmcarrier.svg",
+		"zones": {
+			"VO": {"armor": 12, "comps": ["w_lrm20", "w_lrm20", "w_lrm20"]},
+			"LS": {"armor": 12, "comps": []},
+			"RS": {"armor": 12, "comps": []},
+			"HE": {"armor": 12, "comps": ["ammo_lrm20", "ammo_lrm20", "ammo_lrm20", "ammo_lrm20"]},
+		},
+	},
+	"laserharasser": {
+		"name": "Harasser Laser Schwebepanzer", "short": "Harasser Laser", "class": "Fahrzeug", "tonnage": 25, "vehicle": true,
+		"first_act": 1, "motive": "hover", "walk": 10, "heat_sinks": 10,
+		"image": "res://assets/vehicles/laserharasser.svg",
+		"zones": {
+			"VO": {"armor": 5, "comps": []},
+			"LS": {"armor": 5, "comps": []},
+			"RS": {"armor": 5, "comps": []},
+			"HE": {"armor": 4, "comps": []},
+			"TU": {"armor": 5, "comps": ["w_ml", "w_ml"]},
+		},
+	},
 	"hetzer": {
 		"name": "Hetzer Sturmgeschütz", "short": "Hetzer", "class": "Fahrzeug", "tonnage": 40, "vehicle": true,
 		"motive": "wheeled", "walk": 4, "heat_sinks": 10,
@@ -2757,7 +2804,7 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["patton", "accarrier", "partisan", "pike", "hetzer10", "condor", "edgar", "goblin", "scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
+const VEHICLE_CHOICES := ["laserharasser", "lrmcarrier", "ontos", "drillson", "patton", "accarrier", "partisan", "pike", "hetzer10", "condor", "edgar", "goblin", "scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",

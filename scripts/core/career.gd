@@ -1985,6 +1985,8 @@ func briefing_text(n: Dictionary) -> String:
 		lines.append("Kampfkraft inkl. Reserven · Gegner zu eigener Lanze ca. %.2f zu 1" % ratio)
 	if n.has("transport"):
 		lines.append("Transportlimit · %d t für die gesamte Lanze" % n.transport)
+	if n.get("special_goal", false):
+		lines.append(Act3.goal_text(home.contract))
 	match mis:
 		_ when Act3.BRIEF.has(mis):
 			lines.append(Act3.BRIEF[mis])
@@ -3761,6 +3763,8 @@ func salvage_plan(out: Dictionary, picks: Array, scrap: Array) -> Dictionary:
 
 
 func commit_salvage(out: Dictionary, picks: Array, scrap: Array) -> Dictionary:
+	if not is_same(current().get("salvage_pending"), out):
+		return {"why": "Diese Bergung ist nicht mehr offen."}
 	var plan := salvage_plan(out, picks, scrap)
 	if plan.why != "":
 		return plan
@@ -4203,6 +4207,17 @@ func stock_groups() -> Array:
 
 
 static func item_text(item: Dictionary) -> String:
+	var name := _item_label(item)
+	if item.has("quality"):
+		name += " · " + str(item.quality)
+	if item.get("destroyed", false):
+		name += " · zerstört"
+	elif item.get("hits", 0) > 0:
+		name += " · %d Treffer" % item.hits
+	return name
+
+
+static func _item_label(item: Dictionary) -> String:
 	if item["id"] == "limb":
 		return limb_text(item)
 	var cd: Dictionary = Defs.COMPONENTS[item["id"]]
@@ -4210,7 +4225,7 @@ static func item_text(item: Dictionary) -> String:
 		if item.shots == 0:
 			return "Leeres Fach · %s" % cd.name
 		return "%s (%d Schuss)" % [cd["name"], item["shots"]]
-	return cd["name"] + (" · " + Arsenal.bonus(item.id) if Arsenal.BONUSES.has(item.id) else "") + (" · " + item.quality if item.has("quality") else "")
+	return cd["name"] + (" · " + Arsenal.bonus(item.id) if Arsenal.BONUSES.has(item.id) else "")
 
 
 # =====================================================================

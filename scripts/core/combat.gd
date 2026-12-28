@@ -1360,8 +1360,14 @@ func _declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> Str
 ## Seit 3.2.0: Ereignis für die Wiedergabe merken (höchstens 400, ältere fallen weg)
 func _anim_add(e: Dictionary) -> void:
 	anim.append(e)
-	if anim.size() > 400 and not record_volley:
-		anim = anim.slice(anim.size() - 400)
+	if anim.size() > 400:
+		# Bei längerem KI-Spiel immer vor einer vollständigen Salve beginnen.
+		var first := anim.size() - 400
+		if record_volley:
+			while first < anim.size() and anim[first].k != "volley":
+				first += 1
+		if first < anim.size():
+			anim = anim.slice(first)
 
 
 ## Seit 3.2.0: Ereignisse seit dem letzten Abholen, danach ist die Liste leer

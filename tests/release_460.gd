@@ -134,11 +134,11 @@ func routes() -> void:
 	k.credits = 30000
 	var before: Dictionary = Act3.offers(k)[2]
 	var offer: Dictionary = Act3.offers(k, true, true)[2]
-	check(offer.capacity == before.capacity + 60 and offer.pay == before.pay - 4000, "Fracht")
+	check(offer.capacity == before.capacity + (60 if offer.freight else 0) and offer.pay == before.pay - (4000 if offer.freight else 0), "Fracht")
 	check(offer.missions[0] == before.missions[1] and offer.rights == before.rights - 1, "Kommandorecht")
 	check(Act3.sign_contract(k, 2, true, true), "Unterschrift")
 	check(k.credits == 18000 and k.home.travel_days == 14 and k.pilots[0].down == 0, "Flug und Genesung")
-	check(k.rows[0][0].mission == "recon" and k.rows[1][0].transport == offer.capacity and k.rows[1][0].salvage == offer.rights, "Auftragsfolge")
+	check(k.rows[0][0].mission == "recon" and k.rows[1][0].get("transport", 0) == (offer.capacity if offer.limit_step == 1 else 0) and k.rows[1][0].salvage == offer.rights, "Auftragsfolge")
 	check(not Act3.sign_contract(k, 2) and k.credits == 18000, "Einmalige Buchung")
 	var copy := Career.new()
 	check(copy.load_game() and copy.home.contract == offer and copy.credits == k.credits, "Vertrag gespeichert")
@@ -220,7 +220,7 @@ func screens() -> void:
 	await settle("route")
 	main.menu_layer.find_child("SignContract", true, false).pressed.emit()
 	await settle("plan")
-	check(k.home.contract.command and k.home.contract.freight, "Navigation Vertrag")
+	check(k.home.contract.command and (k.home.contract.freight or k.home.contract.limit_step == -1), "Navigation Vertrag")
 	k.hangar = [Mech.create("warhammer6l").to_state(), Mech.create("griffin1e").to_state()]
 	ui.show_hangar()
 	await settle("modelle")
