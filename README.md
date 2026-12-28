@@ -1,6 +1,8 @@
-# Bergungsrecht – Prototyp (Godot 4.7), Version 4.6.0
+# Bergungsrecht – Prototyp (Godot 4.7), Version 4.7.0
 
-[Android-APK 4.6.0 herunterladen](https://raw.githubusercontent.com/jeeickme1/bergungsrecht/bc9ea19ac5fcf19dce58cc6b399d8f702e05f505/bergungsrecht-4.6.0.apk) · [GitHub-Release](https://github.com/jeeickme1/bergungsrecht/releases/tag/v4.6.0) · [Änderungen und Tests](docs/KARRIERE.md#60-version-460) · [Roadmap](docs/KARRIERE.md#56-roadmap-ab-42)
+[Android-APK 4.7.0](https://github.com/jeeickme1/bergungsrecht/releases/tag/v4.7.0) · [Änderungen und Tests](docs/KARRIERE.md#61-version-470) · [Roadmap](docs/KARRIERE.md#47-bis-49-und-akt-iv)
+
+**Neu in 4.7.0** · Lagerstapel, dauerhafte Ehrenboni, bis zu zwölf Stellplätze, gewichtsabhängiger Unterhalt und sichere Zerlegung bei der Bergung. Neu im Scharmützel sind Goblin, J. Edgar, Condor und Hetzer AK/10.
 
 **Neu in 4.6.0 · Nachschub und Verträge**
 
@@ -124,7 +126,7 @@ G=godot
 $G --headless --import
 
 # Die Prüfungen schreiben Spielstände. Je Test ein eigenes temporäres HOME verwenden.
-for test in release_315 release_3151 release_3152 release_400 campaign_ui release_410 refit_ammo hatchet release_420 release_430 release_450 release_460 balance_400
+for test in release_315 release_3151 release_3152 release_400 campaign_ui release_410 refit_ammo hatchet release_420 release_430 release_450 release_460 release_470 balance_400
 do
     HOME="$(mktemp -d)" "$G" --headless -s "tests/$test.gd" || exit 1
 done
@@ -137,7 +139,7 @@ HOME="$profil" xvfb-run -a "$G" --resolution 540x960 -s tests/release_460.gd -- 
 
 mkdir -p build
 # APK bauen (Debug-signiert), Versionsnummer im Dateinamen
-$G --headless --export-debug "Android" build/bergungsrecht-4.6.0.apk
+$G --headless --export-debug "Android" build/bergungsrecht-4.7.0.apk
 
 # Am Desktop spielen
 $G --path .

@@ -3505,6 +3505,28 @@ Beide Teilziele aus Abschnitt 46 sind in [4.6.0](#60-version-460) enthalten.
 
 [4.6.0](#60-version-460) verbindet Händler, Startboni, Aktübersicht und getrennte Schwierigkeitsbereiche mit der Reiseplanung aus 4.4. Die strengere Vorschadensgrenze bleibt optional.
 
+### 4.7 bis 4.9 und Akt IV
+
+Die Unterpunkte beschreiben die Reihenfolge innerhalb der jeweiligen Ausgabe. Die Änderungen an der Logistik bis 4.7.4 werden zusammen als 4.7.0 ausgeliefert. Wartungsstände bleiben für Korrekturen und Balance offen.
+
+| Stand | Aufgabe und Abnahme |
+|---|---|
+| 4.7.0 | Lager in Waffen, Munition, Module, Mechkomponenten und sonstige Ausrüstung gliedern. Alphabetische Stapel mit Anzahl, Variante, Zustand, Qualität und freier Kapazität. Einzelverkauf und Einbau erhalten. |
+| 4.7.1 | Grundlager, bezahlte Stufen und dauerhafte Ehrenboni unabhängig ausbauen. Alte Käufe übernehmen und seltene Clan-Beute berücksichtigen. |
+| 4.7.2 | Bis zwölf Stellplätze, Lanze und Reserve unterscheiden. Pro Mech nach Gewicht abrechnen, Gesamtbetrag und Fälligkeit vorab ausweisen und mit frühen Einnahmen vergleichen. |
+| 4.7.3 | Bei der Bergung Chassis und Bestand vergleichen. Zerlegung mit Vorschau auf Waffen, Munition, Material, Ersatzteile, freie Piloten und Lagergrenze bestätigen. Kein Verkaufserlös. Abbruch und doppelte Eingaben sicher behandeln. |
+| 4.7.4 | Tausch einschließlich verbesserter Waffen nach Endgewicht, Zone, Kritplätzen und Voraussetzungen prüfen. Bei Fehlern alles erhalten, auch halbe Munitionsfächer. |
+| 4.8.0 | Gleichzeitigen Beschuss vorausberechnen. Panzerung, Struktur, Zonenverlust, Krits, Explosionen, Pilotenverletzung, Bewusstlosigkeit, Stürze, Fahrzeuge, Mechs, Gebäude, Token und Protokoll beim zugehörigen Treffer aufdecken. Kumulative Folgen erst nach den nötigen Treffern. Eingaben sperren, Überspringen mit exaktem Endstand. |
+| 4.8.1 | W20-Balance vorab prüfen. AK/2 bis AK/20 inklusive Varianten und Clan-Technik bei echten Treffern gewichten. Begrenzter Zuschlag nur auf Schadensproben wegen Beschuss, Protokoll und Rücksetzung je Phase. |
+| 4.9.0 | In Akt III Auftraggeber, Einsatz, Fortschritt und verfügbare Lanze für variable Transportgrenzen berücksichtigen. Auch freie Verträge, verschiedene Positionen und Höhen, bezahltes Risiko, feste Konditionen vor Annahme. |
+| 4.9.1 | Vergütung, Bergungsrechte, Erfolgsprämien, Bonusziele, Ruf, Teile, Ausrüstung, seltene Waffen, Chassis und Technik nach Fraktion, Auftraggeber, Gegnern, Einsatz, Gefahr, Grenze, Ruf und Fortschritt variieren. Verhandlungen erhalten und mehrere Kampagnen wirtschaftlich vergleichen. |
+| 4.9.2 | Bossorte im Code prüfen und Varianten vorschlagen. Kein Rückzug, Werkstatt vor dem Finale, vollständig instand gesetzte Gegner und erzählerische Schauplätze erhalten. |
+| 5.0.0 | Akt IV knüpft an das Vermächtnis von Akt III an. |
+
+**Durchgängig** gelten deutsche Hochformat-Ansichten, erreichbare Aktionen, Scrollen mit Positionswiederherstellung, Schutz vor Mehrfachauslösung und Details per Tipp. Die taktische Karte bleibt zentral. Kürzel, sichtbare Ausrichtung, Einzelinitiative, Hitzeänderung, Front, Heck, Struktur, Gebäudeschutz, Stürze und die Trennung von Beil und Faust bleiben Prüfpunkte. Das gilt auch für Porträts, Ausbildung, Eigenschaften, XP, Rekruten, Gegnerentwicklung, Markt, Händlerwechsel, freie Umbauten, Akt-I-Verhandlungen nach dem Prolog und ein bis drei zusätzliche Ein-Punkt-Funde nach der freien Auswahl. Die zehn seltenen Effekte stehen in Abschnitt 4.3.4.
+
+Pro Minor-Release vier zeitlich passende Einheiten mit eigenen Bildern und geprüften Daten. Industrielle Militärillustrationen orientieren sich an den vorhandenen Mechs. Clan-Modelle bleiben dunkel mit je einem kräftigen roten, grünen oder blauen Akzent. Die Invasion beginnt in Akt III. Leichte Mechs, Umbauten und unterschiedliche Karrieren sollen tragfähig bleiben. Gefahren entstehen durch Aufträge, Gegner und Ressourcen, Verluste sollen verkraftbar sein. Weitere Ziele sind einzigartige Maschinen mit Geschichte, Flashpoints, besondere Ausrüstung, Begegnungen und Ereignisse, Spezialausbildungen, Eigenschaften und weitere Clan-Einsätze. Die älteren offenen Punkte aus 49.4 bleiben erhalten.
+
 ### Weiterer Ausblick
 
 Einzigartige Mechs und Flashpoints bleiben ohne feste Versionsnummer. **5.0.0** bleibt das langfristige Ziel für Akt IV, der an das Vermächtnis aus Akt III anknüpft. Für neue Einheiten gilt weiterhin die [Planung aus Abschnitt 49.4](#494-weitere-planung-bis-akt-iii).
@@ -3685,3 +3707,34 @@ Es gab keine Rückzüge und keine registrierten Pleiten. Viele Läufe endeten im
 In 32 weiteren KI-Gefechten auf Station 8 gewannen die eigenen Einheiten pro Variante sechs von acht normalen und vier von acht Eliteverträgen. Die Begrenzung auf 20 % Vorschaden änderte bei diesen Seeds keinen Ausgang. Die Stichprobe ist klein. Normal bleibt bei maximal 25 %. Unter „Eigene“ kann man die strengere Grenze ab Station 7 in Akt I zuschalten.
 
 Zwölf Testsuiten mit 1.464 Prüfungen, darunter 112 für 4.6.0. Die Handyansichten und die Rückkehr zur vorherigen Scrollposition wurden auf 540 × 960 und 576 × 1280 Pixeln geprüft. Die Android-APK trägt Versionscode 49 und dieselbe Debug-Signatur wie 4.5.0. Ein Test auf einem physischen Android-Gerät steht aus.
+
+## 61. Version 4.7.0
+
+**Hangar, Lager und Logistik.** Das Lager fasst regulär 75 t. Die sechs Schritte um je 25 t kosten 15.000, 25.000, 40.000, 55.000, 75.000 und 100.000 ₡. Dazu kommen unabhängig bis zu dreimal 20 t für 15, 30 und 50 Ehre. So sind 285 t möglich. Alte Karrieren erhalten 45 t mehr Grundraum, bezahlte Stufen werden aus Startwert, bisheriger Größe und Ehrenbonus ermittelt. Erst nach dieser Umrechnung wird die Stufenzahl separat gespeichert. Die gruppierte Ansicht lässt die einzelnen Datensätze unverändert.
+
+Der Hangar wächst in Akt I auf zehn Plätze, ab Akt II auf zwölf. Damit ist noch Platz für die Ehrenverstärkung beim Aktwechsel. Die letzten zwei Plätze kosten 115.000 ₡. Der laufende Unterhalt pro Abrechnung beträgt 10 ₡ je Tonne plus 20 ₡ je Tonne oberhalb von 50. Für 20, 50, 75 und 100 t sind das 200, 500, 1.250 und 2.000 ₡. Vier leichte Maschinen zu 20 t kosten 800 ₡, zwölf Atlas 24.000 ₡. Bei 30.000 ₡ Beispielvergütung kostet das erste Paar aus 40 und 30 t zusammen 2,3 % einer Mission, die zwölf Atlas 80 %. Die Abrechnung erfolgt mit den Raten und Löhnen, in Akt III als Teil des Basisunterhalts. In acht frühen KI-Läufen von `balance_460.gd` gab es keine Insolvenz. Nur zwei Läufe erreichten Station vier. Diese Stichprobe belegt keine allgemeine Erfolgsgarantie.
+
+Bei vollem Hangar zuerst die gewünschten Wracks auswählen. Unter den Angeboten die eigenen Maschinen zum Zerlegen markieren. Erst die letzte Bestätigung übernimmt die gesamte Auswahl. Der Kommandant ist geschützt. Der Ertrag muss einschließlich der gewählten Beute passen. Separates Zerlegen im Hangar erlaubt wie bisher Überladung. Leere Munitionsfächer belegen dort kein Gewicht. Unter **Umbau → Waffentausch** wird die frei werdende Masse der Lagerwaffe sofort gegengerechnet. Entwürfe dürfen bis zur Freigabe überladen sein.
+
+### Schauplätze der Finalkämpfe
+
+| Akt | Finale | Weitere Karten |
+|---|---|---|
+| I | Ruk auf normalem Gelände | Normal sowie Wüste, Eis, Regen, Sumpf, Nacht, Sturm, Vulkan, Gebirge und Stadt |
+| II | Brakk auf Valdris in der Stadt | Ostara mit Wüste, Gebirge, Sturm und Nacht. Valdris mit Stadt, Regen, Sumpf und Nacht. Beide auch normal. |
+| III | Lehnert an der Werkstatt Voss, Stadt | Hesper IV mit Stadt, Valdris mit Eis, Ostara mit Wüste |
+
+`Career._random_env` und die Zuweisung beim Erstellen des Bossknotens sowie `Act3.sign_contract` bestimmen die Umgebung. Der Kartenseed variiert das Gelände. Die drei Bossumgebungen sind fest. Künftig könnten Ruks Anmarsch durch Wald, Wüste oder Gebirge, Brakks Raumhafen und Industrieviertel sowie befestigte Militärstellungen um Voss die Deckung variieren. Eis wäre für einen Außenposten auf Valdris geeignet. Die Handlung und Bossregeln bleiben unverändert.
+
+### Fahrzeuge
+
+| Fahrzeug | Bewegung | Quelldatei ohne .blk | Baujahr | Frühester Akt |
+|---|---|---|---|---|
+| [Goblin](../assets/vehicles/goblin.svg) | 45 t · 4 BP | Goblin Medium Tank  | 2500 | 1 |
+| [J. Edgar](../assets/vehicles/edgar.svg) | 25 t · 11 BP | J. Edgar Light Hover Tank  | 2722 | 1 |
+| [Condor](../assets/vehicles/condor.svg) | 50 t · 8 BP | Condor Heavy Hover Tank  | 2564 | 2 |
+| [Hetzer AK/10](../assets/vehicles/hetzer10.svg) | 40 t · 4 BP | Hetzer Wheeled Assault Gun (AC10) | 2893 | 1 |
+
+Wie bei den weiteren Fahrzeugen aus 4.8 und 4.9 stammen die angepassten Daten aus [MegaMek Data, vehicles/3039u](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles/vehicles/3039u), © 2025–2026 The MegaMek Team, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Die Fahrzeuge nutzen die vorhandene Fahrzeugkühlung ohne Mech-Hitzeskala und Munitionsfächer im Heck. Die eigenen SVG-Illustrationen folgen der Fahrzeugansicht des Spiels.
+
+13 Testsuiten mit 1.538 Prüfungen. Zusätzlich wurde eine mit 4.6.0 erstellte Karriere mit Lagerausbau, Ehre und Meisterstück geladen, erneut gespeichert und wieder geladen. Die Debug-APK hat Versionscode 50 und dieselbe Signatur wie 4.6.0. Ein Gerätetest steht aus.

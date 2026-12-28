@@ -123,12 +123,12 @@ func economy() -> void:
 	k.start_act3()
 	k.credits = 3000000
 	for key in HomeBase.MODULES:
-		for i in 3:
+		for i in HomeBase.MODULES[key][1].size():
 			HomeBase.upgrade(k, key)
 		var prev := k.credits
 		HomeBase.upgrade(k, key)
-		check(k.credits == prev and HomeBase.level(k, key) == 3, "Ausbaulimit " + key)
-	check(is_equal_approx(k.repair_factor(), 0.7) and k.hangar_slots == 10 and HomeBase.capacity(k) == 10, "Modulboni")
+		check(k.credits == prev and HomeBase.level(k, key) == HomeBase.MODULES[key][1].size(), "Ausbaulimit " + key)
+	check(is_equal_approx(k.repair_factor(), 0.7) and k.hangar_slots == 12 and HomeBase.capacity(k) == 10, "Modulboni")
 	check(Act3.offers(k).size() == 4, "Viertes Angebot")
 	HomeBase.train(k)
 	check(k.pilots.back().gunnery == 6 and k.pilots.back().piloting == 7, "Nachwuchs")

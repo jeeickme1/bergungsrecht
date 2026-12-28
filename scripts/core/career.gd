@@ -57,9 +57,9 @@ const CHEAP_FACTOR := 0.4
 const FIELD_FACTOR := 2
 const MECH_SALE_PER_TON := 4000
 ## Lager: Startgröße, Ausbau in Stufen (Werkstatt und Schwarzmarkt)
-const STORAGE_BASE := 30.0
-const STORAGE_STEP := 10.0
-const STORAGE_PRICES := [15000, 25000, 40000]
+const STORAGE_BASE := 75.0
+const STORAGE_STEP := 25.0
+const STORAGE_PRICES := [15000, 25000, 40000, 55000, 75000, 100000]
 ## Munitionsvorrat je Typ: [Name, Einheiten je Tonne, Preis je Tonne]. Raketen zählen einzeln
 ## (alle LSR teilen sich einen Typ, alle KSR einen), Autokanonen je Kaliber, MG in Schuss.
 const AMMO_TYPES := {
@@ -234,7 +234,7 @@ const WRECK_PICKS := 3
 const MAX_LANCE := 4
 const HANGAR_BASE := 4
 const HANGAR_STEP := 2
-const HANGAR_PRICES := [30000, 50000]
+const HANGAR_PRICES := [15000, 30000, 50000, 82000, 115000]
 ## Personal: Anwerben einmalig, Lohn mit jeder Rate
 const STAFF := {
 	"tech": {"name": "Techniker", "hire": 10000, "wage": 4000, "max": 2,
@@ -311,6 +311,7 @@ var structure_scrap := 0
 ## Munitionsvorrat im Lager: Typ (AMMO_TYPES) -> Einheiten
 var ammo: Dictionary = {}
 var storage_tons := STORAGE_BASE
+var storage_level := 0
 ## Laufende Aufträge unterwegs: [{index, zone, kind, comp, done (Begegnung), text}]
 var jobs: Array = []
 ## Herkunft des Piloten (ORIGINS), bestimmt Startwerte
@@ -383,6 +384,7 @@ func new_game(seed_value := -1, config: Dictionary = {}) -> void:
 	armor_scrap = {"standard": 0}
 	structure_scrap = 0
 	ammo = {}
+	storage_level = 0
 	storage_tons = float(cfg["storage"])
 	jobs = []
 	pilots = [new_pilot("Lehrling", int(cfg["gunnery"]), int(cfg["piloting"]))]
@@ -414,7 +416,7 @@ func new_game(seed_value := -1, config: Dictionary = {}) -> void:
 ## b: Meta.bonuses() – Stufen je Freischaltung und wartende Legenden-XP
 func apply_meta(b: Dictionary) -> void:
 	meta_bon = b.duplicate()
-	storage_tons += 10.0 * int(b.get("lager", 0))
+	storage_tons += 20.0 * int(b.get("lager", 0))
 	var v := int(b.get("vorrat", 0))
 	if v > 0:
 		add_scrap("armor", 10 * v)
@@ -883,6 +885,18 @@ static func enemy_count(enemies: Array) -> float:
 	return n
 
 
+func mech_cost(index: int) -> int:
+	var tons := int(Defs.MECHS[hangar[index].id].tonnage)
+	return tons * 10 + maxi(0, tons - 50) * 20
+
+
+func fleet_cost() -> int:
+	var total := 0
+	for i in hangar.size():
+		total += mech_cost(i)
+	return total
+
+
 func wages() -> int:
 	var w := 0
 	for i in range(1, pilots.size()):
@@ -924,7 +938,9 @@ func repair_factor() -> float:
 func hangar_upgrade_price() -> int:
 	if act == 3:
 		return -1
-	var step := (hangar_slots - HANGAR_BASE) / HANGAR_STEP
+	var step := maxi(0, hangar_slots / HANGAR_STEP - 1)
+	if act == 1 and hangar_slots >= 10:
+		return -1
 	return HANGAR_PRICES[step] if step < HANGAR_PRICES.size() else -1
 
 
@@ -1840,7 +1856,7 @@ func preview(n: Dictionary) -> String:
 		if act == 3:
 			lines.append("Danach fällig · Unterhalt und Löhne %s" % money(HomeBase.upkeep(self) + wages()))
 		else:
-			lines.append("Danach Rate fällig: %s" % money(rate() + wages()))
+			lines.append("Danach Rate fällig: %s" % money(rate() + wages() + fleet_cost()))
 	return "\n".join(lines)
 
 
@@ -3697,7 +3713,76 @@ func _vehicle_salvage(m: Mech, src: int, out: Array) -> int:
 
 ## Ausgewählte Bergung übernehmen. picks: Indizes in der Liste. Gibt Meldungen zurück.
 ## Ein ganzer Mech schließt die Einzelteile desselben Gegners aus.
-func take_salvage(items: Array, picks: Array, bonus_count := 0, bonus_seed := 0) -> Array:
+## Vorschau und Bestätigung prüfen denselben Endzustand. Die Auswahl lebt nur im UI.
+func salvage_plan(out: Dictionary, picks: Array, scrap: Array) -> Dictionary:
+	var items: Array = out.salvage
+	var sources := []
+	var selected := []
+	var weight := 0.0
+	if out.get("taken", false) or not pending_fight.is_empty():
+		return {"why": "Bergung nicht verfügbar."}
+	for i in picks:
+		if i < 0 or i >= items.size() or i in selected:
+			return {"why": "Ungültige Auswahl."}
+		selected.append(i)
+		var it: Dictionary = items[i]
+		if it.kind == "mech":
+			if it.src in sources or it.state.id != it.id:
+				return {"why": "Chassis nicht verfügbar."}
+			sources.append(it.src)
+	if picks_cost(items, picks) > out.picks:
+		return {"why": "Zu wenige Bergungsrechte."}
+	var needed := maxi(0, hangar.size() + sources.size() - hangar_slots)
+	if scrap.size() != needed:
+		return {"why": "%d Hangarplätze durch Zerlegen freigeben." % needed}
+	var removed := []
+	for index in scrap:
+		if index in removed or disposal_block(index) != "":
+			return {"why": "Dieser Hangarplatz ist gesperrt."}
+		removed.append(index)
+		weight += dismantle_preview(index).tons
+	for i in picks:
+		var it: Dictionary = items[i]
+		if it.kind != "mech" and it.src in sources:
+			return {"why": "Einzelteil gehört zum Chassis."}
+		match it.kind:
+			"part": weight += item_tons(it.id)
+			"ammo": weight += float(it.units) / AMMO_TYPES[it.type][1]
+			"limb": weight += stored_tons(it.item)
+			"armor": weight += float(it.points) / ARMOR_PER_TON
+			"structure": weight += float(it.points) / STRUCTURE_PER_TON
+			"scrap":
+				for src in it.by_src:
+					if int(src) not in sources:
+						weight += float(it.by_src[src][0]) / ARMOR_PER_TON + float(it.by_src[src][1]) / STRUCTURE_PER_TON
+	if weight > storage_free() + 0.00001:
+		return {"why": "Lager zu klein · %s t fehlen." % _tons(weight - storage_free())}
+	return {"why": "", "weight": weight}
+
+
+func commit_salvage(out: Dictionary, picks: Array, scrap: Array) -> Dictionary:
+	var plan := salvage_plan(out, picks, scrap)
+	if plan.why != "":
+		return plan
+	var lines := []
+	out.taken = true
+	current().erase("salvage_pending")
+	var order := scrap.duplicate()
+	order.sort()
+	order.reverse()
+	for index in order:
+		lines.append(dismantle_mech(index, false))
+	lines.append_array(take_salvage(out.salvage, picks, out.get("bonus_count", 0), out.get("bonus_seed", 0), false))
+	var paid := pay_unused_picks(out, picks_cost(out.salvage, picks), false)
+	if paid != "":
+		lines.append(paid)
+	if not order.is_empty():
+		rescale_path()
+	save()
+	return {"why": "", "lines": lines}
+
+
+func take_salvage(items: Array, picks: Array, bonus_count := 0, bonus_seed := 0, persist := true) -> Array:
 	var lines: Array = []
 	var mech_src: Array = []
 	for i in picks:
@@ -3732,7 +3817,8 @@ func take_salvage(items: Array, picks: Array, bonus_count := 0, bonus_seed := 0)
 			lines.append_array(_store_items(items, extra))
 		if extra.size() < bonus_count:
 			lines.append("Keine weiteren passenden Teile oder zu wenig Lagerplatz.")
-	save()
+	if persist:
+		save()
 	return lines
 
 
@@ -3762,7 +3848,7 @@ func _store_items(items: Array, picks: Array, mech_src := []) -> Array:
 			"part":
 				if it["src"] in mech_src:
 					continue
-				if storage_free() >= PARTS[it["id"]][0]:
+				if storage_free() + 0.00001 >= PARTS[it["id"]][0]:
 					storage.append({"id": it["id"], "shots": 0})
 					lines.append("%s ins Lager." % Defs.COMPONENTS[it["id"]]["name"])
 				else:
@@ -3771,7 +3857,7 @@ func _store_items(items: Array, picks: Array, mech_src := []) -> Array:
 				if it["src"] in mech_src:
 					continue
 				var limb: Dictionary = it["item"]
-				if storage_free() >= float(limb["tons"]):
+				if storage_free() + 0.00001 >= float(limb["tons"]):
 					storage.append(limb.duplicate(true))
 					lines.append("%s ins Lager." % limb_text(limb))
 				else:
@@ -3823,13 +3909,14 @@ static func unused_value(out: Dictionary, used: int) -> int:
 	return (free - extra) * trade + extra * roundi(0.75 * trade)
 
 
-func pay_unused_picks(out: Dictionary, used: int) -> String:
+func pay_unused_picks(out: Dictionary, used: int, persist := true) -> String:
 	var amount := unused_value(out, used)
 	if amount <= 0 or out.get("unused_paid", false):
 		return ""
 	out["unused_paid"] = true
 	_book(amount, "Bergungsrechte")
-	save()
+	if persist:
+		save()
 	return "Ungenutztes Bergungsrecht · +%s." % money(amount)
 
 
@@ -3882,7 +3969,7 @@ func storage_free() -> float:
 
 ## Nächste Ausbaustufe des Lagers: Preis, -1 = voll ausgebaut
 func storage_upgrade_price() -> int:
-	var lvl := int(round((storage_tons - STORAGE_BASE) / STORAGE_STEP))
+	var lvl := storage_level
 	return STORAGE_PRICES[lvl] if lvl < STORAGE_PRICES.size() else -1
 
 
@@ -3893,6 +3980,7 @@ func upgrade_storage() -> String:
 	if credits < price:
 		return "Zu teuer: %s." % money(price)
 	_book(-price, "Lager")
+	storage_level += 1
 	storage_tons += STORAGE_STEP
 	save()
 	return "Lager ausgebaut auf %s t für %s." % [_tons(storage_tons), money(price)]
@@ -4073,18 +4161,45 @@ func stock_lines() -> Array:
 		if int(ammo.get(t, 0)) > 0:
 			am.append("%s %d" % [AMMO_TYPES[t][0], int(ammo[t])])
 	out.append("Munition: " + (", ".join(am) if not am.is_empty() else "keine"))
-	var counts := {}
-	var order: Array = []
-	for it in storage:
-		var name := item_text(it) if it["id"] == "limb" or Defs.COMPONENTS[it["id"]].get("ammo", false) else str(Defs.COMPONENTS[it["id"]]["name"])
-		if not counts.has(name):
-			order.append(name)
-		counts[name] = int(counts.get(name, 0)) + 1
-	var parts: Array = []
-	for n in order:
-		parts.append(("%d× %s" % [counts[n], n]) if counts[n] > 1 else n)
-	out.append("Teile: " + (", ".join(parts) if not parts.is_empty() else "keine"))
+	for group in stock_groups():
+		out.append("%s × %d" % [item_text(storage[group.index]), group.count])
 	return out
+
+
+const CATEGORIES := ["Waffen", "Munition", "Module", "Mechkomponenten", "Sonstige Ausrüstung"]
+
+
+static func stock_key(item: Dictionary) -> String:
+	# Auch verschachtelte Gliedmaßen und unterschiedliche Füllstände unterscheiden.
+	return JSON.stringify(item, "", true, true)
+
+
+static func category(id: String) -> int:
+	if Defs.WEAPONS.has(id) or Defs.AXES.has(id):
+		return 0
+	if Defs.COMPONENTS.get(id, {}).get("ammo", false):
+		return 1
+	if id in ["jump_jet", "heat_sink", "double_sink"]:
+		return 2
+	if id == "limb" or Defs.COMPONENTS.has(id):
+		return 3
+	return 4
+
+
+func stock_groups() -> Array:
+	var groups := {}
+	for i in storage.size():
+		var item: Dictionary = storage[i]
+		var key := stock_key(item)
+		if not groups.has(key):
+			groups[key] = {"index": i, "count": 0, "category": category(item.id), "label": item_text(item)}
+		groups[key].count += 1
+	var result := groups.values()
+	result.sort_custom(func(a, b):
+		if a.category != b.category:
+			return a.category < b.category
+		return a.label.naturalnocasecmp_to(b.label) < 0)
+	return result
 
 
 static func item_text(item: Dictionary) -> String:
@@ -4168,7 +4283,9 @@ func finish_encounter() -> Dictionary:
 		return out
 	if encounters >= rate_due_at and game_over == "":
 		var r := rate()
-		var w := wages()
+		var service := fleet_cost()
+		var w := wages() + service
+		out.lines.append("Mechunterhalt · %s für %d Maschinen" % [money(service), hangar.size()])
 		out["rate"] = r + w
 		if credits < r + w and not bool(cfg["bankrupt"]):
 			# Einstellung (seit 2.0.0): keine Pleite; die Rate wandert auf die Schulden, der Gläubiger sitzt im Nacken
@@ -4176,11 +4293,12 @@ func finish_encounter() -> Dictionary:
 			debt += r + w - credits
 			out["lines"].append("Rate nicht bezahlt: %s fehlen und kommen auf die Schulden. Restschuld %s." % [money(r + w - credits), money(debt)])
 			# Seit 3.10.0: verspäteter Lohn drückt die Moral
-			if w > 0:
+			if wages() > 0:
 				for p in pilots.slice(1):
 					add_morale(p, -1)
 				out["lines"].append("Die Löhne kommen zu spät: Moral aller Piloten −1.")
 			_book(-mini(credits, r), "Schuldendienst")
+			_book(-mini(credits, service), "Mechunterhalt")
 			_book(-credits, "Löhne")
 			rate_due_at += int(cfg["rate_every"])
 			if not deck.has("burden_creditor"):
@@ -4189,17 +4307,18 @@ func finish_encounter() -> Dictionary:
 		elif credits < r + w:
 			out["paid"] = false
 			game_over = "Pleite: Die Rate von %s ist fällig%s, du hast nur %s. Die Hafenbank pfändet deinen Mech." % [money(r),
-				" (dazu Löhne %s)" % money(w) if w > 0 else "", money(credits)]
+				" (dazu Löhne und Unterhalt %s)" % money(w) if w > 0 else "", money(credits)]
 		else:
 			_book(-r, "Schuldendienst")
-			_book(-w, "Löhne")
+			_book(-service, "Mechunterhalt")
+			_book(-wages(), "Löhne")
 			if r > 0:
 				debt -= mini(int(cfg["principal"]), debt)
 			rate_due_at += int(cfg["rate_every"])
 			if r > 0:
-				out["lines"].append("Rate bezahlt: %s%s. Restschuld %s." % [money(r), ", Löhne %s" % money(w) if w > 0 else "", money(debt)])
+				out["lines"].append("Rate bezahlt: %s%s. Restschuld %s." % [money(r), ", Löhne und Unterhalt %s" % money(w) if w > 0 else "", money(debt)])
 			elif w > 0:
-				out["lines"].append("Löhne bezahlt: %s. Die Raten ruhen." % money(w))
+				out["lines"].append("Löhne und Unterhalt bezahlt: %s. Die Raten ruhen." % money(w))
 			if r > 0 and credits < CREDITOR_LIMIT and not deck.has("burden_creditor"):
 				deck.append("burden_creditor")
 				out["lines"].append("Knapp bezahlt: „Gläubiger im Nacken“ kommt ins Deck.")
@@ -5425,6 +5544,7 @@ func dismantle_preview(index: int) -> Dictionary:
 		return {}
 	var m := Mech.from_state(hangar[index])
 	var parts := {}
+	var recovered := []
 	var rounds := {}
 	var armor := 0
 	var structure := 0
@@ -5450,32 +5570,34 @@ func dismantle_preview(index: int) -> Dictionary:
 					tons += float(units) / AMMO_TYPES[kind][1]
 			else:
 				parts[id] = int(parts.get(id, 0)) + 1
+				var part := {"id": id, "shots": 0}
+				if c.has("quality"):
+					part.quality = c.quality
+				recovered.append(part)
 				tons += item_tons(id)
 	tons += float(armor) / ARMOR_PER_TON + float(structure) / STRUCTURE_PER_TON
-	return {"parts": parts, "ammo": rounds, "armor": armor, "structure": structure, "spares": spare, "tons": tons}
+	return {"parts": parts, "recovered": recovered, "ammo": rounds, "armor": armor, "structure": structure, "spares": spare, "tons": tons}
 
 
-func dismantle_mech(index: int) -> String:
+func dismantle_mech(index: int, persist := true) -> String:
 	var yield_items := dismantle_preview(index)
 	if yield_items.is_empty():
 		return disposal_block(index)
 	var name: String = Defs.MECHS[hangar[index]["id"]]["name"]
 	# Eigene Teile bleiben auch bei Überladung erhalten. Weitere Zukäufe und Bergung
 	# mit Gewicht brauchen wie bisher freie Lagerkapazität.
-	for id in yield_items.parts:
-		for i in int(yield_items.parts[id]):
-			storage.append({"id": id, "shots": 0})
+	storage.append_array(yield_items.recovered)
 	for kind in yield_items.ammo:
 		ammo[kind] = int(ammo.get(kind, 0)) + int(yield_items.ammo[kind])
 	armor_scrap["standard"] = int(armor_scrap.get("standard", 0)) + int(yield_items.armor)
 	structure_scrap += int(yield_items.structure)
 	spares += int(yield_items.spares)
 	RunLog.line("Zerlegt | %s | %s" % [name, str(yield_items)])
-	_remove_mech(index)
+	_remove_mech(index, persist)
 	return "%s zerlegt. %s t Material und %d Ersatzteile eingelagert." % [name, _tons(yield_items.tons), yield_items.spares]
 
 
-func _remove_mech(index: int) -> void:
+func _remove_mech(index: int, persist := true) -> void:
 	hangar.remove_at(index)
 	if active > index:
 		active -= 1
@@ -5493,8 +5615,9 @@ func _remove_mech(index: int) -> void:
 			j["index"] = int(j["index"]) - 1
 		keep.append(j)
 	jobs = keep
-	rescale_path()
-	save()
+	if persist:
+		rescale_path()
+		save()
 
 
 func set_active(index: int) -> String:
@@ -5631,9 +5754,10 @@ func refit_options(index: int, z: String, field := false) -> Array:
 	var m := Mech.from_state(hangar[index])
 	var out: Array = []
 	var seen := {}
-	for i in storage.size():
+	for group in stock_groups():
+		var i: int = group.index
 		var id: String = storage[i]["id"]
-		if seen.has(id) or not refit_movable(id):
+		if not refit_movable(id) or storage[i].get("destroyed", false) or storage[i].get("hits", 0) > 0:
 			continue
 		seen[id] = true
 		var text := "%s aus dem Lager · %s t" % [Defs.COMPONENTS[id].name, _tons(comp_tons(id, m.tonnage))]
@@ -5643,7 +5767,12 @@ func refit_options(index: int, z: String, field := false) -> Array:
 			text += " · %d Schaden · Hand + Unterarm" % Defs.axe_damage(id, m.tonnage)
 		elif Arsenal.BONUSES.has(id):
 			text += " · " + Arsenal.bonus(id)
-		out.append({"id": id, "source": "storage", "cost": REFIT_LABOUR, "why": refit_check(index, z, id), "text": text})
+		text += " × %d" % group.count
+		if storage[i].has("quality"):
+			text += " · " + storage[i].quality
+		if Defs.COMPONENTS[id].get("ammo", false):
+			text += " · %d Schuss" % storage[i].shots
+		out.append({"id": id, "source": "storage", "stock_key": stock_key(storage[i]), "cost": REFIT_LABOUR, "why": refit_check(index, z, id), "text": text})
 	if not field:
 		out.append({"id": "heat_sink", "source": "new", "cost": REFIT_LABOUR + PARTS["heat_sink"][2], "why": refit_check(index, z, "heat_sink"),
 			"text": "Neuer Wärmetauscher · 1 t"})
@@ -5681,6 +5810,8 @@ func refit_install(index: int, z: String, opt: Dictionary, field := false) -> St
 	var installed := {}
 	if opt["source"] == "storage":
 		var si := _stored_index(opt["id"])
+		if opt.has("stock_key"):
+			si = storage.find_custom(func(it): return it.id == opt.id and stock_key(it) == opt.stock_key)
 		if si < 0:
 			return "Das Teil ist nicht mehr im Lager."
 		installed = storage.pop_at(si)
@@ -5828,7 +5959,7 @@ func to_dict() -> Dictionary:
 		"encounters": encounters, "rate_due_at": rate_due_at, "rows": rows, "position": position, "visited": visited,
 		"hangar": hangar, "active": active, "hangar_slots": hangar_slots, "staff": staff, "storage": storage, "spares": spares,
 		"deck": deck, "pilots": pilots, "armor_scrap": armor_scrap, "structure_scrap": structure_scrap,
-		"ammo": ammo, "storage_tons": storage_tons, "jobs": jobs, "origin": origin,
+		"ammo": ammo, "storage_tons": storage_tons, "storage_level": storage_level, "jobs": jobs, "origin": origin,
 		"start_mech": start_mech, "start_offers": start_offers,
 		"wins": wins, "flags": flags, "rivals": rivals, "rep": rep, "chron": chron, "unit_name": unit_name, "meta_bon": meta_bon, "game_over": game_over, "act_done": act_done, "log_file": log_file, "cfg": cfg,
 		"act": act, "act2_path": act2_path, "pending_fight": pending_fight, "combat": combat_snap}
@@ -5904,6 +6035,13 @@ func from_dict(d: Dictionary) -> void:
 	if ver >= 3:
 		ammo = d["ammo"]
 		storage_tons = d["storage_tons"]
+		storage_level = int(d.get("storage_level", 0))
+		if not d.has("storage_level"):
+			var honor := int(meta_bon.get("lager", 0))
+			var old_base := int(d.get("cfg", {}).get("storage", 30))
+			storage_level = clampi(roundi((storage_tons - old_base - 10 * honor) / 10.0), 0, 3)
+			cfg.storage = old_base + 45
+			storage_tons = maxf(storage_tons, cfg.storage + 20 * honor + STORAGE_STEP * storage_level)
 		jobs = d["jobs"]
 		origin = d.get("origin", "")
 	else:
@@ -5924,10 +6062,15 @@ func from_dict(d: Dictionary) -> void:
 
 ## Speichert mit Godot-Typen (var_to_str), damit Ganzzahlen Ganzzahlen bleiben
 func save(path := SAVE_PATH) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var temp := path + ".tmp"
+	var f := FileAccess.open(temp, FileAccess.WRITE)
 	if f == null:
+		push_error("Speicherstand kann nicht angelegt werden.")
 		return
-	f.store_string(var_to_str(to_dict()))
+	var written := f.store_string(var_to_str(to_dict()))
+	f.close()
+	if not written or DirAccess.rename_absolute(temp, path) != OK:
+		push_error("Speichern fehlgeschlagen. Vorheriger Spielstand bleibt erhalten.")
 
 
 static func has_save(path := SAVE_PATH) -> bool:

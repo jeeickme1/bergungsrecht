@@ -2,7 +2,7 @@ class_name HomeBase
 extends RefCounted
 
 const MODULES := {
-	"hangar": ["Hangar", [30000, 54000, 82000], ["6 Stellplätze", "8 Stellplätze", "10 Stellplätze"]],
+	"hangar": ["Hangar", [30000, 54000, 82000, 115000], ["6 Stellplätze", "8 Stellplätze", "10 Stellplätze", "12 Stellplätze"]],
 	"shop": ["Werkstatt", [40000, 70000, 95000], ["Reparaturen −15 %", "Reparaturen −30 %", "Wiederaufbau ohne Wartezeit"]],
 	"barracks": ["Kaserne", [22000, 40000, 60000], ["6 Piloten", "8 Piloten · Heimkehr +1 Moral", "10 Piloten · Ausfallzeit −1"]],
 	"academy": ["Akademie", [24000, 40000, 64000], ["Nachwuchs +1 XP je Vertrag", "Nachwuchs +2 XP je Vertrag", "Nachwuchs +3 XP je Vertrag"]],
@@ -18,7 +18,7 @@ static func open(k: Career) -> void:
 	# Bereits bezahlte Stellplätze und das vorhandene Personal bleiben erhalten.
 	for key in ["hangar", "barracks"]:
 		var size := k.hangar_slots if key == "hangar" else k.pilots.size()
-		k.home.levels[key] = clampi(ceili((size - 4) / 2.0), 0, 3)
+		k.home.levels[key] = clampi(ceili((size - 4) / 2.0), 0, MODULES[key][1].size())
 	k.hangar_slots = maxi(k.hangar_slots, 4 + 2 * level(k, "hangar"))
 	service(k)
 
@@ -38,7 +38,7 @@ static func capacity(k: Career) -> int:
 
 
 static func upkeep(k: Career) -> int:
-	var total := 12000
+	var total := 12000 + k.fleet_cost()
 	for v in k.home.levels.values():
 		total += UPKEEP * int(v)
 	return total
@@ -46,7 +46,7 @@ static func upkeep(k: Career) -> int:
 
 static func upgrade(k: Career, key: String) -> String:
 	var i := level(k, key)
-	if not k.at_base() or not MODULES.has(key) or i >= 3:
+	if not k.at_base() or not MODULES.has(key) or i >= MODULES[key][1].size():
 		return "Ausbau nicht verfügbar."
 	var cost: int = MODULES[key][1][i]
 	if k.credits < cost:

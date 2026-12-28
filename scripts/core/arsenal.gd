@@ -56,9 +56,9 @@ static func stock(k: Career) -> Array:
 	for i in k.storage.size():
 		var item: Dictionary = k.storage[i]
 		var id: String = item.id
-		if not Defs.WEAPONS.has(id) or not Career.PARTS.has(id) or Career.item_text(item) in seen:
+		if not Defs.WEAPONS.has(id) or not Career.PARTS.has(id) or Career.stock_key(item) in seen:
 			continue
-		seen.append(Career.item_text(item))
+		seen.append(Career.stock_key(item))
 		if BONUSES.has(id):
 			choices.push_front(i)
 		else:
@@ -77,10 +77,13 @@ static func preview(k: Career, index: int, zone: String, slot: int, stock_index:
 	var old: Dictionary = m.zones[zone].comps[slot]
 	var item: Dictionary = k.storage[stock_index]
 	var id: String = item.id
-	if old.destroyed or old.hits > 0 or old.id == id or not Defs.WEAPONS.has(old.id) or not Defs.WEAPONS.has(id) \
+	if old.destroyed or old.hits > 0 or (old.id == id and old.get("quality", "") == item.get("quality", "")) or not Defs.WEAPONS.has(old.id) or not Defs.WEAPONS.has(id) \
 			or not Career.PARTS.has(old.id) or not Career.PARTS.has(id):
 		return {"why": "Zwei unterschiedliche intakte Waffen wählen."}
-	if k.storage_free() + Career.item_tons(id) + 0.001 < Career.item_tons(old.id):
+	if item.get("destroyed", false) or item.get("hits", 0) > 0:
+		return {"why": "Beschädigte Lagerwaffe."}
+	var final_tons := k.storage_used() - Career.stored_tons(item) + Career.item_tons(old.id)
+	if not k.planning() and final_tons > k.storage_tons + 0.001:
 		return {"why": "Lager zu klein für die ausgebaute Waffe."}
 	var previous_slots := Career.zone_slots_used(m, zone)
 	var before := profile(m)

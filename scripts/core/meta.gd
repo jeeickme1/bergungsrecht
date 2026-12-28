@@ -21,7 +21,7 @@ const UNLOCKS := {
 	"init2": ["Gefechtsführung", "Initiative deiner Seite noch einmal +1 (zusammen +2)", [250], "kommando", "init1"],
 	# Logistik
 	"vorrat": ["Maras Vorräte", "+10 Panzerungsschrott, +3 Strukturteile und +1 Ersatzteil je Stufe", [10, 15, 20], "logistik", ""],
-	"lager": ["Größeres Lager", "+10 t Lager", [15], "logistik", "vorrat"],
+	"lager": ["Größeres Lager", "+20 t Lager je Stufe", [15, 30, 50], "logistik", "vorrat"],
 	"feld": ["Feldwerkzeug", "Feldreparatur: Aufschlag 0,2 kleiner (Normal 2,0 → 1,8)", [25], "logistik", "vorrat"],
 	"techniker": ["Treuer Techniker", "Der erste Techniker arbeitet ohne Lohn", [25], "logistik", "lager"],
 	"ersatz": ["Ersatzteilkenner", "Jeder Schrottposten aus der Bergung bringt 1 Ersatzteil mehr", [60], "logistik", "feld"],

@@ -488,15 +488,15 @@ func _header() -> Control:
 		var count := _label("%s  %d" % [entry[1], entry[2]], 17)
 		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stock.add_child(count)
-	var r := career.rate() + career.wages()
+	var r := career.rate() + career.wages() + career.fleet_cost()
 	var due := career.rate_due_in()
 	var debt_l := _label("Schulden %s · Rate %s%s fällig in %d %s" % [Career.money(career.debt), Career.money(r),
-		" (mit Löhnen)" if career.wages() > 0 else "", due, "Begegnung" if due == 1 else "Begegnungen"], 17)
+		" inkl. Lohn und Unterhalt", due, "Begegnung" if due == 1 else "Begegnungen"], 17)
 	if career.act == 2:
 		debt_l.text = Act2.PATHS[career.act2_path]["short"] + " · " + debt_l.text
 		if career.act2_path == "rebel":
-			debt_l.text = "%s · Schulden %s (Raten ruhen) · Löhne %s in %d %s" % [Act2.PATHS["rebel"]["short"], Career.money(career.debt),
-				Career.money(career.wages()), due, "Begegnung" if due == 1 else "Begegnungen"]
+			debt_l.text = "%s · Schulden %s (Raten ruhen) · Lohn und Unterhalt %s in %d %s" % [Act2.PATHS["rebel"]["short"], Career.money(career.debt),
+				Career.money(career.wages() + career.fleet_cost()), due, "Begegnung" if due == 1 else "Begegnungen"]
 	if career.act == 3:
 		r = HomeBase.upkeep(career) + career.wages()
 		debt_l.text = "Unterhalt %s · Löhne %s · fällig in %d %s" % [Career.money(HomeBase.upkeep(career)), Career.money(career.wages()), due, "Station" if due == 1 else "Stationen"]
@@ -1574,9 +1574,14 @@ func _market_body(sc: Control, trader: bool, again: Callable, in_workshop: bool)
 			_act(sell["body"], "ui_struct", "Strukturteile %d P · %s" % [career.structure_scrap, Career.money(career.scrap_sell_value("structure"))], func():
 				_msg = career.sell_scrap("structure")
 				again.call())
-		for i in career.storage.size():
+		var last := -1
+		for group in career.stock_groups():
+			if group.category != last:
+				last = group.category
+				sell.body.add_child(_text(Career.CATEGORIES[last].to_upper()))
+			var i: int = group.index
 			var it: Dictionary = career.storage[i]
-			_act(sell["body"], Rich.WEAPON_ICON.get(it["id"], "ui_crate"), "%s · %s" % [Career.item_text(it), Career.money(career.sell_value(it))], func():
+			_act(sell["body"], Rich.WEAPON_ICON.get(it["id"], "ui_crate"), "%s × %d · je %s" % [group.label, group.count, Career.money(career.sell_value(it))], func():
 				_msg = career.sell_item(i)
 				again.call())
 		for i in career.hangar.size():
@@ -1617,7 +1622,7 @@ func show_retreat(out: Dictionary) -> void:
 	_button(root, "Weiter", true, func(): finish()).name = "AfterRetreat"
 
 
-func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
+func show_salvage(out: Dictionary, picks: Array, scroll_y := 0, scrap := []) -> void:
 	ui.tutorial.step("salvage")
 	var root: VBoxContainer = ui._menu_page(34)
 	_page_title(root, "SIEG")
@@ -1659,7 +1664,7 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 		var on := picks.has(i)
 		var blocked: bool = not on and (used + int(it["cost"]) > out["picks"] or (it["kind"] != "mech" and it["src"] in mech_src)
 			or (it["kind"] == "mech" and picks.any(func(p): return items[p]["src"] == it["src"]))
-			or (it["kind"] == "mech" and career.hangar.size() + mech_src.size() >= career.hangar_slots))
+)
 		var label: String = it["text"]
 		if (it["kind"] == "part" and Career.item_tons(it["id"]) > career.storage_free()) \
 				or (it["kind"] == "limb" and float(it["item"]["tons"]) > career.storage_free()):
@@ -1672,7 +1677,7 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 				np.erase(i)
 			else:
 				np.append(i)
-			show_salvage(out, np, scroll.scroll_vertical))
+			show_salvage(out, np, scroll.scroll_vertical, [] if it.kind == "mech" else scrap))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 56)
 		# nie breiter als der Bildschirm: lange Einträge brechen um
@@ -1686,18 +1691,39 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 	# Seit 3.0.2: freie ◆ werden zum Tauschpreis ausgezahlt
 	if free > 0 and int(out.get("trade", 0)) > 0:
 		sec["body"].add_child(_text("Auszahlung für %d freie %s · %s" % [free, PICK, Career.money(Career.unused_value(out, used))]))
-	_button(root, "Bergung übernehmen · %d/%d ◆" % [used, out.picks], true, func():
+	var needed := maxi(0, career.hangar.size() + mech_src.size() - career.hangar_slots)
+	if needed > 0:
+		sc.add_child(_text("HANGAR · %d Platz/Plätze freigeben" % needed))
+		for p in picks:
+			if items[p].kind == "mech":
+				sc.add_child(_text("Zugang · " + _compare_chassis(items[p].state)))
+		for i in career.hangar.size():
+			var blocked := career.disposal_block(i)
+			var marker := "✓ Zerlegen" if i in scrap else ("★ Gesperrt" if blocked != "" else "Zerlegen?")
+			var toggle := _small(sc, marker + " · " + _compare_chassis(career.hangar[i]), func():
+				var next := scrap.duplicate()
+				if i in next:
+					next.erase(i)
+				else:
+					next.append(i)
+				show_salvage(out, picks, scroll.scroll_vertical, next))
+			toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			toggle.disabled = blocked != "" or (scrap.size() >= needed and i not in scrap)
+			if i in scrap:
+				sc.add_child(_text(_recovery_text(i)))
+	var plan := career.salvage_plan(out, picks, scrap)
+	if plan.why != "":
+		root.add_child(_text(plan.why))
+	var apply := func():
 		if out.get("taken", false):
 			return
-		out.taken = true
-		career.current().erase("salvage_pending")
-		var lines := career.take_salvage(items, picks, out.get("bonus_count", 0), out.get("bonus_seed", 0))
+		var result := career.commit_salvage(out, picks, scrap)
+		if result.why != "":
+			ui._show_info("Bergung", result.why)
+			return
+		var lines: Array = result.lines
 		for line in lines:
 			RunLog.line("Bergung · " + str(line))
-		var paid := career.pay_unused_picks(out, used)
-		if paid != "":
-			RunLog.line(paid)
-			lines.append(paid)
 		var after := func():
 			if out["card"]:
 				show_card_choice(career.reward_offer(), func(): finish())
@@ -1706,7 +1732,37 @@ func show_salvage(out: Dictionary, picks: Array, scroll_y := 0) -> void:
 		if lines.is_empty():
 			after.call()
 		else:
-			_info_page("BERGUNG", lines, after)).name = "TakeSalvage"
+			_info_page("BERGUNG", lines, after)
+	var take := _button(root, "Bergung übernehmen · %d/%d ◆" % [used, out.picks], true, func():
+		if scrap.is_empty():
+			apply.call()
+			return
+		var names := scrap.map(func(i): return Defs.MECHS[career.hangar[i].id].name)
+		_confirm("ENDGÜLTIG ZERLEGEN?", "%s ohne Erlös zerlegen und Auswahl bergen? Lager danach vor Bonus %s / %s t." % [
+			", ".join(names), Career._tons(career.storage_used() + plan.weight), Career._tons(career.storage_tons)], "Zerlegen und bergen", apply))
+	take.name = "TakeSalvage"
+	take.disabled = plan.why != ""
+
+
+func _compare_chassis(state: Dictionary) -> String:
+	var m := Mech.from_state(state)
+	return "%s · %d t · %d %%\n%s" % [m.name, m.tonnage, roundi(m.condition() * 100), Arsenal.profile(m)]
+
+
+func _recovery_text(i: int) -> String:
+	var d := career.dismantle_preview(i)
+	var parts := ["Kein Erlös · +%s t · %d Panzerung · %d Struktur · %d Ersatzteile" % [
+		Career._tons(d.tons), d.armor, d.structure, d.spares]]
+	for it in d.recovered:
+		parts.append(Career.item_text(it))
+	for kind in d.ammo:
+		parts.append(Career.ammo_amount_text(kind, d.ammo[kind]))
+	var pi := career.pilot_of(i)
+	if pi > 0:
+		parts.append(career.pilots[pi].name + " wird frei")
+	if career._job_busy(i):
+		parts.append("Laufende Arbeiten verfallen")
+	return " · ".join(parts)
 
 
 func show_card_choice(offer: Array, then: Callable) -> void:
@@ -1736,7 +1792,7 @@ func _trade_offer() -> void:
 	sec.body.add_child(_text("Ein Händler bietet vor dem Aufbruch Munition, Material und Standardausrüstung an. Der Besuch kostet keine Station."))
 	sec.body.add_child(_text(career.scrap_text() + "\n" + career.ammo_text()))
 	if career.rate_due_in() == 1:
-		var due := (HomeBase.upkeep(career) if career.act == 3 else career.rate()) + career.wages()
+		var due := (HomeBase.upkeep(career) if career.act == 3 else career.rate() + career.fleet_cost()) + career.wages()
 		sec.body.add_child(_text("Bei der nächsten Abrechnung fällig · " + Career.money(due)))
 	_button(root, "Händler", true, func():
 		_dealer_y = 0
@@ -2091,22 +2147,23 @@ func _show_base() -> void:
 	for key in HomeBase.MODULES:
 		var data: Array = HomeBase.MODULES[key]
 		var lv := HomeBase.level(career, key)
-		var bar := "◆".repeat(lv) + "◇".repeat(3 - lv)
+		var cap: int = data[1].size()
+		var bar := "◆".repeat(lv) + "◇".repeat(cap - lv)
 		var row := HBoxContainer.new()
 		sc.add_child(row)
-		var next: String = data[2][mini(lv, 2)]
-		var detail := _text("%s  %s\n%s%s" % [data[0], bar, "→ " if lv < 3 else "", next])
+		var next: String = data[2][mini(lv, cap - 1)]
+		var detail := _text("%s  %s\n%s%s" % [data[0], bar, "→ " if lv < cap else "", next])
 		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(detail)
-		var cost_next: int = data[1][mini(lv, 2)]
-		var b := _small(row, Career.money(cost_next) if lv < 3 else "Ausgebaut", func():
+		var cost_next: int = data[1][mini(lv, cap - 1)]
+		var b := _small(row, Career.money(cost_next) if lv < cap else "Ausgebaut", func():
 			_confirm("AUSBAU", "%s · %s\nEinmalig %s, künftig je Vertrag %s mehr." % [
 				data[0], next, Career.money(cost_next), Career.money(HomeBase.UPKEEP)], "Ausbauen", func():
 					_msg = HomeBase.upgrade(career, key)
 					_show_base()))
 		b.name = "Upgrade_" + key
 		b.custom_minimum_size = Vector2(174, 62)
-		b.disabled = lv >= 3 or career.credits < cost_next
+		b.disabled = lv >= cap or career.credits < cost_next
 	_msg_line(root)
 	_button(root, "Sternenkarte · Verträge", true, func(): _show_contracts(0))
 
@@ -2399,7 +2456,7 @@ func show_hangar() -> void:
 	ht.add_theme_color_override("font_color", COL_ACCENT)
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(ht)
-	vb.add_child(_text("Bis zu %d Mechs mit Pilot ziehen in den Kampf. Jeder Mech der Lanze kann die Aktionskarte der Runde spielen; ★ = Kommandant (seine Taktik gilt für alle Karten)." % Career.MAX_LANCE))
+	vb.add_child(_text("%d frei · Lanze %d/%d · ★ Kommando\nMechunterhalt %s in %d Stationen" % [career.hangar_slots - career.hangar.size(), career.lance().size(), Career.MAX_LANCE, Career.money(career.fleet_cost()), career.rate_due_in()]))
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(628, mini(860, 610 * career.hangar.size() + 10))
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2452,7 +2509,9 @@ func _hangar_card(i: int) -> Control:
 	row.add_child(info)
 	var name_l := _label("%s%s · %d t" % ["★ " if i == career.active else "", m.name, m.tonnage], 21)
 	name_l.add_theme_color_override("font_color", COL_ACCENT if i == career.active else COL_TEXT)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(name_l)
+	info.add_child(_text("%s · %s" % ["Aktiv" if in_lance else "Eingelagert", Career.money(career.mech_cost(i))]))
 	var status := "einsatzbereit" + (" · in der Lanze" if in_lance else "")
 	var scol := Color("52b788")
 	if not busy.is_empty():
@@ -2684,7 +2743,7 @@ func _pick_pilot(hi: int, back := Callable()) -> void:
 
 
 func show_storage() -> void:
-	var lines: Array = ["Materialguthaben " + Career.money(career.material_credit()), "Belegt %s von %s t · Ersatzteile %d (wiegen nichts)" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons), career.spares], ""]
+	var lines: Array = ["Frei %s t" % Career._tons(career.storage_free()), "Materialguthaben " + Career.money(career.material_credit()), "Belegt %s von %s t · Ersatzteile %d (wiegen nichts)" % [Career._tons(career.storage_used()), Career._tons(career.storage_tons), career.spares], ""]
 	for t in Career.AMMO_TYPES:
 		if int(career.ammo.get(t, 0)) > 0:
 			lines.append("• " + Career.ammo_amount_text(t, career.ammo[t]))
@@ -2696,9 +2755,14 @@ func show_storage() -> void:
 		lines.append("Überladen · Für neue Beute zuerst Material verbrauchen oder verkaufen.")
 	if career.storage.is_empty() and career.scrap_tons() == 0 and career.ammo_tons() == 0:
 		lines.append("Leer.")
-	for it in career.storage:
+	var last := -1
+	for group in career.stock_groups():
+		if group.category != last:
+			last = group.category
+			lines.append(Career.CATEGORIES[last].to_upper())
+		var it: Dictionary = career.storage[group.index]
 		var details := Arsenal.stats(it.id) if Arsenal.BONUSES.has(it.id) else Career._tons(Career.stored_tons(it)) + " t"
-		lines.append("• %s · %s · Wert %s" % [Career.item_text(it), details, Career.money(Career.item_value(it))])
+		lines.append("• %s × %d · je %s · %s" % [group.label, group.count, details, Career.money(Career.item_value(it))])
 	lines.append("")
 	if not career.jobs.is_empty():
 		lines.append("")

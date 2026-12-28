@@ -15,7 +15,7 @@ const ITEMS := [
 	["structure", "Strukturteile", "Start", 10, 0, 40, 5, "int"],
 	["spares", "Ersatzteile", "Start", 6, 0, 30, 2, "int"],
 	["ammo_tons", "Munition je Waffentyp", "Start", 1.0, 0.0, 4.0, 0.5, "t"],
-	["storage", "Lager", "Start", 30, 20, 60, 10, "t"],
+	["storage", "Lager", "Start", 75, 35, 155, 20, "t"],
 	["hangar", "Hangarplätze", "Start", 4, 2, 8, 2, "int"],
 	["gunnery", "Schütze zu Beginn", "Start", 4, 1, 6, 1, "int"],
 	["piloting", "Steuern zu Beginn", "Start", 5, 2, 7, 1, "int"],

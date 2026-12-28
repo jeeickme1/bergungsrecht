@@ -2342,6 +2342,53 @@ const MECHS := {
 		},
 	},
 	# --- Fahrzeuge (seit 1.3.0), Daten aus MegaMek (mm-data, vehicles/3039u) ---
+	"goblin": {
+		"name": "Goblin Kettenpanzer", "short": "Goblin", "class": "Fahrzeug", "tonnage": 45, "vehicle": true,
+		"first_act": 1, "motive": "tracked", "walk": 4, "heat_sinks": 10,
+		"image": "res://assets/vehicles/goblin.svg",
+		"zones": {
+			"VO": {"armor": 30, "comps": ["w_mg"]},
+			"LS": {"armor": 24, "comps": []},
+			"RS": {"armor": 24, "comps": []},
+			"HE": {"armor": 20, "comps": ["ammo_mg_half"]},
+			"TU": {"armor": 30, "comps": ["w_ll"]},
+		},
+	},
+	"edgar": {
+		"name": "J. Edgar Schwebepanzer", "short": "J. Edgar", "class": "Fahrzeug", "tonnage": 25, "vehicle": true,
+		"first_act": 1, "motive": "hover", "walk": 11, "heat_sinks": 10,
+		"image": "res://assets/vehicles/edgar.svg",
+		"zones": {
+			"VO": {"armor": 30, "comps": []},
+			"LS": {"armor": 19, "comps": []},
+			"RS": {"armor": 19, "comps": []},
+			"HE": {"armor": 12, "comps": ["ammo_srm2"]},
+			"TU": {"armor": 24, "comps": ["w_ml", "w_srm2", "w_srm2"]},
+		},
+	},
+	"condor": {
+		"name": "Condor Schwebepanzer", "short": "Condor", "class": "Fahrzeug", "tonnage": 50, "vehicle": true,
+		"first_act": 2, "motive": "hover", "walk": 8, "heat_sinks": 10,
+		"image": "res://assets/vehicles/condor.svg",
+		"zones": {
+			"VO": {"armor": 30, "comps": ["w_mg"]},
+			"LS": {"armor": 15, "comps": []},
+			"RS": {"armor": 15, "comps": []},
+			"HE": {"armor": 14, "comps": ["ammo_ac5", "ammo_mg_half"]},
+			"TU": {"armor": 22, "comps": ["w_ac5", "w_ml", "w_ml"]},
+		},
+	},
+	"hetzer10": {
+		"name": "Hetzer AK/10 Radpanzer", "short": "Hetzer AK/10", "class": "Fahrzeug", "tonnage": 40, "vehicle": true,
+		"first_act": 1, "motive": "wheeled", "walk": 4, "heat_sinks": 10,
+		"image": "res://assets/vehicles/hetzer10.svg",
+		"zones": {
+			"VO": {"armor": 34, "comps": ["w_ac10"]},
+			"LS": {"armor": 26, "comps": []},
+			"RS": {"armor": 26, "comps": []},
+			"HE": {"armor": 26, "comps": ["ammo_ac10", "ammo_ac10", "ammo_ac10", "ammo_ac10", "ammo_ac10"]},
+		},
+	},
 	"hetzer": {
 		"name": "Hetzer Sturmgeschütz", "short": "Hetzer", "class": "Fahrzeug", "tonnage": 40, "vehicle": true,
 		"motive": "wheeled", "walk": 4, "heat_sinks": 10,
@@ -2663,7 +2710,7 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
+const VEHICLE_CHOICES := ["hetzer10", "condor", "edgar", "goblin", "scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",
