@@ -2389,6 +2389,53 @@ const MECHS := {
 			"HE": {"armor": 26, "comps": ["ammo_ac10", "ammo_ac10", "ammo_ac10", "ammo_ac10", "ammo_ac10"]},
 		},
 	},
+	"pike": {
+		"name": "Pike Kettenpanzer", "short": "Pike", "class": "Fahrzeug", "tonnage": 60, "vehicle": true,
+		"first_act": 2, "motive": "tracked", "walk": 3, "heat_sinks": 10,
+		"image": "res://assets/vehicles/pike.svg",
+		"zones": {
+			"VO": {"armor": 33, "comps": ["w_srm2", "w_srm2"]},
+			"LS": {"armor": 25, "comps": []},
+			"RS": {"armor": 25, "comps": []},
+			"HE": {"armor": 25, "comps": ["ammo_srm2", "ammo_ac2", "ammo_ac2", "ammo_ac2", "ammo_ac2", "ammo_ac2"]},
+			"TU": {"armor": 36, "comps": ["w_ac2", "w_ac2", "w_ac2"]},
+		},
+	},
+	"partisan": {
+		"name": "Partisan Kettenpanzer", "short": "Partisan", "class": "Fahrzeug", "tonnage": 80, "vehicle": true,
+		"first_act": 2, "motive": "tracked", "walk": 3, "heat_sinks": 10,
+		"image": "res://assets/vehicles/partisan.svg",
+		"zones": {
+			"VO": {"armor": 22, "comps": ["w_mg", "w_mg"]},
+			"LS": {"armor": 18, "comps": []},
+			"RS": {"armor": 18, "comps": []},
+			"HE": {"armor": 16, "comps": ["ammo_mg_half", "ammo_ac5", "ammo_ac5"]},
+			"TU": {"armor": 22, "comps": ["w_ac5", "w_ac5", "w_ac5", "w_ac5"]},
+		},
+	},
+	"accarrier": {
+		"name": "AK/2-Träger Kettenpanzer", "short": "AK/2-Träger", "class": "Fahrzeug", "tonnage": 60, "vehicle": true,
+		"first_act": 2, "motive": "tracked", "walk": 3, "heat_sinks": 10,
+		"image": "res://assets/vehicles/accarrier.svg",
+		"zones": {
+			"VO": {"armor": 12, "comps": ["w_ac2", "w_ac2", "w_ac2", "w_ac2", "w_ac2"]},
+			"LS": {"armor": 12, "comps": []},
+			"RS": {"armor": 12, "comps": []},
+			"HE": {"armor": 12, "comps": ["ammo_ac2", "ammo_ac2", "ammo_ac2", "ammo_ac2"]},
+		},
+	},
+	"patton": {
+		"name": "Patton Kettenpanzer", "short": "Patton", "class": "Fahrzeug", "tonnage": 65, "vehicle": true,
+		"first_act": 2, "motive": "tracked", "walk": 4, "heat_sinks": 10,
+		"image": "res://assets/vehicles/patton.svg",
+		"zones": {
+			"VO": {"armor": 51, "comps": ["w_sl"]},
+			"LS": {"armor": 46, "comps": []},
+			"RS": {"armor": 46, "comps": []},
+			"HE": {"armor": 38, "comps": ["w_flamer", "ammo_lrm5", "ammo_ac10", "ammo_ac10"]},
+			"TU": {"armor": 51, "comps": ["w_lrm5", "w_ac10"]},
+		},
+	},
 	"hetzer": {
 		"name": "Hetzer Sturmgeschütz", "short": "Hetzer", "class": "Fahrzeug", "tonnage": 40, "vehicle": true,
 		"motive": "wheeled", "walk": 4, "heat_sinks": 10,
@@ -2710,7 +2757,7 @@ static func mech_image(id: String) -> String:
 	return GENERIC_IMAGE
 
 
-const VEHICLE_CHOICES := ["hetzer10", "condor", "edgar", "goblin", "scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
+const VEHICLE_CHOICES := ["patton", "accarrier", "partisan", "pike", "hetzer10", "condor", "edgar", "goblin", "scorpion", "galleon", "striker", "pegasus", "saladin", "vedette", "bulldog", "manticore", "demolisher", "hunter", "rommel", "hetzer", "harasser", "scorpion_ml", "epona", "vedette2"]
 
 const MECH_CHOICES := ["locust", "locust1e", "stinger", "stinger3g", "wasp", "wasp1k", "flea", "hornet", "commando", "commando1b", "mongoose", "urbanmech", "javelin", "javelin10f", "spider", "spider5k", "valkyrie", "falcon", "jenner", "jenner7f",
 	"panther", "panther8z", "ostscout", "firestarter", "cicada", "clint", "assassin", "whitworth", "hermes2", "vulcan", "sentinel", "phoenixhawk", "phoenixhawk1k", "vindicator", "blackjack", "hatchetman", "centurion", "centurional", "crab",

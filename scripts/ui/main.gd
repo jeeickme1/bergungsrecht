@@ -675,6 +675,7 @@ func _begin_combat() -> void:
 	menu_layer.visible = false
 	_close_overlay()
 	combat = Combat.new()
+	combat.record_volley = Settings.anim < 2
 	combat.changed.connect(_refresh)
 	_log_sent = 0
 	_log_hold = true
@@ -711,6 +712,7 @@ func resume_career_combat(c: Combat) -> void:
 	_begin_combat()
 	combat.changed.disconnect(_refresh)
 	combat = c
+	combat.record_volley = Settings.anim < 2
 	combat.changed.connect(_refresh)
 	# Das Protokoll hat die bisherigen Zeilen schon
 	_log_sent = combat.log_lines.size()
@@ -896,7 +898,6 @@ func _after_action() -> void:
 		if not pending.is_empty():
 			_select_unit(pending[0])
 	_sel_phase = combat.phase
-	_refresh()
 	var show_rep := false
 	var show_end := false
 	if combat.resolved_since_input and not combat.is_over():
@@ -909,6 +910,10 @@ func _after_action() -> void:
 	if hex_view.anim_playing:
 		hex_view.stop_anim()
 	var ev := combat.take_anim()
+	var playback := Settings.anim < 2 and hex_view.is_visible_in_tree()
+	var first := ev.find_custom(func(e): return e.k == "volley") if playback else -1
+	if first == -1:
+		_refresh()
 	if Settings.anim >= 2 or not hex_view.is_visible_in_tree():
 		_buzz_summary(ev)
 	if Settings.anim < 2 and not ev.is_empty() and hex_view.is_visible_in_tree():
@@ -916,6 +921,8 @@ func _after_action() -> void:
 		hex_view.play_anim(ev, Settings.anim_factor())
 		# Seit 3.7.0: während der Wiedergabe keine Eingabe (erst Wiedergabe, dann Bericht, dann Knöpfe)
 		if hex_view.anim_playing:
+			if first >= 0:
+				_display_frame(ev[first])
 			_build_actions()
 			_build_cards()
 			_update_main_button()
@@ -960,6 +967,7 @@ func _do_undo() -> void:
 	_undo = {}
 	combat.changed.disconnect(_refresh)
 	combat = c
+	combat.record_volley = Settings.anim < 2
 	combat.changed.connect(_refresh)
 	_log_sent = combat.log_lines.size()
 	combat.note_undo(label)
@@ -993,7 +1001,27 @@ func _buzz_ms(e: Dictionary) -> int:
 	return 0
 
 
+func _display_frame(event: Dictionary) -> void:
+	var visual := Snapshot.load_combat(event.snapshot)
+	if visual == null:
+		return
+	# Festigkeit wird regeltechnisch erst nach der Salve verrechnet.
+	for i in visual._bld_pending:
+		visual.map.cf[i] = maxi(0, visual.map.cf[i] - int(visual._bld_pending[i]))
+	hex_view.map = visual.map
+	hex_view.units = visual.units
+	hex_view.combat = visual
+	# Dieselben Anzeigen nutzen. Karriere und Speichern behalten den Endstand.
+	var actual := combat
+	combat = visual
+	_refresh()
+	combat = actual
+
+
 func _on_anim_event(e: Dictionary) -> void:
+	if e.has("snapshot"):
+		_display_frame(e)
+		return
 	var ms := _buzz_ms(e)
 	if ms > 0 and Settings.vibrate:
 		Input.vibrate_handheld(ms)
@@ -1019,6 +1047,9 @@ func _present(show_rep: bool, show_end: bool) -> void:
 func _after_anim(show_rep: bool, show_end: bool) -> void:
 	if combat == null:
 		return
+	hex_view.units = combat.units
+	hex_view.map = combat.map
+	hex_view.combat = combat
 	_present(show_rep, show_end)
 	_refresh()
 	_order_until = Time.get_ticks_msec() + 180
@@ -1080,6 +1111,8 @@ func _default_target(m: Mech) -> int:
 func _refresh() -> void:
 	if combat == null or lbl_phase == null or _order_busy:
 		return
+	if combat.record_volley and combat.anim.any(func(e): return e.k == "volley"):
+		return
 	_flush_combat_log()
 	if combat.turn != _view_turn:
 		_view_turn = combat.turn
@@ -1122,7 +1155,8 @@ func _refresh() -> void:
 	hex_view.queue_redraw()
 	log_box.text = Rich.fmt(combat.log_lines.back(), false) if not combat.log_lines.is_empty() else ""
 	_update_main_button()
-	_tutorial_combat()
+	if not hex_view.anim_playing:
+		_tutorial_combat()
 
 
 ## Seit 3.1.0: Tutorial-Schritte im Gefecht, je nach Lage
@@ -1156,7 +1190,7 @@ func _tutorial_combat() -> void:
 
 func _build_actions() -> void:
 	_clear(actions)
-	if hex_view != null and hex_view.anim_playing and combat != null and not combat.is_over():
+	if hex_view != null and hex_view.anim_playing and combat != null:
 		actions.add_child(_caption("Ablauf läuft … Karte antippen überspringt."))
 		return
 	if _can_undo():
@@ -1836,7 +1870,7 @@ func _update_main_button() -> void:
 	var txt := "Warten …"
 	var enabled := false
 	var col := Color("2d6a4f")
-	if hex_view.anim_playing and not combat.is_over():
+	if hex_view.anim_playing:
 		txt = "Ablauf läuft …"
 	elif combat.is_over():
 		txt = "Ergebnis / Neues Gefecht"
@@ -1881,6 +1915,12 @@ func _order_context() -> Array:
 
 
 func _input(event: InputEvent) -> void:
+	if hex_view != null and hex_view.anim_playing and not menu_layer.visible:
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			if event.pressed and hex_view.get_global_rect().has_point(event.position):
+				hex_view.stop_anim()
+		get_viewport().set_input_as_handled()
+		return
 	if combat == null or menu_layer.visible or Time.get_ticks_msec() >= _order_until:
 		return
 	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:

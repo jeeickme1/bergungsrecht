@@ -3738,3 +3738,18 @@ Bei vollem Hangar zuerst die gewünschten Wracks auswählen. Unter den Angeboten
 Wie bei den weiteren Fahrzeugen aus 4.8 und 4.9 stammen die angepassten Daten aus [MegaMek Data, vehicles/3039u](https://github.com/MegaMek/mm-data/tree/8100b7b609f12a6287fcaa74c281bd2065698363/data/mekfiles/vehicles/3039u), © 2025–2026 The MegaMek Team, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Die Fahrzeuge nutzen die vorhandene Fahrzeugkühlung ohne Mech-Hitzeskala und Munitionsfächer im Heck. Die eigenen SVG-Illustrationen folgen der Fahrzeugansicht des Spiels.
 
 13 Testsuiten mit 1.538 Prüfungen. Zusätzlich wurde eine mit 4.6.0 erstellte Karriere mit Lagerausbau, Ehre und Meisterstück geladen, erneut gespeichert und wieder geladen. Die Debug-APK hat Versionscode 50 und dieselbe Signatur wie 4.6.0. Ein Gerätetest steht aus.
+
+## 62. Version 4.8.0
+
+**Waffenfeuer und Erschütterungen.** Die Anzeige startet mit dem Zustand vor der Salve. Für jeden erklärten Angriff übernimmt sie bei Ankunft den bis dahin berechneten Stand mitsamt Treffergruppen, Zonen, Pilot, Fahrzeugen und Protokoll. Absorbierter Schaden erscheint an der Gebäudefestigkeit. Einsturz und kumulative Sturzproben folgen nach den beteiligten Angriffen am Phasenende. Die Regeln verrechnen weiterhin die gleichzeitige Salve. Ein Tipp auf die Karte springt zum vollständigen Ergebnis. Während der Wiedergabe bleiben Befehle gesperrt. Die Karriere speichert den berechneten Stand.
+
+Vor der Änderung wurden alle 20 Würfelergebnisse für Zielwerte 5, 7, 9, 13 und 17 verglichen. Jeder zusätzliche Punkt erhöht die Fehlschlagschance im mittleren Bereich um fünf Prozentpunkte. Bei Zielwert 7 führen +1, +2, +3 und +4 von 30 % auf 35 %, 40 %, 45 % und 50 %. Daher gilt die Grenze +3. AK/2, /5, /10 und /20 liefern je 1, 2, 3 und 4 Impulspunkte bei Schaden am Mech. Bis zu sechs Punkte werden gesammelt und halbiert, aufgerundet. Nur die Probe wegen des Phasenschadens erhält den Zuschlag. Fehlschüsse und komplett absorbierte Treffer zählen nicht. Varianten verwenden die Basiswaffe. Nach der Phase verfällt der Wert auch unterhalb der Schadensschwelle.
+
+| Fahrzeug | Bewegung | Quelle wie in Abschnitt 61 | Baujahr | Frühester Akt |
+|---|---|---|---|---|
+| [Pike](../assets/vehicles/pike.svg) | 60 t · 3 BP | Pike Support Vehicle  | 2987 | 2 |
+| [Partisan](../assets/vehicles/partisan.svg) | 80 t · 3 BP | Partisan Heavy Tank  | 2791 | 2 |
+| [AK/2-Träger](../assets/vehicles/accarrier.svg) | 60 t · 3 BP | AC/2 Carrier  | 2520 | 2 |
+| [Patton](../assets/vehicles/patton.svg) | 65 t · 4 BP | Patton Tank  | 3027 | 2 |
+
+Die 14 Testsuiten umfassen 1.589 Prüfungen. Die Wiedergabe wird bei Start, im Flug, beim Einschlag und nach Abbruch sowie bei regulärem Ablauf mit der Simulation verglichen. Android-Versionscode 51, gleiche Debug-Signatur, kein physischer Gerätetest.

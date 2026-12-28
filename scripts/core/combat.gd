@@ -60,6 +60,8 @@ var hold_for_report := false
 ## Seit 3.2.0: Ereignisse für die grafische Wiedergabe (Schüsse, Schaden, Stürze, Ausfälle).
 ## Die Oberfläche holt sie mit take_anim() ab. Einträge: {"k": "shot"|"melee"|"dmg"|"fall"|"out", ...}
 var anim: Array = []
+var record_volley := false
+var _shock := {}
 ## Seit 3.4.0: erlittener Schaden je Team (Chronik der Karriere)
 var dmg_taken := [0, 0]
 ## Zuglimit (0 = keins), nur für Simulationen: danach endet das Gefecht unentschieden
@@ -1358,7 +1360,7 @@ func _declare_attacks(m: Mech, primary_uid: int, assignments: Dictionary) -> Str
 ## Seit 3.2.0: Ereignis für die Wiedergabe merken (höchstens 400, ältere fallen weg)
 func _anim_add(e: Dictionary) -> void:
 	anim.append(e)
-	if anim.size() > 400:
+	if anim.size() > 400 and not record_volley:
 		anim = anim.slice(anim.size() - 400)
 
 
@@ -1377,72 +1379,102 @@ func _resolve_weapons() -> void:
 		return
 	quiet_turns = 0
 	_log("— Waffenfeuer —")
+	_checkpoint("volley")
 	for d in declarations:
-		var a := unit(d["a"])
-		var t := unit(d["t"])
-		_cur_attacker = a.uid
-		var wid: String = d["wid"]
-		var wd: Dictionary = Defs.WEAPONS[wid]
-		var short: String = Defs.COMPONENTS[wid]["short"] + " · " + HexMap.SIDE_NAMES[d.side]
-		var card: String = d.get("card", "")
-		a.heat_gen += shot_heat(a, wid, card)
-		var roll := _roll()
-		var hit := Defs.success(roll, d["tn"])
-		_log("%s → %s: %s, Zielwert %d, Wurf %s – %s" % [a.label, t.label, short, d["tn"], Defs.roll_text(roll),
-			"TREFFER" if hit else "daneben"])
-		if not hit and a.fx.get("reroll", false):
-			a.fx.erase("reroll")
-			roll = _roll()
-			hit = Defs.success(roll, d["tn"])
-			_log("  Zweiter Blick: neuer Wurf %s – %s" % [Defs.roll_text(roll), "TREFFER" if hit else "daneben"])
-		_anim_add({"k": "shot", "a": a.uid, "t": t.uid, "w": wid, "hit": hit})
-		# Seit 3.9.0: Flammenwerfer setzen Wald und Gebäude in Brand, Energiewaffen bei einem Fehlschuss mit 1
-		if wid == "w_flamer":
-			_try_ignite(t.pos, FIRE_FLAMER_HIT if hit else FIRE_FLAMER_MISS, "Flammenwerfer")
-		elif not hit and roll == 1 and wd.get("standard", wid) in ["w_sl", "w_ml", "w_ll", "w_ppc"] and map.t_at(t.pos) in [HexMap.T.LIGHT_WOODS, HexMap.T.HEAVY_WOODS]:
-			_try_ignite(t.pos, FIRE_STRAY, "Fehlschuss %s" % short)
-		if card == "overload" and roll == 1:
-			_destroy_weapon(a, d["key"], "Überladung")
-		if not hit:
-			continue
-		if wd.has("infantry"):
-			_inf_attack(a, t, wd, d)
-			continue
-		if t.infantry:
-			_hit_infantry(t, wid, wd, a)
-			continue
-		if wd.has("missiles"):
-			var cr := _roll()
-			var bonus: int = a.fx.get("cluster_bonus", 0)
-			var n := Defs.cluster_hits(wd["missiles"], mini(Defs.DIE, cr + bonus))
-			_log("  Clusterwurf %d%s: %d von %d Raketen treffen." % [cr, (" +%d" % bonus) if bonus > 0 else "", n, wd["missiles"]])
-			var total: int = n * wd["damage"]
-			while total > 0:
-				var g := mini(wd["group"], total)
-				total -= g
-				_hit(t, d["side"], g, d["partial"], "  ")
-		else:
-			var dmg: int = wd["damage"]
-			if card == "overload":
-				dmg = ceili(dmg * (1.0 + Cards.value("overload", a.tactics) / 100.0))
-				_log("  Überladung: %d Schaden." % dmg)
-			var forced := ""
-			if card == "headshot" and (t.immobile_target() or t.prone):
-				forced = "KO"
-				_log("  Kopfschuss!")
-			elif d.has("aim"):
-				# Seit 3.10.0: gezielter Schuss (TW: 6–8 auf 2W6 ≈ 45 %, hier W20 ab 12; Scharfschütze ab 9)
-				var need := AIM_NEED_SHARP if a.has_trait("scharfschuetze") else AIM_NEED
-				var ar := _roll()
-				if Defs.success(ar, need):
-					forced = d["aim"]
-					_log("  Gezielt auf %s: Wurf %s (nötig %d) – sitzt." % [Defs.ZONE_NAMES[forced], Defs.roll_text(ar), need])
-				else:
-					_log("  Gezielt auf %s: Wurf %s (nötig %d) – verzogen, normale Trefferzone." % [Defs.ZONE_NAMES[d["aim"]], Defs.roll_text(ar), need])
-			_hit(t, d["side"], dmg, d["partial"], "  ", forced, card == "target_lock", wd.get("limb_bonus", 0))
+		_resolve_shot(d)
+		_checkpoint("impact")
 	declarations.clear()
 	_cur_attacker = -1
-	_apply_building_damage()
+	if not _bld_pending.is_empty():
+		_apply_building_damage()
+		_checkpoint("settled")
+
+
+## Ein Präsentationsstand enthält keine früheren Bilder. Die Regeln arbeiten
+## immer auf dem Original weiter. Simulationen ohne Anzeige brauchen keine Bilder.
+func _checkpoint(kind: String) -> void:
+	if not record_volley:
+		return
+	var pending := anim
+	anim = []
+	var state := Snapshot.save_combat(self)
+	anim = pending
+	_anim_add({"k": kind, "snapshot": state})
+
+
+static func shock_units(id: String) -> int:
+	var base: String = Defs.WEAPONS.get(id, {}).get("standard", id)
+	return {"w_ac2": 1, "w_ac5": 2, "w_ac10": 3, "w_ac20": 4}.get(base, 0)
+
+
+func _resolve_shot(d: Dictionary) -> void:
+	var a := unit(d["a"])
+	var t := unit(d["t"])
+	_cur_attacker = a.uid
+	var wid: String = d["wid"]
+	var wd: Dictionary = Defs.WEAPONS[wid]
+	var short: String = Defs.COMPONENTS[wid]["short"] + " · " + HexMap.SIDE_NAMES[d.side]
+	var card: String = d.get("card", "")
+	a.heat_gen += shot_heat(a, wid, card)
+	var roll := _roll()
+	var hit := Defs.success(roll, d["tn"])
+	_log("%s → %s: %s, Zielwert %d, Wurf %s – %s" % [a.label, t.label, short, d["tn"], Defs.roll_text(roll),
+		"TREFFER" if hit else "daneben"])
+	if not hit and a.fx.get("reroll", false):
+		a.fx.erase("reroll")
+		roll = _roll()
+		hit = Defs.success(roll, d["tn"])
+		_log("  Zweiter Blick: neuer Wurf %s – %s" % [Defs.roll_text(roll), "TREFFER" if hit else "daneben"])
+	_anim_add({"k": "shot", "a": a.uid, "t": t.uid, "w": wid, "hit": hit})
+	# Seit 3.9.0: Flammenwerfer setzen Wald und Gebäude in Brand, Energiewaffen bei einem Fehlschuss mit 1
+	if wid == "w_flamer":
+		_try_ignite(t.pos, FIRE_FLAMER_HIT if hit else FIRE_FLAMER_MISS, "Flammenwerfer")
+	elif not hit and roll == 1 and wd.get("standard", wid) in ["w_sl", "w_ml", "w_ll", "w_ppc"] and map.t_at(t.pos) in [HexMap.T.LIGHT_WOODS, HexMap.T.HEAVY_WOODS]:
+		_try_ignite(t.pos, FIRE_STRAY, "Fehlschuss %s" % short)
+	if card == "overload" and roll == 1:
+		_destroy_weapon(a, d["key"], "Überladung")
+	if not hit:
+		return
+	if wd.has("infantry"):
+		_inf_attack(a, t, wd, d)
+		return
+	if t.infantry:
+		_hit_infantry(t, wid, wd, a)
+		return
+	if wd.has("missiles"):
+		var cr := _roll()
+		var bonus: int = a.fx.get("cluster_bonus", 0)
+		var n := Defs.cluster_hits(wd["missiles"], mini(Defs.DIE, cr + bonus))
+		_log("  Clusterwurf %d%s: %d von %d Raketen treffen." % [cr, (" +%d" % bonus) if bonus > 0 else "", n, wd["missiles"]])
+		var total: int = n * wd["damage"]
+		while total > 0:
+			var g := mini(wd["group"], total)
+			total -= g
+			_hit(t, d["side"], g, d["partial"], "  ")
+	else:
+		var dmg: int = wd["damage"]
+		if card == "overload":
+			dmg = ceili(dmg * (1.0 + Cards.value("overload", a.tactics) / 100.0))
+			_log("  Überladung: %d Schaden." % dmg)
+		var forced := ""
+		if card == "headshot" and (t.immobile_target() or t.prone):
+			forced = "KO"
+			_log("  Kopfschuss!")
+		elif d.has("aim"):
+			# Seit 3.10.0: gezielter Schuss (TW: 6–8 auf 2W6 ≈ 45 %, hier W20 ab 12; Scharfschütze ab 9)
+			var need := AIM_NEED_SHARP if a.has_trait("scharfschuetze") else AIM_NEED
+			var ar := _roll()
+			if Defs.success(ar, need):
+				forced = d["aim"]
+				_log("  Gezielt auf %s: Wurf %s (nötig %d) – sitzt." % [Defs.ZONE_NAMES[forced], Defs.roll_text(ar), need])
+			else:
+				_log("  Gezielt auf %s: Wurf %s (nötig %d) – verzogen, normale Trefferzone." % [Defs.ZONE_NAMES[d["aim"]], Defs.roll_text(ar), need])
+		var before := t.damage_phase
+		_hit(t, d["side"], dmg, d["partial"], "  ", forced, card == "target_lock", wd.get("limb_bonus", 0))
+		var impulse := shock_units(wid)
+		if impulse > 0 and not t.vehicle and t.damage_phase > before:
+			_shock[t.uid] = mini(6, int(_shock.get(t.uid, 0)) + impulse)
+			_log("  %s · Erschütterung +%d (Summe %d/6)." % [t.label, impulse, _shock[t.uid]])
 
 
 # --- Infanterie (seit 3.0.0) -----------------------------------------------
@@ -2682,7 +2714,10 @@ func _advance_loop() -> void:
 				if _advance_declarations():
 					return
 				_resolve_weapons()
+				var before_checks := log_lines.size()
 				_resolve_psrs()
+				if log_lines.size() != before_checks:
+					_checkpoint("settled")
 				_begin_physical()
 			Phase.PHYSICAL:
 				if _advance_declarations():
@@ -3267,6 +3302,8 @@ func _resolve_psrs() -> void:
 
 
 func _resolve_psr_one(m: Mech) -> void:
+	var shock := int(_shock.get(m.uid, 0))
+	_shock.erase(m.uid)
 	if m.is_out() or m.prone or m.vehicle:
 		m.pending_psr.clear()
 		m.auto_fall = ""
@@ -3281,7 +3318,11 @@ func _resolve_psr_one(m: Mech) -> void:
 		_fall(m, 0, why)
 		return
 	if m.damage_phase >= psr_threshold(m):
-		m.pending_psr.append(["%d Schaden in einer Phase" % m.damage_phase, Defs.PSR_DAMAGE_20])
+		var extra := ceili(shock / 2.0)
+		var reason := "%d Schaden in einer Phase" % m.damage_phase
+		if shock > 0:
+			reason += " · AK-Erschütterung %d/6 → +%d" % [shock, extra]
+		m.pending_psr.append([reason, Defs.PSR_DAMAGE_20 + extra])
 	m.damage_phase = 0
 	var list: Array = m.pending_psr.duplicate()
 	m.pending_psr.clear()

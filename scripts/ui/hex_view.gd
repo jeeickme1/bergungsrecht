@@ -852,37 +852,36 @@ const ANIM_FLOAT := 1.5
 func play_anim(events: Array, speed := 1.0) -> void:
 	_anim = []
 	var t := 0.0
-	var last_shot := 0.0
+	var impact := 0.0
+	var group := 0
 	for e in events:
 		var it: Dictionary = (e as Dictionary).duplicate()
-		match String(e["k"]):
+		if e.has("t") and _unit(int(e.t)) == null:
+			continue
+		match String(e.k):
 			"shot", "melee":
-				if _unit(int(e["a"])) == null or _unit(int(e["t"])) == null:
+				if _unit(int(e.a)) == null:
 					continue
-				it["start"] = t
-				it["dur"] = ANIM_SHOT / speed
-				last_shot = t
+				it.start = t
+				it.dur = ANIM_SHOT / speed
+				impact = t + it.dur
 				t += ANIM_GAP / speed
+				group = 0
 			"dmg":
-				if _unit(int(e["t"])) == null:
-					continue
-				# Schaden erscheint, wenn der Schuss ankommt; mehrere Raketengruppen leicht versetzt
-				var n := _anim.filter(func(x): return x["k"] == "dmg" and absf(float(x["start"]) - (last_shot + ANIM_SHOT * 0.7 / speed)) < 0.5 / speed).size()
-				it["start"] = last_shot + (ANIM_SHOT * 0.7 + 0.08 * n) / speed
-				it["dur"] = ANIM_FLOAT / speed
-				it["n"] = n
-			"crit":
-				# Seit 3.4.0: nur für die Vibration, nichts zu zeichnen
-				if _unit(int(e["t"])) == null:
-					continue
-				it["start"] = last_shot + ANIM_SHOT * 0.75 / speed
-				it["dur"] = 0.01
+				it.start = impact
+				it.dur = ANIM_FLOAT / speed
+				it.n = group
+				group += 1
+			"crit", "impact", "volley", "settled":
+				if e.k == "settled":
+					impact = maxf(impact, t) + 0.08 / speed
+					t = impact
+				it.start = impact
+				it.dur = 0.01
 			"fall", "out":
-				if _unit(int(e["t"])) == null:
-					continue
-				it["start"] = maxf(t, last_shot + ANIM_SHOT / speed)
-				it["dur"] = ANIM_FLOAT / speed
-				t = float(it["start"]) + ANIM_GAP / speed
+				it.start = impact
+				it.dur = ANIM_FLOAT / speed
+				t = maxf(t, impact + ANIM_GAP / speed)
 			_:
 				continue
 		_anim.append(it)
@@ -938,6 +937,8 @@ static func _shot_color(wid: String) -> Color:
 func _draw_anim(font: Font) -> void:
 	var fs := int(clampf(_s * 0.7, 14, 30))
 	for it in _anim:
+		if not it.has("t"):
+			continue
 		var p := (_anim_t - float(it["start"])) / float(it["dur"])
 		if p < 0.0 or p > 1.0:
 			continue
